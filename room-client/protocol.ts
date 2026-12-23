@@ -59,9 +59,9 @@ export interface PeerState {
 export const LIMITS = {
   /** 한 메시지의 최대 바이트 (UTF-8). 넘으면 버린다 */
   MSG_BYTES: 4096,
-  /** 닉네임 길이 (main 입장 화면과 같은 1~10자) */
+  /** 닉네임 길이. 새 로그인(최대 24자)이 보내는 닉네임을 그대로 받도록 24자까지 허용한다 */
   NICK_MIN: 1,
-  NICK_MAX: 10,
+  NICK_MAX: 24,
   /** 좌표의 절대값 상한. 유한하고 이 범위 안이어야 한다 */
   COORD_MAX: 1_000_000,
   /** 방향 숫자의 절대값 상한 */

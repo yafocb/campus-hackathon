@@ -93,7 +93,7 @@ import { RoomClient, Interpolator } from '../room-client'
 const room = new RoomClient({
   url: import.meta.env.VITE_ROOM_URL ?? '',   // 예: wss://mogak-room-server.<계정>.workers.dev
   target: { kind: 'island' },                 // 또는 { kind: 'team', code: project.inviteCode }
-  nick,                                        // main 입장 화면의 닉네임 (1~10자)
+  nick,                                        // 닉네임 (1~24자)
   look: { suit, color, badge, doll },          // main의 Profile.wear / Profile.doll 에서
 })
 room.on('ready', ({ self, peers, island }) => { /* 전원 그리기 */ })
@@ -152,6 +152,17 @@ room.move(x, y, dir, 'walk')
 
 - 섬: `wss://…/island` (기본 1번) 또는 `/island/<번호>`. **한 섬 30명.** 차면 서버가 `full`로 알리고 앱이 다음 섬으로 붙는다. 새로 온 사람은 앞 섬의 빈자리부터 채운다(앱이 항상 1번부터 시도).
 - 팀 작업실: `wss://…/team/<초대코드>`. main이 만드는 6자리 코드 형식(`[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}`)만 받는다. **정원 7명.** 차면 새로 열지 않고 `full`로 알린다.
+
+### 구역 (실제 방과 시험용 방)
+
+연결이 **온 웹페이지 주소(Origin)** 로 방을 나눈다(`src/origin.ts`의 `realmOf`, `src/route.ts`의 `roomName`). 섬·팀 작업실 모두 그렇다.
+
+- **실제 사이트**(`ALLOWED_ORIGINS`에 적힌 주소, 지금은 `https://campus-hackathon-wine.vercel.app`)에서 온 연결 → 지금까지 쓰던 방 이름 그대로(`island-<버전>-<번호>`). 진짜 이용자의 방이다.
+- **localhost·Vercel 프리뷰**에서 온 연결 → 이름에 `test-`를 붙인 **시험용 방**(`island-<버전>-test-<번호>`)으로 보낸다.
+
+이름이 다르면 다른 Durable Object라서 두 구역은 **서로 보이지 않는다.** 이 컴퓨터에서 작업자 여럿이 화면을 시험해도 시험용 캐릭터가 실제 이용자에게 섞이지 않고, 작업자끼리의 화면 비교에도 실제 이용자가 끼지 않는다.
+
+> **실제 섬(진짜 이용자가 들어오는 방)을 시험하려면 실제 사이트(`https://campus-hackathon-wine.vercel.app`)에서 해야 한다.** localhost나 프리뷰로 열면 시험용 방에만 들어가므로 실제 섬에서 어떻게 보이는지는 알 수 없다.
 
 ### 방 위치 (지연)
 
