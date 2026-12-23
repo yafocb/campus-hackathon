@@ -1,6 +1,7 @@
 import { ROLES } from '../state/roles'
 import type { RoleKey } from '../state/types'
 import { findDates, LAST_TIME, todayText, type DateKind, type Deadline } from './dates'
+import { looseJson } from './looseJson'
 import prompt from './prompt.json'
 import { isOrder, scrub, scrubShort } from './safety'
 import { hoursFor, isKind, STANDARD, type Kind, type Standard } from './standard'
@@ -174,27 +175,34 @@ const endOf = (text: string, from: number): number => {
   return -1
 }
 
+type ReadJson = (text: string, from: number, end: number) => { value: unknown; end: number }
+const strictJson: ReadJson = (text, from, end) => ({ value: JSON.parse(text.slice(from, end + 1)), end })
+
 /**
  * 앞뒤에 다른 말이 붙은 답변에서 JSON만 읽는다. 없으면 오류를 던진다.
  * AI가 답을 적은 뒤에 스스로 고쳐서 한 번 더 적기도 한다. 그래서 여럿이면 마지막 것을 읽는다.
+ * 바르게 적은 것이 하나도 없으면, 글 안의 따옴표를 잘못 적은 것으로 보고 다시 읽는다.
  */
 export const jsonIn = (answer: string): unknown => {
-  let last: unknown
-  for (let i = 0; i < answer.length; i++) {
-    if (answer[i] !== '{' && answer[i] !== '[') continue
-    const end = endOf(answer, i)
-    if (end < 0) break
-    try {
-      const value: unknown = JSON.parse(answer.slice(i, end + 1))
-      // [1]처럼 글에 붙은 번호는 답이 아니다
-      if (!Array.isArray(value) || value.every((x) => typeof x === 'object')) last = value
-    } catch {
-      // 글에 섞인 괄호다
+  for (const read of [strictJson, looseJson]) {
+    let last: unknown
+    for (let i = 0; i < answer.length; i++) {
+      if (answer[i] !== '{' && answer[i] !== '[') continue
+      let end = endOf(answer, i)
+      try {
+        const found = read(answer, i, end)
+        end = found.end
+        // [1]처럼 글에 붙은 번호는 답이 아니다
+        if (!Array.isArray(found.value) || found.value.every((x) => typeof x === 'object')) last = found.value
+      } catch {
+        // 글에 섞인 괄호다. 짝이 없으면 답이 잘린 것이라, 안쪽만 읽어서 온전한 답으로 여기지 않게 멈춘다
+        if (end < 0) break
+      }
+      i = end
     }
-    i = end
+    if (last !== undefined) return last
   }
-  if (last === undefined) throw new SyntaxError('JSON이 없다')
-  return last
+  throw new SyntaxError('JSON이 없다')
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
