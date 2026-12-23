@@ -123,10 +123,11 @@ export const createPeerLayer = (atlas: HTMLElement): PeerLayer => {
     }
     // 앞뒤 가림: y가 작은(먼) 사람부터 그려 큰(가까운) 사람이 위에 오게 DOM 순서를 맞춘다.
     // 순서가 바뀔 때만 다시 꽂는다(매 프레임 옮기지 않는다)
+    // y가 같으면 내 캐릭터(id '')를 뒤로 보내 맨 위에 그린다(남에게 완전히 가려지지 않게)
     const order = [
       { id: '', node: selfNode, y: selfY },
       ...[...nodes.entries()].map(([id, p]) => ({ id, node: p.node, y: p.y })),
-    ].sort((a, b) => a.y - b.y)
+    ].sort((a, b) => a.y - b.y || (a.id === '' ? 1 : b.id === '' ? -1 : 0))
     const sig = order.map((o) => o.id).join(',')
     if (sig !== orderSig) {
       orderSig = sig

@@ -5,7 +5,7 @@ import { startCampusSea } from './campusSea'
 import { createPeerLayer } from './campusPeers'
 import { drawTraveller, defaultSheet } from './traveller'
 import { island } from '../net/island'
-import { glide, route, type Point } from './campusLand'
+import { glide, route, scatter, type Point } from './campusLand'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
 import { lookFor, suitOf } from '../state/growth'
@@ -26,15 +26,16 @@ let pos: Point = [...PLAZA]
 /** 이전 홈 섬 화면의 애니메이션/입력을 정리한다. main의 render가 매번 먼저 부른다 */
 export let cleanupCampus = () => {}
 
-/** 대시보드에서 홈 섬으로 들어간다. 광장 가운데에서 시작한다 */
+/** 대시보드에서 홈 섬으로 들어간다. 광장 안 빈자리에서 시작한다(여럿이 들어와도 한 점에 겹치지 않게) */
 export const enterCampus = () => {
-  pos = [...PLAZA]
+  pos = scatter(PLAZA[0], PLAZA[1], 64)
   go('campus')
 }
 
-/** 3D 공간에서 나와 홈 섬으로 돌아온다. 방금 나온 문 앞에서 시작한다 */
+/** 3D 공간에서 나와 홈 섬으로 돌아온다. 방금 나온 문 앞에서 조금씩 흩어져 시작한다 */
 export const backToCampus = () => {
-  pos = state.place === 'room' ? [...ROOM_DOOR] : [...OFFICE_DOOR]
+  const door = state.place === 'room' ? ROOM_DOOR : OFFICE_DOOR
+  pos = scatter(door[0], door[1], 30)
   state.panel = null
   go('campus')
 }
@@ -101,6 +102,9 @@ export const renderCampus = (): HTMLElement => {
   let bgScale = -1
   let bgOffX = NaN
   let bgOffY = NaN
+  // 들어온 직후 다른 사람과 겹쳐 서 있으면 한 번 떨어뜨린다. 내가 움직이기 시작하면 그만둔다
+  let settled = false
+  let bornAt = 0
 
   /** 공간으로 들어간다. toOffice=true면 팀 작업실, false면 내 방 */
   const enter = (toOffice: boolean) => {
@@ -160,6 +164,25 @@ export const renderCampus = (): HTMLElement => {
   }, { signal: stop.signal })
 
   const frame = (now: number) => {
+    if (!bornAt) bornAt = now
+    // 들어온 직후, 다른 사람과 겹쳐 서 있으면 떨어진 빈자리로 한 번 옮긴다(가만히 있어도 서로 구분되게).
+    // 내가 조작을 시작하면(키·목적지) 더는 자리를 건드리지 않는다. 잠깐(2.5초) 안에만 맞춘다.
+    if (!settled && island.online) {
+      if (keys.size || goal) settled = true
+      else {
+        const others = [...island.peers.values()].map((p) => p.interp.sample(now) ?? { x: p.state.x, y: p.state.y })
+        const clash = (x: number, y: number) => others.some((o) => Math.hypot(o.x - x, o.y - y) < 40)
+        if (others.length && clash(pos[0], pos[1])) {
+          for (let i = 0; i < 40; i++) {
+            const c = scatter(PLAZA[0], PLAZA[1], 90)
+            if (!clash(c[0], c[1])) {
+              pos = c
+              break
+            }
+          }
+        } else if (now - bornAt > 2500) settled = true
+      }
+    }
     const dt = Math.min(0.05, (now - lastT) / 1000)
     lastT = now
     const on = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
