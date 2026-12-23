@@ -9,6 +9,7 @@ import {
   startProject, submitTask, takeTask, vote, type Upload,
 } from './project'
 import { allDone, batch, canHandOver, canLookAs, goHome, locked, lookAs, me, profileOf, quest, reviewers, state, votersIn, waitingFor } from './store'
+import type { ChatMessage } from './types'
 
 /**
  * 시연용. 실제 서비스에서는 이 파일과 화면의 "시연 도구"만 빼면 된다.
@@ -154,6 +155,9 @@ const complete = (days: number, title: string) => {
   ago(days - 0.5, () => as(reviewers(idOf(title))[0], () => acceptTask(idOf(title))))
 }
 
+/** hours시간 전에 한 말 */
+const said = (hours: number, authorId: string, text: string): ChatMessage => ({ id: `c${hours}`, authorId, text, at: Date.now() - (hours / 24) * DAY })
+
 /** 직접 만든 프로젝트와 헷갈리지 않게 예시라고 표시해 둔다. 대시보드가 이 표시를 보고 알려 준다 */
 const makeExample = (...args: Parameters<typeof makeProject>) => {
   makeProject(...args)
@@ -187,9 +191,20 @@ export const seedDemo = () =>
     ago(0.3, () => askHelp(idOf('보고서 초안'), '조사한 부분을 써 줄 분이 필요해요'))
     ago(0.2, () => as('m2', () => offerHelp(idOf('보고서 초안'))))
     ago(0.1, () => as('m2', () => propose({ kind: 'due', day: addDays(todayText(), 9), time: '18:00' }, '하루 먼저 내고 발표 연습을 하면 좋겠어요')))
+    const [, month, day] = addDays(todayText(), 11).split('-').map(Number)
+    // 할 일이 드러난 말, 정한 말, 이미 있는 작업 이야기, 잡담을 섞어 둔다. 토론에서 할 일 뽑기를 눌러 볼 때 쓴다
     state.chat = [
-      { id: 'c1', authorId: 'm2', text: '작업실 들어왔어요. 저는 먼저 레퍼런스부터 모을게요', at: Date.now() - DAY / 6 },
-      { id: 'c2', authorId: 'm3', text: '결과물은 자료실에 올려두면 각자 받아가는 걸로 🙆', at: Date.now() - DAY / 10 },
+      said(30, 'm2', '작업실 들어왔어요. 저는 먼저 레퍼런스부터 모을게요'),
+      said(29, 'm3', '결과물은 자료실에 올려두면 각자 받아가는 걸로 🙆'),
+      said(23, 'm4', '설문 30명 넘게 모였어요! 생각보다 빨리 찼네요'),
+      said(22.8, 'm2', '오 고생하셨어요. 축제 사무국에 전화해서 작년 방문객 수도 받아 두면 분석할 때 비교하기 좋을 것 같아요'),
+      said(22.6, 'm3', '맞아요 그 숫자 있으면 그래프가 확 살아요'),
+      said(8, 'm3', 'PPT 색은 축제 포스터에 맞춰서 파란색 계열로 통일하면 어때요?'),
+      said(7.9, 'm4', '좋아요 파란색으로 가요'),
+      said(5, 'm2', '보고서에 넣을 현장 사진이 한 장도 없네요. 주말에 누가 가서 몇 장 찍어 와야 할 것 같아요'),
+      said(4.9, 'm4', '사진은 저작권 때문에 직접 찍는 게 낫긴 해요'),
+      said(2, 'm4', `그리고 리허설은 ${month}월 ${day}일 저녁에 하기로 해요. 그날 쓸 빈 강의실도 예약해야 돼요`),
+      said(1.8, 'm3', '넵 저 그날 돼요. 근데 오늘 학식 뭐 나와요 ㅋㅋ'),
     ]
 
     placeItem('desk', 2, 0)

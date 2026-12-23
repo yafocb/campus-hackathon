@@ -47,8 +47,9 @@ export const CHAT_LINES = 40
 const LINE_MAX = 280
 /** 짧은 말도 근거가 된다. 한 사람의 말 안에서만 찾으므로 엉뚱한 곳과 겹칠 일이 적다 */
 const SHORT_QUOTE = 4
-/** 비슷한 표준 작업을 고르지 못했을 때 */
+/** 비슷한 표준 작업을 고르지 못했을 때와, 전화나 예약처럼 금방 끝나는 일일 때 */
 const HOURS = 2
+const QUICK = 1
 
 const label = (i: number) => `팀원 ${i + 1}`
 
@@ -104,7 +105,7 @@ export const readChat = (answer: string, lines: Line[], members: Pick<Member, 'n
     if (!title || !proof || [...existing, ...tasks.map((t) => t.title)].some((x) => sameTask(x, title))) continue
     const kind = isKind(it.kind) ? it.kind : undefined
     const role = ROLES.find((r) => r.key === it.role)?.key ?? (kind ? STANDARD[kind].role : 'pm')
-    tasks.push({ title, role, hours: kind ? STANDARD[kind].hours : HOURS, ...proof })
+    tasks.push({ title, role, hours: kind ? STANDARD[kind].hours : it.kind === 'quick' ? QUICK : HOURS, ...proof })
   }
   const decisions = listOf(data.decisions, 8).flatMap((it): Decided[] => {
     const text = named(wordsOf(it.text, 120))
