@@ -15,6 +15,16 @@ import { originAllowed } from './origin.ts'
 
 export { Room } from './room.ts'
 
+/*
+ * 방 위치와 버전.
+ *  - 방(DO)의 데이터·실행 위치는 "처음 만들어질 때"의 locationHint로만 정해지고 그 뒤에는 바꿀 수 없다.
+ *  - 그래서 위치를 바꾸려면 "다른 이름의 새 방"이 만들어지게 해야 한다 → 방 이름에 버전(ROOM_VERSION)을 붙인다.
+ *    위치를 옮기고 싶으면 ROOM_HINT를 바꾸고 ROOM_VERSION을 올리면, 그 버전의 방이 새 위치에서 처음 만들어진다.
+ *  - 어떤 위치가 빠른지는 README의 측정 결과를 따른다(접속하는 곳에 따라 다르다).
+ */
+const ROOM_VERSION = 'v2'
+const ROOM_HINT: DurableObjectLocationHint = 'wnam'
+
 interface Route {
   name: string
   kind: 'island' | 'team'
@@ -30,14 +40,14 @@ const parseRoute = (pathname: string, env: Env): Route | null => {
     if (parts.length > 2) return null
     const index = parts.length === 2 ? Number(parts[1]) : 1
     if (!Number.isInteger(index) || index < 1 || index > maxIslands(env)) return null
-    return { name: `island-${index}`, kind: 'island', cap: islandCap(env), index }
+    return { name: `island-${ROOM_VERSION}-${index}`, kind: 'island', cap: islandCap(env), index }
   }
 
   if (parts[0] === 'team') {
     if (parts.length !== 2) return null
     const code = parts[1]
     if (!INVITE_RE.test(code)) return null
-    return { name: `team-${code}`, kind: 'team', cap: teamCap(env), index: 0 }
+    return { name: `team-${ROOM_VERSION}-${code}`, kind: 'team', cap: teamCap(env), index: 0 }
   }
 
   return null
@@ -71,10 +81,9 @@ export default {
     headers.set('x-room-max-islands', String(maxIslands(env)))
 
     const id = env.ROOM.idFromName(route.name)
-    // 데이터·실행 위치를 한국과 가까운 동북아시아로 둔다 (이용자가 한국에 몰려 있다).
-    // locationHint는 방이 "처음 만들어질 때"만 반영되고, 그 뒤에는 무시된다 → 첫 배포 전에 넣어 둬야 한다.
+    // 데이터·실행 위치 힌트. 방이 "처음 만들어질 때"만 반영된다(ROOM_VERSION 설명 참고).
     // 보장이 아니라 최선의 힌트다. 한국만 콕 집는 jurisdiction은 없다(eu/us/fedramp뿐).
-    const stub = env.ROOM.get(id, { locationHint: 'apac-ne' })
+    const stub = env.ROOM.get(id, { locationHint: ROOM_HINT })
     return stub.fetch(new Request(url.toString(), { method: request.method, headers }))
   },
 }
