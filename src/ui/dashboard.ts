@@ -1,5 +1,6 @@
 import { ago, dayText, dday, esc, h } from './dom'
 import { portrait } from './portrait'
+import { addJoin } from './online'
 import { cardOverview } from './progress'
 import { enterCampus } from './campus'
 import { bindVotes, motionText, voteButtons } from './votes'
@@ -10,7 +11,7 @@ import { worldOf } from '../core/worlds'
 import { levelNews } from '../state/growth'
 import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
-  daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, profileOf, recent,
+  canLookAs, daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, profileOf, recent,
   startedQuests, state, teamOf, todos, within, type Ask, type Todo,
 } from '../state/store'
 import type { Quest } from '../state/types'
@@ -25,7 +26,7 @@ export const topBar = (): HTMLElement => {
     ${state.screen === 'home' ? '<span class="logo">모각팀플</span>' : '<button class="btn sm" id="home">← 대시보드</button>'}
     <span class="spacer"></span>
     <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
-      .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+      .filter(canLookAs).map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <button class="btn sm" id="logout">로그아웃</button>
     <button class="btn primary" id="space">${state.screen === 'home' ? '캠퍼스 입장' : '작업실 입장'}${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
   `
@@ -100,6 +101,7 @@ export const renderDashboard = (): HTMLElement => {
   }
 
   root.append(topBar(), main, tools)
+  addJoin(root)
   return root
 }
 

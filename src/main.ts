@@ -20,6 +20,7 @@ import { renderGame } from './ui/game'
 import { renderGate } from './ui/gate'
 import { renderDashboard } from './ui/dashboard'
 import { renderLanding } from './ui/landing'
+import { startLive } from './ui/live'
 import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
@@ -124,3 +125,4 @@ else settle()
 state.screen = 'login'
 subscribe(render)
 render()
+startLive()

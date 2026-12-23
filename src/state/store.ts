@@ -5,11 +5,12 @@ import { newProfile, type Profile } from '../core/growth'
 import { canTake } from '../core/help'
 import { planFrom } from '../core/plan'
 import { contributionOf, phaseOf, plannedRatio, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Phase, type Turn } from '../core/progress'
+import { isReal } from '../core/shared'
 import type { PlanTask } from '../core/types'
 import { daysSince, votersOf, WAIT_DAYS, waitedOut, type Motion } from '../core/vote'
 import { worldOf, type World } from '../core/worlds'
 import { mockMembers, mockProfiles, newProjectInfo } from './mock'
-import { load, save } from './save'
+import { keep, openSaved } from './sync'
 
 /**
  * 지금 상태와 저장, 조회, 화면 이동.
@@ -25,9 +26,7 @@ export const newQuest = (team: string[]): Quest => ({
   id: uid('q'), mode: 'ai', team, project: newProjectInfo(), plan: planFrom(), chat: [], motions: [], log: [],
 })
 
-type Saved = Pick<AppState, 'quests' | 'current' | 'people' | 'profiles'>
-
-const saved = load<Saved>()
+const saved = openSaved()
 const people = saved?.people ?? mockMembers()
 const first = newQuest(people.map((p) => p.id))
 
@@ -70,10 +69,12 @@ let muted = false
 
 export const emit = () => {
   if (muted) return
-  const { quests, current, people, profiles } = state
-  save({ quests, current, people, profiles } satisfies Saved)
-  listeners.forEach((fn) => fn(state))
+  keep(state)
+  redraw()
 }
+
+/** 저장하지 않고 화면만 다시 그린다. 다른 창이나 다른 기기에서 온 것을 보여 줄 때 쓴다 */
+export const redraw = () => listeners.forEach((fn) => fn(state))
 
 /** 여러 번 바꾸고 저장과 화면 그리기는 한 번만 한다 */
 export const batch = <T>(fn: () => T): T => {
@@ -105,6 +106,9 @@ export const me = (): Member => state.people.find((m) => m.isMe) ?? state.people
 export const memberById = (id: string) => state.people.find((m) => m.id === id)
 
 export const profileOf = (id: string): Profile => (state.profiles[id] ??= newProfile())
+
+/** 이 화면에서 대신 볼 수 있는 사람. 함께 쓰는 프로젝트의 진짜 팀원은 그 사람의 기기에서만 움직인다 */
+export const canLookAs = (m: Member): boolean => m === state.people[0] || !isReal(m.id)
 
 /** 다른 사람의 자리에서 본다. 한 화면으로 여러 사람 몫을 시연할 때 쓴다 */
 export const lookAs = (id: string) => {

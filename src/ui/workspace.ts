@@ -7,7 +7,7 @@ import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
 import {
-  daysLeft, emit, enterSpace, goHome, inbox, joined, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
+  canLookAs, daysLeft, emit, enterSpace, goHome, inbox, joined, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
   switchOffice, VIEW_NAMES, worldHere,
 } from '../state/store'
 import type { AppState } from '../state/types'
@@ -62,7 +62,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
       <span class="frame" id="level"><i class="ico star"></i>Lv.${grown.level}
         <span class="bar"><i style="width:${pct(grown.ratio)}"></i></span>
         ${grown.next === null ? '최고 레벨' : `${grown.xp}/${grown.next}`}</span>
-      <label class="frame"><select id="lookAs" aria-label="보는 사람">${state.members
+      <label class="frame"><select id="lookAs" aria-label="보는 사람">${state.members.filter(canLookAs)
         .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`)
         .join('')}</select></label>
     </div>`
