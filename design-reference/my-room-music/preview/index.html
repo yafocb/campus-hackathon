@@ -1,0 +1,28 @@
+﻿<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>달빛 턴테이블</title>
+<style>
+body{background:#211928;color:#ffe6bf;font:16px system-ui;text-align:center;margin:0 auto;padding:20px;max-width:540px}
+h1{font-size:26px;margin:8px}button{background:#422c39;color:inherit;border:2px solid transparent;border-radius:12px;padding:11px;font:inherit;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#ffc570;background:#613c36}
+#deck{width:min(100%,370px);aspect-ratio:308/259;background:transparent url(../lp/stop.png) no-repeat;background-size:100% 100%;image-rendering:pixelated;display:block;margin:auto}
+#tracks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px auto}#tracks[hidden]{display:none}img{width:44px;display:block;margin:auto}small{display:block;color:#efb689}output{display:block;margin:16px;color:#8bebcc}a{color:#ffd8a3;margin:8px}footer{margin:24px 0;font-size:14px}
+</style>
+<h1>달빛 턴테이블</h1><small>LP를 눌러 곡을 골라 보세요 · 무음 시연</small>
+<button id="deck" aria-label="곡 목록" aria-expanded="false" aria-controls="tracks"></button>
+<section id="tracks" hidden></section><output aria-live="polite"></output>
+<nav><button data-s="play">▶ 재생</button> <button data-s="pause">Ⅱ 일시정지</button> <button data-s="stop">■ 정지</button></nav>
+<footer><a href="list.png">가구 16종</a><a href="night.png">야간</a><a href="room.png">배치 예시</a></footer>
+<script>
+const songs=[['jazz','재즈','한밤의 계단'],['lofi','로파이','비 오는 열람실'],['folk','어쿠스틱','살구 언덕'],['synth','신스팝','토성행 막차']]
+const deck=document.querySelector('#deck'),tracks=document.querySelector('#tracks'),controls=document.querySelectorAll('nav button')
+let song=0,state='stop',frame=0
+deck.onclick=()=>{tracks.hidden=!tracks.hidden;deck.setAttribute('aria-expanded',!tracks.hidden)}
+songs.forEach(([id,name,title],i)=>{const b=document.createElement('button');b.innerHTML='<img alt="" src="../genres/'+id+'.png"><small>'+name+'</small>'+title;b.onclick=()=>{song=i;change('play',true)};tracks.append(b)})
+function change(s,select=false,init=false){
+state=s;frame=0;deck.style.backgroundImage='url(../lp/'+s+'.png)';deck.style.backgroundSize=s==='play'?'1800% 100%':'100% 100%';deck.style.backgroundPosition='0 0'
+Array.from(tracks.children).forEach((b,i)=>b.setAttribute('aria-pressed',song===i))
+controls.forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))
+document.querySelector('output').textContent=songs[song][2]+' · '+({play:'재생 중',pause:'일시정지',stop:'정지'})[s]
+if(!init)window.dispatchEvent(new CustomEvent(select?'mogak:bgm-change':'mogak:bgm-state',{detail:{trackId:songs[song][0],state}}))}
+controls.forEach(b=>b.onclick=()=>change(b.dataset.s))
+setInterval(()=>{if(state==='play'){frame=(frame+1)%18;deck.style.backgroundPosition=(frame*100/17)+'% 0'}},100)
+change('stop',false,true)
+</script></html>
