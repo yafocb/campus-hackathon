@@ -1,3 +1,4 @@
+import { newProfile, type Profile } from '../core/growth'
 import type { Member, Project, RoleKey } from './types'
 import { emptyScore } from './roles'
 
@@ -59,6 +60,13 @@ export const mockMembers = (): Member[] => [
     status: '진척도 점검 중',
   },
 ]
+
+/** 데모용 팀원의 방. 놀러 갔을 때 비어 있지 않게 */
+export const mockProfiles = (): Record<string, Profile> => ({
+  m2: { ...newProfile(), room: [{ id: 'desk', x: 2, z: 1, turn: 0 }] },
+  m3: { ...newProfile(), wear: { color: 'peach' }, room: [{ id: 'plant', x: 0, z: 0, turn: 0 }, { id: 'desk', x: 4, z: 1, turn: 1 }] },
+  m4: { ...newProfile(), room: [{ id: 'plant', x: 5, z: 0, turn: 0 }] },
+})
 
 const inviteCode = () =>
   Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('')
