@@ -4,12 +4,15 @@ import { bookmark } from './focus'
 /**
  * 누른 결과를 잠깐 알려 주는 한 줄. 화면을 다시 그려도 사라지지 않게 #app 밖에 둔다.
  * 화면을 읽어 주는 프로그램도 읽는다. undo를 넘기면 되돌리는 버튼이 함께 뜬다.
+ * about을 넘기면 같은 것을 다시 알릴 때 먼저 뜬 줄이 사라져서, 이미 되돌린 일의 버튼이 남지 않는다.
  */
 interface Row {
   el: HTMLElement
   /** 남은 시간(ms) */
   left: number
   undo: boolean
+  /** 무엇에 대한 알림인지. 같은 것을 다시 알리면 먼저 것은 치운다 */
+  about?: string
 }
 
 /** 두 줄까지만 쌓는다. 더 쌓이면 읽기도 전에 화면을 가린다 */
@@ -120,10 +123,10 @@ const place = () => {
 
 /* ---------------- 띄우기 ---------------- */
 
-const show = (text: string, undo?: () => void): Row => {
+const show = (text: string, undo?: () => void, about?: string): Row => {
   const el = h('div', { class: 'toast' }, '<span></span>')
   el.querySelector('span')!.textContent = text
-  const row: Row = { el, left: undo ? 7000 : 4000, undo: !!undo }
+  const row: Row = { el, left: undo ? 7000 : 4000, undo: !!undo, about }
   if (undo) {
     const b = h('button', { class: 'link' }, '되돌리기')
     const back = bookmark()
@@ -135,7 +138,7 @@ const show = (text: string, undo?: () => void): Row => {
     el.appendChild(b)
   }
   // 같은 말이 겹치면 새것만 남긴다. 되돌릴 수 있는 줄은 되도록 끝까지 둔다
-  rows.filter((r) => !r.undo && r.el.textContent === text).forEach(drop)
+  rows.filter((r) => (about && r.about === about) || (!r.undo && r.el.textContent === text)).forEach(drop)
   rows.push(row)
   readyToasts().appendChild(el)
   const plain = rows.slice(0, -1).filter((r) => !r.undo)
@@ -146,12 +149,12 @@ const show = (text: string, undo?: () => void): Row => {
   return row
 }
 
-export const toast = (text: string, undo?: () => void): void => {
+export const toast = (text: string, undo?: () => void, about?: string): void => {
   if (auto) drop(auto)
   auto = null
   spoken = true
   setTimeout(() => (spoken = false))
-  show(text, undo)
+  show(text, undo, about)
 }
 
 /** 활동 기록에서 저절로 뜨는 알림. 화면이 같은 일을 직접 알리면 자리를 내준다 (news.ts) */

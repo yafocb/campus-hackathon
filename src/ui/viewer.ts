@@ -155,7 +155,7 @@ export const undoConfirm = (taskId: string, questId = state.current) => {
   if (!state.quests.some((q) => q.id === questId)) return
   const moved = change(questId, () => cancelAccept(taskId))
   if (!moved) return
-  toast(`확인을 취소했어요 · ${moved}`)
+  toast(`확인을 취소했어요 · ${moved}`, undefined, taskId)
   if (questId === state.current) refocus(taskId)
 }
 
@@ -164,6 +164,6 @@ export const confirmResult = (taskId: string, missing: string[]) => {
   const questId = state.current
   const moved = change(questId, () => acceptTask(taskId, missing))
   if (!moved) return
-  toast(`확인했어요 · ${moved}`, canCancelAccept(taskId) ? () => undoConfirm(taskId, questId) : undefined)
+  toast(`확인했어요 · ${moved}`, canCancelAccept(taskId) ? () => undoConfirm(taskId, questId) : undefined, taskId)
   refocus(taskId)
 }

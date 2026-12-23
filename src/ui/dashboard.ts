@@ -26,13 +26,15 @@ const nameOf = (id: string) => esc(memberById(id)?.name ?? '')
 export const topBar = (): HTMLElement => {
   const bar = h('header', { class: 'home-top' })
   const news = levelNews()
+  const place = state.screen === 'home' ? '캠퍼스' : '작업실'
+  const more = ` 입장${news ? ` · 레벨 ${news.level} 달성` : ''}`
   bar.innerHTML = `
     ${state.screen === 'home' ? '<span class="logo">모각팀플</span>' : '<button class="btn sm" id="home">← 대시보드</button>'}
     <span class="spacer"></span>
     <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
       .filter(canLookAs).map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <button class="btn sm" id="logout" aria-label="로그아웃" title="로그아웃">${EXIT}<span class="wide">로그아웃</span></button>
-    <button class="btn primary" id="space">${state.screen === 'home' ? '캠퍼스 입장' : '작업실 입장'}${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
+    <button class="btn primary" id="space" aria-label="${place}${more}"><span>${place}<span class="wide">${more}</span></span></button>
   `
   bar.querySelector('.pill')!.before(bell())
   bar.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', goHome)

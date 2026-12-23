@@ -47,3 +47,5 @@
   .join input { flex: 1 1 120px; }
   .share .btn.sm { min-height: 40px; }
 }
+/* 만드는 중에는 초대할 수 없다는 말보다 칸을 빼는 쪽이 덜 헷갈린다 */
+.field:has(> .share > .alone) { display: none; }

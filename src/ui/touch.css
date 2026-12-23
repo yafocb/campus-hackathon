@@ -8,19 +8,22 @@
 :where(.link, summary) { position: relative; z-index: 1; }
 .task .title, .home-top select { min-height: 24px; }
 
-/* 윗줄의 버튼은 좁은 화면에서 그림만 남긴다. 이름은 aria-label에 있다 */
+/* 휴대폰에서는 윗줄의 버튼을 그림이나 짧은 말로 줄여, 너비 360px까지 한 줄에 다 들어가게 한다. 온전한 이름은 aria-label에 있다 */
 #logout .dot-art { display: none; }
 @media (max-width: 560px) {
+  .home-top { gap: 5px; padding-inline: 10px; }
   .home-top .wide { display: none; }
+  .home-top span.logo { font-size: 20px; }
   .home-top #logout .dot-art { display: block; }
-  .home-top #theme, .home-top #logout { width: 40px; padding: 0; }
-  .home-top .pill { padding: 0 2px; }
+  .home-top .btn.sm:is(#bell, #theme, #logout) { width: 38px; padding: 0; }
+  .home-top .bell-btn .ico { width: 24px; height: 24px; }
+  .home-top label.pill { padding: 0 2px; }
+  .home-top .btn#space { padding-inline: 11px; }
 }
 @media (max-width: 380px) {
-  /* 너비 360px인 휴대폰에서도 윗줄이 한 줄에 들어가게 사이를 좁힌다 */
-  .home-top { gap: 3px; padding-inline: 8px; }
-  .home-top #theme, .home-top #logout { width: 38px; }
-  .home-top .btn#space { padding-inline: 6px; }
+  .home-top { gap: 4px; padding-inline: 8px; }
+  .home-top .btn.sm:is(#bell, #theme, #logout) { width: 36px; }
+  .home-top .btn#space { padding-inline: 8px; }
 }
 
 @media (pointer: coarse) {

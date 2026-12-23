@@ -54,7 +54,7 @@ export const shareBox = (): HTMLElement => {
         paintOnline()
       }
     }
-  } else if (online.ready === false) box.innerHTML = `<p class="muted small">${ALONE}</p>`
+  } else if (online.ready === false) box.innerHTML = `<p class="muted small alone">${ALONE}</p>`
   return box
 }
 
@@ -116,7 +116,8 @@ const find = async (code: string): Promise<void> => {
 }
 
 const joinRow = (): HTMLElement => {
-  if (!online.ready) return h('p', { class: 'join muted', 'data-online': 'join' }, online.ready === null ? '' : `<b>초대 코드로 들어가기</b> ${ALONE}`)
+  // 서버가 없으면 넣어도 소용없는 칸을 보여 주지 않는다. 초대 링크로 온 사람에게만 까닭을 알린다
+  if (!online.ready) return h('p', { class: 'join muted', 'data-online': 'join', ...(online.ready === false && wanted ? {} : { hidden: '' }) }, `<b>초대 코드로 들어가기</b> ${ALONE}`)
   const form = h('form', { class: 'join', 'data-online': 'join' }, `
     <label for="joinCode">초대 코드로 들어가기</label>
     <input id="joinCode" value="${esc(typed)}" placeholder="${CODE_LENGTH}글자" autocomplete="off" autocapitalize="characters" spellcheck="false" />
