@@ -3,25 +3,13 @@ import { soundButton } from './soundButton'
 import { startCampusMotion } from './campusMotion'
 import { startCampusSea } from './campusSea'
 import { createPeerLayer } from './campusPeers'
+import { drawTraveller, defaultSheet } from './traveller'
 import { island } from '../net/island'
 import { glide, route, type Point } from './campusLand'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
 import { lookFor, suitOf } from '../state/growth'
 import { enterSpace, go, goHome, joined, me, state } from '../state/store'
-import astro from '../assets/people/astro.webp'
-import cat from '../assets/people/cat.webp'
-import cyborg from '../assets/people/cyborg.webp'
-import elf from '../assets/people/elf.webp'
-import hoodie from '../assets/people/hoodie.webp'
-import mechanic from '../assets/people/mechanic.webp'
-import neon from '../assets/people/neon.webp'
-import pilot from '../assets/people/pilot.webp'
-import varsity from '../assets/people/varsity.webp'
-import witch from '../assets/people/witch.webp'
-
-/** 캐릭터 동작 그림(2D). 홈 섬에서는 걷기/대기 두 줄만 쓴다. id는 core/growth.ts의 옷 id와 같다 */
-const SHEETS: Record<string, string> = { astro, cat, cyborg, elf, hoodie, mechanic, neon, pilot, varsity, witch }
 
 /**
  * 홈 섬(캠퍼스 지도)의 주요 지점. 850×567 지도 그림(public/campus/atlas.webp) 기준 좌표다.
@@ -92,7 +80,7 @@ export const renderCampus = (): HTMLElement => {
   let lastCount = ''
   traveller.querySelector('span')!.textContent = me().name
   // 꾸민 차림이면 파츠를 겹친 시트로 바꾼다. 준비될 때까지는 원래 옷 그림을 보여 준다
-  sprite.style.backgroundImage = `url(${SHEETS[suitOf(me().id)] ?? varsity})`
+  sprite.style.backgroundImage = `url(${defaultSheet(suitOf(me().id))})`
   const dollIds = dollIn(lookFor(me().id))
   if (dollIds) void dollSheetUrl(dollIds).then((u) => (sprite.style.backgroundImage = `url(${u})`)).catch(() => {})
 
@@ -239,12 +227,8 @@ export const renderCampus = (): HTMLElement => {
       seaBg.style.backgroundPosition = `${offX}px ${offY}px`
     }
 
-    const grow = clamp((my - 202) / 168, 0, 1)
-    const ts = clamp(0.49 + 0.135 * grow, 0.44, Math.max(0.45, 1.2 / scale))
-    traveller.style.transform = `translate(${mx}px,${my}px) scale(${ts})`
-    traveller.style.setProperty('--label-size', String(clamp(1.04 / (ts * scale), 0.85, 1.6)))
-    sprite.style.transform = `scaleX(${face})`
-    sprite.style.backgroundPosition = `${(-Math.floor(now / (moving ? 95 : 240)) % 8) * 64}px ${moving ? -96 : 0}px`
+    // 내 캐릭터를 그린다 (다른 사람도 campusPeers가 똑같은 함수로 그린다)
+    drawTraveller(traveller, sprite, mx, my, face, moving, now, scale)
 
     // 진짜 다른 사람들에게 지금 내 자리를 알리고(기다리지 않는다), 그들을 그린다
     island.send(mx, my, face, moving)

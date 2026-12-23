@@ -7,21 +7,33 @@
  * - 앞뒤 가림은 z-index가 아니라 DOM 순서로 맞춘다(z-index를 주면 날씨 층과 색이 안 섞인다).
  */
 import { island } from '../net/island'
+import { drawTraveller, defaultSheet } from './traveller'
 import { canDress, dollSheetUrl } from '../scene/doll'
 import type { Look } from '../../room-client/index'
-import astro from '../assets/people/astro.webp'
-import cat from '../assets/people/cat.webp'
-import cyborg from '../assets/people/cyborg.webp'
-import elf from '../assets/people/elf.webp'
-import hoodie from '../assets/people/hoodie.webp'
-import mechanic from '../assets/people/mechanic.webp'
-import neon from '../assets/people/neon.webp'
-import pilot from '../assets/people/pilot.webp'
-import varsity from '../assets/people/varsity.webp'
-import witch from '../assets/people/witch.webp'
 
-const SHEETS: Record<string, string> = { astro, cat, cyborg, elf, hoodie, mechanic, neon, pilot, varsity, witch }
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+// 꾸민 차림 그림(dollSheet)은 캔버스를 겹쳐 만들어 무겁다. 여러 명이 한꺼번에 들어오면
+// 그 그림들을 동시에 만들다 화면이 길게 멈춘다(모바일에서 특히). 그래서 전역 대기줄로 "한 명씩"
+// 만들고, 한 명을 만든 뒤 한 프레임 쉬어 브라우저가 그 사이에 화면을 그리게 한다.
+let sheetBusy = false
+const sheetQueue: (() => Promise<void>)[] = []
+const pumpSheets = async (): Promise<void> => {
+  if (sheetBusy) return
+  sheetBusy = true
+  while (sheetQueue.length) {
+    const job = sheetQueue.shift()!
+    try {
+      await job()
+    } catch {
+      /* 한 명 실패해도 다음 사람은 만든다 */
+    }
+    await new Promise<void>((r) => requestAnimationFrame(() => r()))
+  }
+  sheetBusy = false
+}
+const queueSheet = (job: () => Promise<void>): void => {
+  sheetQueue.push(job)
+  void pumpSheets()
+}
 
 interface PeerNode {
   node: HTMLElement
@@ -60,17 +72,18 @@ export const createPeerLayer = (atlas: HTMLElement): PeerLayer => {
 
   const applySheet = (pn: PeerNode, look: Look): void => {
     // 바로 보여 줄 기본 옷 그림. 꾸민 차림이면 준비되는 대로 바꿔 끼운다
-    pn.sprite.style.backgroundImage = `url(${SHEETS[look.suit] ?? varsity})`
+    pn.sprite.style.backgroundImage = `url(${defaultSheet(look.suit)})`
     if (look.doll && look.doll.length) {
       const want = pn.lookKey
       const doll = look.doll
-      // 아는 몸 파츠가 하나도 없으면(이상한 값) 꾸민 그림을 만들지 않고 기본 옷 그대로 둔다
-      void canDress(doll)
-        .then((ok) => (ok ? dollSheetUrl(doll) : null))
-        .then((u) => {
-          if (u && pn.lookKey === want) pn.sprite.style.backgroundImage = `url(${u})`
-        })
-        .catch(() => {})
+      // 한 명씩 대기줄에 넣어 만든다(여러 명이 한꺼번에 들어와도 화면이 길게 멈추지 않게).
+      // 아는 몸 파츠가 하나도 없으면(이상한 값) 꾸민 그림을 만들지 않고 기본 옷 그대로 둔다.
+      queueSheet(async () => {
+        if (pn.lookKey !== want) return // 그새 차림이 바뀌었으면 건너뛴다
+        if (!(await canDress(doll)) || pn.lookKey !== want) return
+        const u = await dollSheetUrl(doll)
+        if (pn.lookKey === want) pn.sprite.style.backgroundImage = `url(${u})`
+      })
     }
   }
 
@@ -86,13 +99,8 @@ export const createPeerLayer = (atlas: HTMLElement): PeerLayer => {
       const s = peer.interp.sample(now) ?? { x: peer.state.x, y: peer.state.y }
       const moving = peer.state.a === 'walk' || peer.state.a === 'run'
       const face = peer.state.dir < 0 ? -1 : 1
-      // 내 캐릭터와 똑같은 깊이별 크기·이름표 크기 계산
-      const grow = clamp((s.y - 202) / 168, 0, 1)
-      const ts = clamp(0.49 + 0.135 * grow, 0.44, Math.max(0.45, 1.2 / scale))
-      pn.node.style.transform = `translate(${s.x}px,${s.y}px) scale(${ts})`
-      pn.node.style.setProperty('--label-size', String(clamp(1.04 / (ts * scale), 0.85, 1.6)))
-      pn.sprite.style.transform = `scaleX(${face})`
-      pn.sprite.style.backgroundPosition = `${(-Math.floor(now / (moving ? 95 : 240)) % 8) * 64}px ${moving ? -96 : 0}px`
+      // 내 캐릭터와 똑같은 그리기 함수로 (걷는 모션·크기·이름표가 어긋나지 않게)
+      drawTraveller(pn.node, pn.sprite, s.x, s.y, face, moving, now, scale)
       if (pn.nick !== peer.state.nick) {
         pn.nick = peer.state.nick
         pn.span.textContent = peer.state.nick // 글자로만 (HTML 아님)
