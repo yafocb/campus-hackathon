@@ -1,3 +1,4 @@
+import { takeTold, tell } from './told'
 import type { Member, Quest, RoleKey } from './types'
 import { applyToMembers } from '../core/adapter'
 import { analyzeBrief, readAiAnswer } from '../core/brief'
@@ -20,9 +21,10 @@ import {
 
 /** 프로젝트를 바꾸는 일: 만들기 → 배정 → 결과물과 확인 → 도움 요청 → 팀 제안 → 마치기 */
 
-/** 활동 기록에 남긴다 */
+/** 활동 기록에 남긴다. 내가 한 일이면 화면에도 잠깐 알린다 */
 const note = (what: string, taskId?: string, who = me().id) => {
   quest().log.push({ at: Date.now(), who, what, task: taskId && planTask(taskId)?.title })
+  if (who === me().id) tell(what)
 }
 
 /* ---------------- 만들기 ---------------- */
@@ -143,9 +145,12 @@ const change = (taskId: string, fn: (w: Work) => Work, what = '', who = me().id)
   return true
 }
 
-/** 결과물에 따라 제안이 필요 없어질 수 있어서, 결정을 다시 살핀 뒤 화면을 고친다 */
+/** 결과물에 따라 제안이 필요 없어질 수 있어서, 결정을 다시 살핀 뒤 화면을 고친다. 이때 저절로 정해진 일은 알리지 않는다 */
 const done = () => {
+  const said = takeTold()
   settle()
+  takeTold()
+  tell(said)
   emit()
 }
 
@@ -200,7 +205,9 @@ export const askHelp = (taskId: string, text = '') => {
 }
 
 export const closeHelp = (taskId: string) => {
-  if (change(taskId, (w) => help.close(w, me().id))) done()
+  if (!change(taskId, (w) => help.close(w, me().id))) return
+  tell('도움 요청을 취소했어요')
+  done()
 }
 
 export const offerHelp = (taskId: string) => {
@@ -208,15 +215,20 @@ export const offerHelp = (taskId: string) => {
 }
 
 export const withdrawHelp = (taskId: string) => {
-  if (change(taskId, (w) => help.withdraw(w, me().id))) done()
+  if (!change(taskId, (w) => help.withdraw(w, me().id))) return
+  tell('돕겠다는 말을 취소했어요')
+  done()
 }
 
 /** 수락하면 도와준 사람이 새 담당자가 되고, 끝냈을 때 점수와 경험치도 그 사람에게 간다 */
 export const answerHelp = (taskId: string, helperId: string, yes: boolean) => {
   if (!yes) {
-    if (change(taskId, (w) => help.decline(w, me().id, helperId))) done()
+    if (!change(taskId, (w) => help.decline(w, me().id, helperId))) return
+    tell('거절했어요. 도움 요청은 그대로 열려 있어요')
+    done()
   } else if (change(taskId, (w) => help.accept(w, me().id, helperId), '이어서 맡았어요', helperId)) {
     giveTime(taskId)
+    tell(`수락했어요. 이제 ${state.people.find((m) => m.id === helperId)!.name}님이 맡아요`)
     done()
   }
 }
@@ -350,12 +362,19 @@ export const propose = (c: Change, why: string) => {
   done()
 }
 
+/** 답한 것을 알린다. 그 한 표로 정해졌으면 결과까지 */
+const answered = (m: Motion, said: string) => {
+  settle()
+  tell(m.end ? `${said} · 제안이 ${m.end.passed ? '통과됐어요' : '부결됐어요'}` : said)
+  emit()
+}
+
 export const vote = (motionId: string, yes: boolean) => {
   const m = quest().motions.find((x) => x.id === motionId)
   if (locked() || !m || m.end) return
   if (!votersIn(m).includes(me().id)) throw new Error('이 제안은 나머지 팀원이 정해요')
   m.votes[me().id] = yes
-  done()
+  answered(m, yes ? '찬성했어요' : '반대했어요')
 }
 
 /* ---------------- 작업 추가 · 나누기 ---------------- */
@@ -404,6 +423,7 @@ export const splitWork = (taskId: string, title: string, second: Piece) => {
   plan.works[id] = newWork(w.doer)
   plan.days[id] = plan.days[taskId]
   note(`‘${task.title}’을 둘로 나눴어요: ${title.trim()} ${task.hours - second.hours}시간, ${second.title.trim()} ${second.hours}시간`)
+  tell('작업을 둘로 나눴어요')
   done()
 }
 
@@ -411,12 +431,14 @@ export const addSubTopic = (topicId: string, title: string, role: RoleKey) => {
   const topic = state.project.topics.find((t) => t.id === topicId)
   if (!topic || !title.trim() || locked()) return
   topic.subs.push({ id: uid('s'), title: title.trim(), role, tasks: [] })
+  tell('소주제를 추가했어요')
   emit()
 }
 
 export const addTopic = (title: string) => {
   if (!title.trim() || locked()) return
   state.project.topics.push({ id: uid('g'), title: title.trim(), subs: [] })
+  tell('대주제를 추가했어요')
   emit()
 }
 
@@ -453,6 +475,7 @@ const dropQuest = (id: string) => {
 export const removeProject = () => {
   if (!quest().finishedAt) return
   dropQuest(state.current)
+  tell('프로젝트를 지웠어요')
   goHome()
 }
 

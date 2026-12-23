@@ -1,3 +1,4 @@
+import { atStep, EXIT, syncRoute } from './route'
 import { esc, h, pct, stepBar } from './dom'
 import { QUIZ, scoreQuiz, type QuizInput } from '../core/quiz'
 import { ROLES } from '../state/roles'
@@ -28,6 +29,7 @@ export const renderSurvey = (): HTMLElement => {
     draw()
     root.scrollTop = 0
     root.querySelector('h2')!.focus()
+    syncRoute()
   }
 
   const questionPage = () => `
@@ -57,11 +59,12 @@ export const renderSurvey = (): HTMLElement => {
   }
 
   const draw = () => {
+    atStep(step, RESULT, move)
     const page = step < DID ? questionPage() : step === DID ? rolePage('해 본 일', quiz.did) : step < RESULT ? rolePage('하고 싶은 일', quiz.wants) : resultPage()
     const next = step === RESULT ? '거부권 카드 꺼내기 →' : step < DID && quiz.answers[step] === null ? '건너뛰기' : '다음 →'
     root.innerHTML = `
       <section class="card sheet step narrow">
-        ${stepBar(step + 1, RESULT + 1)}
+        ${EXIT}${stepBar(step + 1, RESULT + 1)}
         <div class="moved">${page}</div>
         <div class="foot">
           <button class="btn ghost" id="back">${step ? '← 이전' : '← 할 일 다시 보기'}</button>

@@ -1,3 +1,4 @@
+import { EXIT } from './route'
 import { esc, h } from './dom'
 import { portrait } from './portrait'
 import {
@@ -111,7 +112,7 @@ export const renderGame = (): HTMLElement => {
     const t = a && taskOf(a.taskId)
 
     root.innerHTML = `
-      <section class="card sheet">
+      <section class="card sheet">${EXIT}
         <h2>${open ? '기피 업무 나누기' : '거부권 카드 1장'}</h2>
         <p class="lede">${
           !open

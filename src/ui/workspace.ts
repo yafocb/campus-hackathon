@@ -18,7 +18,7 @@ let lookWasOpen = false
 type Panel = NonNullable<AppState['panel']>
 
 /** 창마다 쓰는 아이콘(theme.css의 .ico)과 제목 */
-const PANELS: Record<Panel, [icon: string, title: string]> = {
+export const PANELS: Record<Panel, [icon: string, title: string]> = {
   space: ['house', '공간'],
   tasks: ['tasks', '내 할 일'],
   team: ['team', '팀'],
@@ -29,7 +29,7 @@ const PANELS: Record<Panel, [icon: string, title: string]> = {
 }
 
 /** 아래쪽 메뉴. 작업실은 팀이 함께 보는 곳, 내 방은 레벨과 트로피로 꾸미는 곳이다 */
-const DOCK: Record<AppState['place'], Panel[]> = {
+export const DOCK: Record<AppState['place'], Panel[]> = {
   office: ['space', 'tasks', 'team', 'chat', 'look'],
   room: ['space', 'room', 'trophy', 'look'],
 }
@@ -131,7 +131,7 @@ const openWindow = (panel: Panel): HTMLElement => {
   if (panel === 'space') body.appendChild(spacePanel())
   else if (panel === 'tasks') {
     const all = state.page === 'all'
-    const tabs = h('nav', { class: 'tabs' })
+    const tabs = h('nav', { class: 'tabs', 'aria-label': '할 일 보기' })
     tabs.innerHTML = [['mine', '내 할 일'], ['all', '전체 작업']]
       .map(([k, label]) => `<button data-page="${k}" aria-selected="${(k === 'all') === all}">${label}</button>`)
       .join('')

@@ -1,4 +1,5 @@
 import { dday, h, shortDay } from './dom'
+import { toast } from './toast'
 import { round1 } from '../core/fair'
 import { todayText } from '../core/dates'
 import { changeText } from '../core/vote'
@@ -21,6 +22,7 @@ export const copyButton = (label: string, textOf: () => string): HTMLElement => 
     if (!navigator.clipboard) return byHand()
     navigator.clipboard.writeText(textOf()).then(() => {
       btn.textContent = '복사했어요'
+      toast('복사했어요. 원하는 곳에 붙여 넣으세요')
       setTimeout(() => (btn.textContent = label), 1500)
     }, byHand)
   }
