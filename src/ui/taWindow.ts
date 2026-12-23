@@ -70,6 +70,12 @@ export interface TaWindow {
   focus: (tab: TaMode, target?: string) => void
   /** 열 때 현재 탭 버튼으로 포커스를 옮긴다 (텍스트 칸은 피한다) */
   focusTab: () => void
+  /** 화면이 다시 그려질 때, 바뀐 자료로 내용을 맞춘다 (요청 중이면 끝난 뒤에) */
+  sync: () => void
+  /** 다른 자리로 옮겨 붙이기 전에 스크롤·초점을 저장한다 */
+  saveView: () => void
+  /** 옮겨 붙인 뒤 저장해 둔 스크롤·초점을 되살린다 */
+  restoreView: () => void
 }
 
 export const createTaWindow = (onClose: () => void): TaWindow => {
@@ -243,8 +249,8 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     const batch = pv.batches > 1 ? ` · ${pv.batches}번에 나눠` : ''
     const head =
       req.mode === 'review'
-        ? `조건 ${pv.targets.length}개 · 초안 ${pv.facts.length}줄을${batch} AI에게 보내요 · 이름과 연락처는 가려요`
-        : '질문과 프로젝트 자료를 AI에게 보내요 · 이름과 연락처는 가려요'
+        ? `조건 ${pv.targets.length}개 · 초안 ${pv.facts.length}줄을${batch} AI에게 보내요 · 연락처와 학번은 가려요 · 이름은 놓칠 수 있으니 지워 주세요`
+        : '질문과 프로젝트 자료를 AI에게 보내요 · 팀원 이름과 연락처는 가려요'
     const det = h('details', { class: 'ta-consent' }) as HTMLDetailsElement
     if (wasOpen) det.open = true
     const lines = [...pv.targets, ...pv.facts].map((e) => e.text)
@@ -545,11 +551,21 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     if (!busy) renderBody()
   })
 
+  // 다른 자리로 옮겨 붙일 때 지킬 스크롤·초점
+  let keepScroll = 0
+  let keepFocus = ''
+  let keepSel: [number, number] | null = null
+
   return {
     el: win,
     destroy: () => {
       ctrl?.abort()
       avatar?.destroy()
+      // 요청을 기다리던 중 창이 사라지면, 다시 열 때 "읽고 있어요…"가 남지 않게 한다
+      if (busy) {
+        mem.lastNote = '멈췄어요. 다시 해볼까요?'
+        mem.lastState = 'idle'
+      }
     },
     focus: (tab, target) => {
       mem.tab = tab
@@ -558,6 +574,40 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
       renderBody()
     },
     focusTab: () => tabsEl.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus(),
+    // 자료가 바뀌었으면 새 자료로 다시 그린다. 요청 중이면 끝난 뒤(send)에 알아서 그린다
+    sync: () => {
+      if (busy) return
+      const now = snapshotNow()
+      if (now.userId !== snap.userId || now.questId !== snap.questId) return
+      if (revisionOf(now) === revisionOf(snap)) return
+      snap = now
+      mem = memFor(snap)
+      renderTabs()
+      renderBody()
+    },
+    saveView: () => {
+      keepScroll = body.scrollTop
+      keepFocus = ''
+      keepSel = null
+      const a = document.activeElement as HTMLElement | null
+      if (a && win.contains(a)) {
+        const cls = a.classList.contains('ta-draft') ? '.ta-draft' : a.classList.contains('ta-q') ? '.ta-q' : ''
+        if (cls) {
+          keepFocus = cls
+          const t = a as HTMLTextAreaElement
+          keepSel = [t.selectionStart ?? 0, t.selectionEnd ?? 0]
+        }
+      }
+    },
+    restoreView: () => {
+      body.scrollTop = keepScroll
+      if (!keepFocus) return
+      const t = body.querySelector<HTMLTextAreaElement>(keepFocus)
+      if (t) {
+        t.focus()
+        if (keepSel) t.setSelectionRange(keepSel[0], keepSel[1])
+      }
+    },
   }
 }
 

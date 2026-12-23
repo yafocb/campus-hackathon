@@ -209,17 +209,27 @@ export const runTa = async (snap: Snapshot, req: TaRequest, signal: AbortSignal)
 
   // 조건이 8개를 넘으면 8개씩 나눠 보내고 결과를 합친다
   const groups = chunk(send.targets, COND_MAX)
+  // 멈춤 신호와 시간 제한을 AbortController 하나로 합친다 (AbortSignal.any는 옛 iOS 사파리에 없다)
+  let timedOut = false
   try {
     const clipped = req.mode === 'review' && req.clipped === true
     const items: Item[] = []
     for (const targets of groups) {
       const body = { v: 1, requestId: req.requestId, projectId: req.projectId, revision: req.revision, mode: req.mode, targets, facts: send.facts, ...(clipped ? { clipped: true } : {}) }
-      const res = await fetch(PATH, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(WAIT)]),
-      })
+      const ac = new AbortController()
+      const onAbort = () => ac.abort()
+      signal.addEventListener('abort', onAbort)
+      const timer = setTimeout(() => {
+        timedOut = true
+        ac.abort()
+      }, WAIT)
+      let res: Response
+      try {
+        res = await fetch(PATH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal })
+      } finally {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', onAbort)
+      }
       const data: { items?: unknown; reason?: unknown } = (await res.json()) ?? {}
       if (!(res.ok && Array.isArray(data.items))) {
         // 200이 아니거나 모양이 틀리다. 규칙 답으로 돌아가고 까닭을 한 줄 붙인다
@@ -235,6 +245,6 @@ export const runTa = async (snap: Snapshot, req: TaRequest, signal: AbortSignal)
     return { env, by: 'ai', notice: send.notice }
   } catch (e) {
     if (signal.aborted) throw e // 사용자가 멈췄다. 아무것도 보여 주지 않는다
-    return { ...ruleAnswer(snap, req), why: (e as Error).name === 'TimeoutError' ? whyOf('too-slow') : 'AI에 연결하지 못했어요.' }
+    return { ...ruleAnswer(snap, req), why: timedOut ? whyOf('too-slow') : 'AI에 연결하지 못했어요.' }
   }
 }

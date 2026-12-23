@@ -289,14 +289,44 @@ test('엔진은 스냅샷을 바꾸지 않는다 (자동 변경 0건)', () => {
 
 /* ---------------- 이름 가리기·되돌리기 ---------------- */
 
-const team = [{ id: 'u', name: '김환' }, { id: 'a', name: '환' }, { id: 'b', name: '지원' }, { id: 'c', name: '알라노' }]
+// 1모각이 2환 3지원 4알라노
+const team = [{ id: 'u', name: '모각이' }, { id: 'a', name: '환' }, { id: 'b', name: '지원' }, { id: 'c', name: '알라노' }]
 
-test('이름 가리기: 팀원 이름만, 낱말 속 글자는 그대로', () => {
+test('이름 가리기: 금액·낱말은 그대로, 성씨 붙은 꼴·"N조" 줄·괄호 이름은 가린다', () => {
   const { mask } = nameMap(team)
-  assert.equal(mask('김환'), '팀원1')
-  assert.equal(mask('환이 맡은 일'), '팀원2이 맡은 일')
-  assert.equal(mask('환경 보호'), '환경 보호') // 환경의 환은 낱말 속이라 그대로
-  assert.equal(mask('지원님과 알라노가'), '팀원3님과 팀원4가')
+  // 보내는 글 = scrub(mask(x)). 가려선 안 되는 줄(금액·흔한 낱말)은 그대로
+  const sent = (x: string) => scrub(mask(x)).text
+  const same = (x: string) => assert.equal(sent(x), x)
+  same('참가비는 5,000원이고 예산은 300,000원을 썼다')
+  same('10만 원이 들었다')
+  same('정부 지원을 받아 지원 사업을 신청했다')
+  same('우리 조는 각이 잡혔다')
+  same('환경 보호와 교환 학생')
+  same('4조 조사 내용 정리')
+  same('4조 최종 보고서')
+  // 가려야 하는 줄
+  assert.equal(sent('4조 김환 이지원 (연락처 010-1234-5678)'), '4조 팀원2 팀원3 (연락처 [전화번호])')
+  assert.equal(sent('4조 박서준, 홍길동'), '4조 [이름], [이름]')
+  assert.equal(sent('이지원님이 자료를 만들고 지원이가 정리했다'), '팀원3님이 자료를 만들고 팀원3이가 정리했다')
+  assert.equal(sent('김환: 자료 조사, 이지원: 발표자료'), '팀원2: 자료 조사, 팀원3: 발표자료')
+  assert.equal(sent('사회자(김환)'), '사회자(팀원2)')
+  assert.equal(sent('알라노가 발표한다'), '팀원4가 발표한다')
+})
+
+test('이름 가리기: askAiFacts가 만든 자료에 팀원 이름이 새지 않는다', () => {
+  const { mask } = nameMap(team)
+  const s = snap({
+    userId: 'u',
+    members: team,
+    tasks: [
+      task({ id: 'S', title: '설문 정리', doer: 'b', doerName: '지원', status: 'submitted', turn: 'review', turnWho: ['c'], reviewers: ['c'] }),
+      task({ id: 'M', title: '발표 원고', doer: 'c', doerName: '알라노', turn: 'doer', turnWho: ['c'] }),
+    ],
+  })
+  const masked = askAiFacts(s).map((x) => mask(x.text)).join('\n')
+  assert.equal(masked.includes('지원님'), false)
+  assert.equal(masked.includes('알라노'), false)
+  assert.ok(masked.includes('팀원3') && masked.includes('팀원4'))
 })
 
 test('이름 되돌리기: 팀원1님 → 원래 이름님', () => {
