@@ -1,72 +1,90 @@
 import { esc, h } from './dom'
-import { go, state } from '../state/store'
+import { SAMPLE_BRIEF } from '../core/sample'
+import { DEFAULT_WORLD } from '../core/worlds'
+import { go, goHome, me, readBrief, state } from '../state/store'
+import type { AppState } from '../state/types'
+import { worldPicker } from './worlds'
 
 /**
  * 랜딩 — 프로젝트 만들기 / 초대 코드로 입장.
- * 카톡에서 나온 "딱딱한 형식 + 게임처럼" 두 갈래를 모드 선택으로 보여준다.
+ * 두 모드 모두 안내문에서 할 일을 뽑는 것부터 시작하고, 역량 테스트를 거치는지만 다르다.
  */
 export const renderLanding = (): HTMLElement => {
   const root = h('div', { class: 'overlay' })
   const p = state.project
 
+  const mode = (key: AppState['mode'], title: string, text: string) => `
+    <button class="mode" data-mode="${key}" aria-pressed="${state.mode === key}">
+      <b>${title}</b>
+      <small>${text}</small>
+    </button>`
+
   root.innerHTML = `
     <section class="card sheet">
-      <h1>팀퀘스트</h1>
-      <p class="tagline">무임승차 없는 팀플, 역할은 AI가 공정하게</p>
+      <h1>새 프로젝트</h1>
       <p class="lede">
-        강점·약점만 적으라고 하면 스스로를 객관적으로 보기 어렵죠. 그래서 짧은 역량 테스트로 뽑아냅니다.<br />
-        PPT·발표처럼 <b>모두가 기피하는 일</b>은 잘게 쪼개 나눠 맡기고, 떠안은 사람에게는 기여도 가산점을 줍니다.<br />
-        배정이 끝나면 3D 작업실에 모여 서로의 진척도를 캐릭터 상태창으로 봅니다.
+        과제 안내문을 넣으면 할 일을 뽑고, PPT·발표처럼 <b>모두가 기피하는 일</b>은 거부권과 가산점으로 나눠요.<br />
+        누가 시간을 적게 적어 내도 <b>몫은 줄지 않아요</b>.
       </p>
 
       <div class="mode-grid">
-        <button class="mode" data-mode="ai" aria-pressed="true">
-          <b>🤖 AI 역할 추천</b>
-          <small>역량 테스트 → 역할 자동 배정 → 근거 확인 후 합의. 규모 있는 팀플용.</small>
-        </button>
-        <button class="mode" data-mode="game" aria-pressed="false">
-          <b>🎲 게임처럼 뽑기</b>
-          <small>기피 업무에 가산점을 걸고 돌려 뽑는 방식. 가벼운 조별과제용. (다음 스프린트)</small>
-        </button>
+        ${mode('ai', '🤖 AI 역할 추천', '역량 테스트 → 기피 업무 게임 → 배정과 이유 확인. 규모 있는 팀플용.')}
+        ${mode('game', '🎲 게임처럼 나누기', '테스트는 건너뛰고 거부권 카드부터 꺼내요. 가벼운 조별과제용.')}
       </div>
 
       <div class="row">
         <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
-        <label class="field"><span>마감일</span><input id="pdue" type="date" value="${p.dueAt.slice(0, 10)}" /></label>
+        <label class="field"><span>내 닉네임</span><input id="pnick" value="${esc(me().name)}" maxlength="8" /></label>
       </div>
-      <label class="field"><span>목표 / 요구사항</span><input id="pgoal" value="${esc(p.goal)}" /></label>
-      <label class="field"><span>내 닉네임</span><input id="pnick" value="나" maxlength="8" /></label>
+      <label class="field"><span>과제 안내문</span>
+        <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(state.plan.brief)}</textarea></label>
+      <div class="field"><span>작업실 세계관 (나중에 바꿀 수 있어요)</span><div id="worlds"></div></div>
+      <p class="form-error" role="alert" hidden></p>
 
       <div class="row" style="align-items:center">
+        <button class="btn ghost" id="back" style="flex:0 0 auto">← 대시보드</button>
         <div class="pill" style="flex:0 0 auto">초대 코드 <b class="mono">${p.inviteCode}</b></div>
         <div style="flex:1"></div>
-        <button class="btn primary" id="start" style="flex:0 0 auto">역량 테스트 시작 →</button>
+        <button class="btn" id="sample" style="flex:0 0 auto">예시 안내문 넣기</button>
+        <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
       <p class="muted" style="font-size:12px;margin:14px 0 0">
-        데모 버전이라 팀원 3명과 작업 목록은 예시 데이터로 채워져 있어요.
+        데모 버전이라 나머지 팀원 3명은 가상 팀원이에요. 안내문의 전화번호와 이메일은 가린 뒤에 써요.
       </p>
     </section>
   `
 
+  const brief = root.querySelector<HTMLTextAreaElement>('#pbrief')!
+  const error = root.querySelector<HTMLElement>('.form-error')!
+
+  root.querySelector('#worlds')!.replaceWith(worldPicker(p.world ?? DEFAULT_WORLD, (id) => (p.world = id)))
+
   root.querySelectorAll<HTMLButtonElement>('.mode').forEach((btn) => {
     btn.onclick = () => {
-      root.querySelectorAll('.mode').forEach((b) => b.setAttribute('aria-pressed', 'false'))
-      btn.setAttribute('aria-pressed', 'true')
-      if (btn.dataset.mode === 'game') alert('게임 모드는 아직 기획 단계예요. 지금은 AI 추천으로 둘러보세요!')
+      state.mode = btn.dataset.mode as AppState['mode']
+      root.querySelectorAll<HTMLElement>('.mode').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
     }
   })
 
+  root.querySelector<HTMLButtonElement>('#back')!.onclick = goHome
+  root.querySelector<HTMLButtonElement>('#sample')!.onclick = () => {
+    brief.value = SAMPLE_BRIEF
+    error.hidden = true
+  }
+
   root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
     const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
-    const goal = root.querySelector<HTMLInputElement>('#pgoal')!.value.trim()
-    const due = root.querySelector<HTMLInputElement>('#pdue')!.value
     const nick = root.querySelector<HTMLInputElement>('#pnick')!.value.trim()
     if (name) state.project.name = name
-    if (goal) state.project.goal = goal
-    if (due) state.project.dueAt = new Date(`${due}T23:59:00`).toISOString()
-    const me = state.members.find((m) => m.isMe)
-    if (me && nick) me.name = nick
-    go('survey')
+    if (nick) me().name = nick
+    if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
+    if (!state.plan.tasks.length) {
+      error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
+      error.hidden = false
+      brief.focus()
+      return
+    }
+    go('brief')
   }
 
   return root
