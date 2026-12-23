@@ -2,12 +2,52 @@ import * as THREE from 'three'
 import type { Profile } from '../core/growth'
 import type { Size } from '../core/room'
 import type { World } from '../core/worlds'
-import { dispose, Kit } from './kit'
-import { buildShape } from './shapes'
-import { mix, moodOf } from './worlds'
+import { dispose } from './kit'
+import { buildItem, buildRoom } from './tiles'
 
 /** 한 칸의 크기 */
 export const CELL = 1.6
+
+/** 막는 타원 하나 (가구가 차지하는 자리) */
+interface Block {
+  x: number
+  z: number
+  rx: number
+  rz: number
+}
+
+/** 칸 좌표를 방 한가운데를 원점으로 하는 월드 좌표로 */
+const cellToWorld = (p: { x: number; z: number }, size: Size) => ({
+  x: (p.x + 0.5 - size.w / 2) * CELL,
+  z: (p.z + 0.5 - size.d / 2) * CELL,
+})
+
+/** 배치된 가구를 충돌용 타원 목록으로 바꾼다 */
+const blocksFrom = (room: Profile['room'], size: Size): Block[] =>
+  room
+    .filter((t) => t.id !== 'carpet' && t.x < size.w && t.z < size.d)
+    .map((t) => {
+      const big = ['desk', 'shelf', 'piano', 'sofa', 'tank'].includes(t.id)
+      const turned = t.turn % 2 === 1 && ['tank', 'piano'].includes(t.id)
+      const r = big ? 0.95 : t.id === 'lamp' ? 0.4 : 0.61
+      return { ...cellToWorld(t, size), rx: turned ? 0.59 : r, rz: turned ? r : big ? 0.59 : 0.48 }
+    })
+
+/** (x,z)에서 (dx,dz)만큼 가되 가구에 막히면 그 축만 멈춘다. 작은 걸음으로 나눠 검사한다 */
+const slide = (x: number, z: number, dx: number, dz: number, blocks: Block[]) => {
+  const free = (fromX: number, fromZ: number, toX: number, toZ: number) =>
+    blocks.every((b) => {
+      const at = (px: number, pz: number) => ((px - b.x) / b.rx) ** 2 + ((pz - b.z) / b.rz) ** 2
+      const d = at(toX, toZ)
+      return d >= 1 || d > at(fromX, fromZ)
+    })
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12))
+  for (let i = 0; i < steps; i++) {
+    if (free(x, z, x + dx / steps, z)) x += dx / steps
+    if (free(x, z, x, z + dz / steps)) z += dz / steps
+  }
+  return { x, z }
+}
 
 /** 트로피 위에 띄우는 제목 */
 const titleSprite = (text: string): THREE.Sprite => {
@@ -31,10 +71,17 @@ const titleSprite = (text: string): THREE.Sprite => {
   return sprite
 }
 
-/** 개인 공간. 저장된 칸 배치를 고른 세계관의 색으로 옮긴다 */
+/** 개인 공간(내 방). 저장된 칸 배치를 고른 세계관의 그림 타일로 그린다 */
 export class MyRoom {
   group = new THREE.Group()
+  tick?: (player: THREE.Vector3, time: number) => void
   private sig = ''
+  private blocks: Block[] = []
+
+  /** 가구에 막히는 이동 */
+  move(x: number, z: number, dx: number, dz: number) {
+    return slide(x, z, dx, dz, this.blocks)
+  }
 
   /** 배치나 세계관이 바뀌었을 때만 다시 만든다 */
   sync({ room, trophies }: Profile, size: Size, world: World) {
@@ -42,37 +89,42 @@ export class MyRoom {
     const sig = JSON.stringify([room, size, [...titles], world.id])
     if (sig === this.sig) return
     this.sig = sig
+    this.blocks = blocksFrom(room, size)
     dispose(this.group)
     this.group.clear()
 
-    const { floor, wall, trim, pane } = moodOf(world).room
     const w = size.w * CELL
     const d = size.d * CELL
-    const k = new Kit()
-    for (let x = 0; x < size.w; x++)
-      for (let z = 0; z < size.d; z++)
-        k.add('box', floor[(x + z) % 2], [CELL - 0.05, 0.2, CELL - 0.05], [(x + 0.5) * CELL - w / 2, -0.1, (z + 0.5) * CELL - d / 2])
-    k.add('box', mix(wall, '#000000', 0.4), [w + 0.8, 0.9, d + 0.8], [0, -0.66, 0])
-    // 뒷벽과 옆벽, 창 두 개
-    k.add('box', wall, [w + 0.6, 3.6, 0.3], [0, 1.8, -d / 2 - 0.15]).add('box', trim, [w + 0.7, 0.2, 0.4], [0, 3.65, -d / 2 - 0.15]).add('box', trim, [w, 0.22, 0.1], [0, 0.12, -d / 2 + 0.03])
-    for (const s of [-1, 1]) {
-      k.add('box', wall, [0.3, 3.6, d], [s * (w / 2 + 0.15), 1.8, 0]).add('box', trim, [0.4, 0.2, d + 0.1], [s * (w / 2 + 0.15), 3.65, 0]).add('box', trim, [0.1, 0.22, d], [s * (w / 2 - 0.03), 0.12, 0])
-      const x = (s * w) / 4
-      k.add('box', trim, [2.3, 1.7, 0.12], [x, 2.2, -d / 2 + 0.04]).add('box', pane, [2, 1.4, 0.1], [x, 2.2, -d / 2 + 0.08], 'glow')
-      k.add('box', trim, [0.1, 1.4, 0.14], [x, 2.2, -d / 2 + 0.1]).add('box', trim, [2, 0.1, 0.14], [x, 2.2, -d / 2 + 0.1])
+    const built = buildRoom(world.id, w + 6.4, d + 2.8, true)
+    const labels: { x: number; z: number; label: THREE.Sprite }[] = []
+    this.tick = (player, time) => {
+      built.tick(player, time)
+      // 내 캐릭터가 트로피 앞에 서면 제목을 잠깐 가린다
+      for (const { x, z, label } of labels) {
+        const near = Math.abs(x - player.x) < 1.35 && Math.abs((player.z - z) * 0.643 - 0.48) < 0.94
+        label.visible = !near
+      }
     }
-    this.group.add(k.build())
+    this.group.add(built.group)
 
-    for (const p of room) {
-      if (p.x >= size.w || p.z >= size.d) continue
-      const title = titles.get(p.id)
-      const thing = buildShape(title === undefined ? p.id : 'trophy')
-      thing.position.set((p.x + 0.5) * CELL - w / 2, 0, (p.z + 0.5) * CELL - d / 2)
-      thing.rotation.y = (-p.turn * Math.PI) / 2
+    for (const item of room) {
+      if (item.x >= size.w || item.z >= size.d) continue
+      const title = titles.get(item.id)
+      const { x, z } = cellToWorld(item, size)
+      // 타일 그림으로 그릴 수 있는 가구면 그걸로 (양옆에 붙은 가구가 있으면 좁게)
+      if (title === undefined && built.furniture(item.id, x, z, item.turn, room.some((o) => o.z === item.z && Math.abs(o.x - item.x) === 1))) continue
+      const thing = buildItem(title === undefined ? item.id : 'trophy')
+      thing.position.set(x, 0, z)
+      if (title !== undefined) {
+        thing.scale.setScalar(0.78)
+        built.contact(x, z, 0.94)
+      }
+      thing.rotation.y = (-item.turn * Math.PI) / 2
       if (title !== undefined) {
         const label = titleSprite(title)
-        label.position.y = 1.55
+        label.position.y = 1.72
         thing.add(label)
+        labels.push({ x, z, label })
       }
       this.group.add(thing)
     }
