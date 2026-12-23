@@ -1,11 +1,13 @@
 import { readerBox, waitView } from './aiRead'
 import { dday, esc, h, stepBar } from './dom'
 import { usePasted } from '../ai/reading'
+import { tellHidden } from './hidden'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
 import { dropTask, type Plan } from '../core/plan'
 import { POINTS } from '../core/terms'
 import type { PlanTask } from '../core/types'
+import { hide } from '../state/hide'
 import { ADDED } from '../state/project'
 import { ROLES, roleMeta } from '../state/roles'
 import { dateOf, daysLeft, go, state, uid } from '../state/store'
@@ -220,7 +222,8 @@ export const renderBrief = (): HTMLElement => {
       const commit = () => {
         const text = root.querySelector<HTMLInputElement>(input)!.value.trim()
         if (!text) return
-        add(text)
+        add(hide(text))
+        tellHidden()
         draw()
         root.querySelector<HTMLInputElement>(input)!.focus()
       }

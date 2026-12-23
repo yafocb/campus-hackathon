@@ -100,7 +100,7 @@ export const renderAssign = (): HTMLElement => {
 
         <h3 class="mini" style="margin-top:22px">시작하면 이 규칙으로 함께해요</h3>
         <ul class="rules">
-          <li>작업을 지우거나 날짜를 바꾸려면 팀원 과반이 찬성해야 해요.</li>
+          <li>작업을 지우거나 시간, 완료 조건, 날짜를 바꾸려면 팀원 과반이 찬성해야 해요.</li>
           <li>목표일이 ${WAIT_DAYS}일 넘게 지난 작업은 나머지 팀원이 정해 다른 사람에게 넘길 수 있어요.</li>
           <li>결과물 확인이 ${WAIT_DAYS}일 동안 없으면 다른 팀원도 확인할 수 있어요.</li>
         </ul>

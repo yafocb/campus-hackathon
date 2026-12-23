@@ -4,6 +4,7 @@ import {
 import { lookOf } from '../core/doll'
 import { putItem, roomSize, takeItem, turnItem, type Size } from '../core/room'
 import type { WorldId } from '../core/worlds'
+import { hide } from './hide'
 import { contribution, emit, me, profileOf, state } from './store'
 
 /** 경험치 · 레벨 · 옷 · 내 방 · 감정 표현. 프로젝트가 바뀌어도 사람을 따라간다 */
@@ -100,7 +101,7 @@ export const emote = (text: string) => {
 
 export const renameTrophy = (id: string, title: string) => {
   const t = profileOf(me().id).trophies.find((x) => x.id === id)
-  if (t && title.trim()) t.title = title.trim().slice(0, TITLE_MAX)
+  if (t && title.trim()) t.title = hide(title.trim()).slice(0, TITLE_MAX)
   emit()
 }
 

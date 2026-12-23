@@ -1,8 +1,10 @@
 import { openBrief } from './aiRead'
 import { esc, h } from './dom'
 import { aiReady } from '../ai/client'
+import { tellHidden } from './hidden'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
+import { hide } from '../state/hide'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
 import { goHome, quest, state } from '../state/store'
 import type { AppState } from '../state/types'
@@ -110,7 +112,8 @@ export const renderLanding = (): HTMLElement => {
       error.hidden = false
       return
     }
-    if (name) state.project.name = name
+    if (name) state.project.name = hide(name)
+    tellHidden()
     const fresh = brief.value !== state.plan.brief || !state.plan.tasks.length
     if (fresh) readBrief(brief.value)
     if (!state.plan.tasks.length) {

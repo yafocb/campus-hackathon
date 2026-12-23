@@ -38,8 +38,8 @@ export interface Round extends Output {
   at: number
   /** 다시 부탁받은 내용 */
   back?: { by: string; at: number; missing: string[]; note: string }
-  /** 확인한 사람 */
-  ok?: { by: string; at: number }
+  /** 확인한 사람. days는 늦게 올라온 만큼 함께 밀린 목표일의 [밀리기 전, 밀린 뒤] */
+  ok?: { by: string; at: number; days?: Record<string, [was: string, now: string]> }
 }
 
 /** 이만큼 되돌아온 작업은 다른 팀원에게 판단을 맡길 수 있다 */
@@ -91,6 +91,22 @@ export const accept = (w: Work, by: string, reviewers: string[], missing: string
   const rounds = answer(w, by, reviewers, { ok: { by, at: now } })
   if (missing.length) throw new Error('완료 조건을 모두 확인한 뒤에 눌러 주세요')
   return { ...w, status: 'done', rounds }
+}
+
+/** 확인을 취소할 수 없는 이유. 취소할 수 있으면 빈 글자. next는 이 작업을 이어받는 작업들 */
+export const cancelBlock = (w: Work, by: string, next: Work[]): string => {
+  const ok = w.status === 'done' ? w.rounds.at(-1)?.ok : undefined
+  if (!ok) return '확인이 끝난 작업이 아니에요'
+  if (ok.by !== by) return '확인한 사람만 취소할 수 있어요'
+  return next.some((x) => x.rounds.length) ? '이어받은 작업에 결과물이 올라와서 취소할 수 없어요' : ''
+}
+
+/** 잘못 누른 확인을 거둔다. 진척도와 경험치는 끝난 작업에서 계산하므로 함께 내려간다 */
+export const unaccept = (w: Work, by: string, next: Work[]): Work => {
+  const no = cancelBlock(w, by, next)
+  if (no) throw new Error(no)
+  const { ok: _ok, ...last } = w.rounds.at(-1)!
+  return { ...w, status: 'submitted', rounds: [...w.rounds.slice(0, -1), last] }
 }
 
 /** 완료 조건에 없는 취향은 되돌릴 이유가 되지 않는다. 채우지 못한 조건이 하나는 있어야 한다 */
