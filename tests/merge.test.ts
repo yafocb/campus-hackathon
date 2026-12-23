@@ -28,6 +28,11 @@ test('칸을 지운 것도 변경이다: 다른 쪽이 손대지 않았으면 �
   assert.deepEqual(merge3<object>({ help: { offers: [] } }, {}, { help: { offers: ['m2'] } }), {})
 })
 
+test('누가 언제 했는지 적은 것을 양쪽에서 함께 만들었으면, 섞지 않고 먼저 한 쪽을 통째로 남긴다', () => {
+  const [a, b] = [{ by: 'm1', at: 5, missing: ['가'] }, { by: 'm2', at: 7, missing: ['나'] }]
+  for (const [mine, theirs] of [[a, b], [b, a]]) assert.deepEqual(merge3<object>({}, { back: mine }, { back: theirs }), { back: a })
+})
+
 test('경험치는 양쪽에서 번 것을 모두 더한다', () => {
   assert.deepEqual(merge3({ xp: 100 }, { xp: 130 }, { xp: 150 }), { xp: 180 })
   assert.deepEqual(merge3({ xp: 100 }, { xp: 130 }, { xp: 100 }), { xp: 130 })
