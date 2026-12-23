@@ -14,6 +14,7 @@ import './ui/light.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
+import { watchNotices } from './ui/bell'
 import { renderBrief } from './ui/brief'
 import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
 import { land, watchFocus } from './ui/focus'
@@ -135,4 +136,5 @@ if (!startRoute()) state.screen = 'login'
 subscribe(render)
 watchNews()
 watchFocus(app)
+watchNotices()
 render()

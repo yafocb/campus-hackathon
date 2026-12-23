@@ -122,6 +122,8 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 결과물을 앱 안에서 열어 보기 (그림 · 글 · PDF), 열어 본 뒤에만 확인하기, 잘못 누른 확인 되돌리기 | `src/ui/viewer.ts`, `src/ui/review.css` |
 | 시작한 뒤에 작업의 이름 · 시간 · 완료 조건 고치기 | `src/ui/taskEdit.ts` |
 | 진척도 요약, 단계별·사람별로 보는 칸, 대시보드 카드의 게이지 | `src/ui/progress.ts`, `src/ui/progress.css` |
+| 날짜별로 보는 달력과, 목표일과 제출일을 내 달력에 넣는 파일(.ics) | `src/ui/calendar.ts`, `src/core/calendar.ts`, `src/core/ics.ts` |
+| 종: 내가 답할 것 · 목표일 · 내 결과에 관한 소식. 창을 열어 둔 동안은 브라우저 알림으로도 | `src/core/notice.ts`, `src/ui/bell.ts`, `src/state/seen.ts` |
 | 지금 누구 차례인지, 늦은 사람이 누구인지 | `turnOf()` in `src/core/progress.ts`, `lateOf()` in `src/state/store.ts` |
 | 팀 제안과 찬반: 작업 지우기 · 고치기 · 되살리기 · 넘기기, 날짜 바꾸기, 프로젝트 지우기 | `src/core/vote.ts`, `src/ui/votes.ts` |
 | 도움 요청 → 나서기 → 수락 · 거절, 맡을 사람 찾기 | `src/core/help.ts` |
