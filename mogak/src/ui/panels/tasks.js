@@ -257,6 +257,7 @@ export const taskCard = (n, e = false) => {
     A.onsubmit = (u) => {
       u.preventDefault()
       const g = A.querySelector('input').value
+      A.reset()
       if (o) {
         requestHelp(n.id, g)
       } else if (g.trim()) {

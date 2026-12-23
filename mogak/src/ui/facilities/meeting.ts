@@ -18,6 +18,7 @@ const followUp = () => {
   form.onsubmit = (e) => {
     e.preventDefault()
     const v = new FormData(form)
+    form.reset()
     addTask(String(v.get('sub')), String(v.get('title')), { to: String(v.get('to')), day: String(v.get('day')), hours: Number(v.get('hours')) })
   }
   return form
@@ -28,6 +29,7 @@ export const meetingView = () => {
   const root = el('div') as HTMLElement
   const e = extras()
   const open = !isLocked()
+  let clearMemo = () => {}
 
   const agenda = section('안건', e.agenda.length)
   const items = el(
@@ -48,6 +50,7 @@ export const meetingView = () => {
     text.oninput = () => saveDraft(text.value)
     memo.append(text)
     root.append(memo)
+    clearMemo = () => (text.value = '')
   }
 
   const decided = section('결정 사항', e.decisions.length)
@@ -67,8 +70,10 @@ export const meetingView = () => {
     const ready = !!(e.draft.trim() || e.decisions.length || e.agenda.some((a) => a.done))
     const done = el('button', { class: 'btn primary wide', type: 'button' }, '회의 마치고 회의록 남기기') as HTMLButtonElement
     done.onclick = () => {
-      if (extras().draft.trim() || ready) closeMeeting()
-      else done.nextElementSibling?.removeAttribute('hidden')
+      if (extras().draft.trim() || ready) {
+        clearMemo()
+        closeMeeting()
+      } else done.nextElementSibling?.removeAttribute('hidden')
     }
     const why = note('메모나 결정 사항을 적거나 다룬 안건에 표시하면 회의록을 남길 수 있어요.')
     why.hidden = true

@@ -40,7 +40,10 @@ export const addForm = (key: string, placeholder: string, button: string, add: (
   form.onsubmit = (e) => {
     e.preventDefault()
     const input = form.querySelector('input')!
-    if (input.value.trim()) add(input.value)
+    const text = input.value
+    if (!text.trim()) return
+    input.value = ''
+    add(text)
   }
   return form
 }

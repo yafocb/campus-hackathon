@@ -36,13 +36,14 @@ export const landingView = () => {
 
       <div class="row" style="align-items:center">
         <button class="btn ghost" id="back" style="flex:0 0 auto">← 대시보드</button>
-        <div class="pill" style="flex:0 0 auto">초대 코드 <b class="mono">${e.inviteCode}</b></div>
+        <div class="pill" style="flex:0 0 auto">초대 코드 <b class="mono">${e.inviteCode}</b> <small>준비 중</small></div>
         <div style="flex:1"></div>
         <button class="btn" id="sample" style="flex:0 0 auto">예시 안내문 넣기</button>
         <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
       <p class="muted" style="font-size:12px;margin:14px 0 0">
-        데모 버전이라 나머지 팀원 3명은 가상 팀원이에요. 안내문의 전화번호와 이메일은 가린 뒤에 써요.
+        데모 버전이라 나머지 팀원 3명은 가상 팀원이에요. 안내문의 전화번호와 이메일은 가린 뒤에 써요.<br />
+        역할 추천은 외부 AI에 보내지 않고 이 브라우저에서 정해진 규칙으로 계산해요. 초대 코드로 다른 기기의 팀원을 부르는 기능은 아직 없어요.
       </p>
     </section>
   `

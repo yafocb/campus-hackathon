@@ -81,10 +81,15 @@ export class PlateRoom {
     return far[1] + (near[1] - far[1]) * k
   }
 
-  /** 이 방의 캐릭터 크기에 맞춘 걸음 폭과 거리의 배율 (카페가 1) */
-  get pace() {
+  /** 이 방의 캐릭터 크기 (카페가 1). 손이 닿는 거리도 여기에 맞춘다 */
+  get size() {
     const { far, near } = this.def.scale
     return Math.min(1, Math.max(0.68, (far[1] + near[1]) / 2 / 1.45))
+  }
+
+  /** 걷는 속도의 배율. 캐릭터가 작은 방도 자리까지 오래 걸리지 않게 조금만 늦춘다 */
+  get pace() {
+    return this.def.pace ?? Math.max(0.94, this.size)
   }
 
   /** 그림이 아직 안 열렸어도 기억해 두었다가 열리면 보여 준다 */

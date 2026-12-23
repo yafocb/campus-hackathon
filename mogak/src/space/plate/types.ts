@@ -66,6 +66,8 @@ export interface PlateDef {
   laptops?: { image: string; base: readonly Pt[]; parts: Record<string, { x: number; y: number; w: number; h: number; at: Pt }> }
   /** 기본 시점에서 꼭 보여야 하는 세로 범위 */
   show: Pt
+  /** 걷는 속도의 배율. 자리가 멀리 흩어진 방에서만 정한다 */
+  pace?: number
   /** 기본 시점을 얼마나 당겨 볼지 (1이면 방 너비에 맞춘다) */
   zoom?: number
   back: string

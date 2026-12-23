@@ -2662,6 +2662,9 @@ button.frame:hover {
 }
 
 /* ── 그림 룸 작업실 ─────────────────────────── */
+#stage canvas {
+  touch-action: none;
+}
 #stage.plate canvas {
   image-rendering: auto;
 }
@@ -2752,6 +2755,26 @@ button.frame:hover {
   background: #0e182f26;
   color: inherit;
   font: 14px/1.3 var(--mono);
+}
+
+/* 가상 팀원, 준비 중인 기능 표시 */
+.who em,
+.member em.bot {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #ffffff24;
+  color: var(--muted);
+  font-size: 0.86em;
+  font-style: normal;
+}
+.stats dt small,
+.pill small {
+  color: var(--amber);
+}
+.build {
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 /* ── 시설물 화면 ───────────────────────────── */
@@ -3302,6 +3325,11 @@ button.frame:hover {
 .save-alert .btn {
   flex: none;
 }
+.stage-note:has(+ .no3d) {
+  top: auto;
+  bottom: calc(50% + 24px);
+  transform: none;
+}
 .no3d {
   position: absolute;
   top: 50%;
@@ -3310,7 +3338,7 @@ button.frame:hover {
   grid-template-columns: repeat(2, minmax(130px, 1fr));
   gap: 10px;
   width: min(380px, calc(100% - 28px));
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
 }
 .no3d .btn {
   display: flex;

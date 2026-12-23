@@ -1,5 +1,6 @@
 import { roleOf } from '../../domain/roles.js'
 import { round1 } from '../../domain/split.js'
+import { isDemo } from '../../state/people.ts'
 import { contributionOf, memberById, memberProgress, state } from '../../state/store.js'
 import { el, esc, percent } from '../dom.js'
 import { face } from '../face.js'
@@ -19,7 +20,7 @@ export const teamPanel = () => {
       ${face(e)}
       <div>
         <div class="top">
-          <b>${esc(e.name)}${e.isMe && e.name !== '나' ? ' (나)' : ''}</b>
+          <b>${esc(e.name)}${e.isMe && e.name !== '나' ? ' (나)' : ''}</b>${isDemo(e.id) ? '<em class="bot">가상</em>' : ''}
           ${t ? `<span class="pill" style="border-color:${t.color};color:${t.color}">${t.emoji} ${t.label}</span>` : ''}
         </div>
         <div class="muted" style="font-size:12px;margin:4px 0">${esc(e.status)}</div>

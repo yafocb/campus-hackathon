@@ -210,7 +210,7 @@ export const cafe: PlateDef = {
     { id: 'sofa-3', name: '남색 빈백', at: [420, 662], face: 'front', from: [540, 652], use: 'lounge' },
   ],
   stations: [
-    { id: 'board', kind: 'board', name: '팀 칠판', verb: '진행 상황 보기', icon: 'tasks', at: [[1540, 606], [1468, 572]], reach: 100, label: [1580, 330] },
+    { id: 'board', kind: 'board', name: '팀 칠판', verb: '진행 상황 보기', icon: 'team', at: [[1540, 606], [1468, 572]], reach: 100, label: [1580, 330] },
     { id: 'archive', kind: 'archive', name: '자료실', verb: '자료 찾기', icon: 'bag', at: [[628, 382], [592, 404]], reach: 92, label: [592, 62] },
     { id: 'coffee', kind: 'rest', name: '커피 바', verb: '잠깐 쉬기', icon: 'cup', at: [[540, 430], [580, 416]], reach: 74, label: [410, 206] },
     { id: 'meeting', kind: 'meeting', name: '회의 테이블', verb: '회의 열기', icon: 'chat', at: [[322, 652], [524, 592], [350, 712]], reach: 84, label: [340, 462] },

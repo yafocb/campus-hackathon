@@ -45,7 +45,7 @@ interface Walker {
 
 /** 한 픽셀짜리 캐릭터 그림이 배율 1에서 차지하는 그림 픽셀 */
 const SPRITE_UNIT = (3.4 / 116) * PPU
-/** 바닥 픽셀로 잰 걷기·달리기 속도 (카페 기준. 캐릭터가 작은 방에서는 pace 만큼 줄인다) */
+/** 바닥 픽셀로 잰 걷기·달리기 속도 (카페 기준. 방마다 pace 를 곱한다) */
 const WALK = 330
 const RUN = 540
 /** 의자에 이만큼 다가가야 앉을 수 있다 */
@@ -224,7 +224,7 @@ export class Office {
     let best: Near = null
     let near = 1
     for (const seat of room.def.seats) {
-      const d = groundDistance(w.at, seat.from) / (SEAT_REACH * room.pace)
+      const d = groundDistance(w.at, seat.from) / (SEAT_REACH * room.size)
       const by = this.taken.get(seat.id) ?? null
       if (d < near && by !== w.id) [near, best] = [d, { kind: 'seat', seat, by }]
     }
@@ -342,7 +342,7 @@ export class Office {
       h.t = Math.min(1, h.t + dt / HOP)
       const k = h.t * h.t * (3 - 2 * h.t)
       w.at = [h.from[0] + (h.to[0] - h.from[0]) * k, h.from[1] + (h.to[1] - h.from[1]) * k]
-      lift = Math.sin(h.t * Math.PI) * 26 * room.pace
+      lift = Math.sin(h.t * Math.PI) * 26 * room.size
       if (h.t === 1) {
         w.hop = null
         h.end()

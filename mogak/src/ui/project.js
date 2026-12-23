@@ -71,7 +71,7 @@ export const projectMain = () => {
       <div><dt>목표일 지남</dt><dd class="${i((d) => isLate(d.id)) ? 'late' : ''}">${i((d) => isLate(d.id))}</dd></div>
       <div><dt>마감 ${e.finishedAt ? '' : `<b class="mono">${dday(daysLeft())}</b>`}</dt>
         <dd><input type="date" id="due" value="${dueDay()}" aria-label="마감일" ${isLocked() ? 'disabled' : ''} /></dd></div>
-      <div><dt>초대 코드</dt><dd class="mono">${e.project.inviteCode}</dd></div>
+      <div><dt>초대 코드 <small>준비 중</small></dt><dd class="mono">${e.project.inviteCode}</dd></div>
     </dl>`
   a.querySelector('#due').onchange = (d) => {
     const v = d.target.value

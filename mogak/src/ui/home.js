@@ -81,7 +81,8 @@ export const homeView = () => {
     <div class="row">
       <button class="btn sm" id="reset">처음 시연 상태로 되돌리기</button>
       <button class="btn sm ghost" id="empty">빈 상태로 시작하기</button>
-    </div>`,
+    </div>
+    <p class="muted mono build">빌드 ${new Date(__BUILD__.builtAt).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })} · 소스 ${esc(__BUILD__.source)} · 커밋 ${esc(__BUILD__.commit)}</p>`,
   )
   const o = '지금까지 바꾼 프로젝트, 경험치, 트로피, 방이 모두 사라져요.'
   a.querySelector('#reset').onclick = async () => {

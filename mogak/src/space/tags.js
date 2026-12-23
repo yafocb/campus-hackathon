@@ -1,4 +1,5 @@
 import { roleOf } from '../domain/roles.js'
+import { isDemo } from '../state/people.ts'
 import { badgeOf, bubbles, levelOf, memberProgress } from '../state/store.js'
 import { esc, percent } from '../ui/dom.js'
 
@@ -56,7 +57,7 @@ export class Tags {
         <div class="bubble ${i.isMe ? 'mine' : ''}">${l && l.until > Date.now() ? l.text : esc(i.status)}</div><br />
         <span class="who" style="border-color:${i.avatarColor}">
           <i style="width:7px;height:7px;border-radius:50%;background:${i.avatarColor};display:inline-block"></i>
-          Lv.${levelOf(i.id).level} ${badgeOf(i.id)} ${esc(i.name)}${a ? ` · ${a.emoji}` : ''}
+          Lv.${levelOf(i.id).level} ${badgeOf(i.id)} ${esc(i.name)}${a ? ` · ${a.emoji}` : ''}${isDemo(i.id) ? '<em>가상</em>' : ''}
         </span>
         <div class="bar statusbar"><i style="width:${percent(f)}"></i></div>
       `,

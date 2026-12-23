@@ -1,4 +1,4 @@
-import { addLink, addMaterial, extras, removeLink, removeMaterial } from '../../state/extras.ts'
+import { addLink, addMaterial, extras, removeLink, removeMaterial, safeUrl } from '../../state/extras.ts'
 import { isLocked, state, titleOf } from '../../state/store.js'
 import { el, esc } from '../dom.js'
 import { downloadFile } from '../panels/tasks.js'
@@ -69,7 +69,12 @@ export const archiveView = () => {
     form.onsubmit = (ev) => {
       ev.preventDefault()
       const v = new FormData(form)
-      form.querySelector<HTMLElement>('.form-error')!.hidden = addLink(String(v.get('title')), String(v.get('url')))
+      const url = String(v.get('url'))
+      const good = !!safeUrl(url)
+      form.querySelector<HTMLElement>('.form-error')!.hidden = good
+      if (!good) return
+      form.reset()
+      addLink(String(v.get('title')), url)
     }
     links.append(form)
   }

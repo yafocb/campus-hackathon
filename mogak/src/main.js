@@ -55,33 +55,38 @@ export const VIEWS = {
 
 export let lastKey = ''
 
-const FIELDS = 'input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select'
+/** 다시 그려도 지키는 입력칸: 시설물 화면의 글과 후속 업무. 넣기를 마친 칸은 각 화면이 먼저 비운다. */
+const MINE = '.window.wide [data-focus], .window.wide .follow :is(input, select), .window.wide .link-row input'
+/** 다른 창 때문에 다시 그릴 때는 쓰던 글을 모두 지킨다 */
+const TYPED = 'input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, .follow select'
 
-/** 다른 창 때문에 다시 그릴 때, 쓰던 글이 지워지지 않게 옮겨 둔다 */
-const keepTyping = () => {
-  const old = [...app.querySelectorAll(FIELDS)]
+const nameOf = (n) => n.dataset.focus ?? n.getAttribute('aria-label') ?? n.name
+const startValue = (n) => (n.tagName === 'SELECT' ? (n.querySelector('[selected]') ?? n.options[0])?.value : n.defaultValue)
+
+/** 쓰던 글과 커서를 기억했다가, 다시 그린 뒤 같은 칸에 돌려놓는다 */
+const keepTyping = (fields) => {
   const now = document.activeElement
-  const at = old.indexOf(now)
-  const caret = at >= 0 && 'selectionStart' in now ? [now.selectionStart, now.selectionEnd] : null
-  const values = old.map((n) => (n.value !== (n.tagName === 'SELECT' ? n.querySelector('[selected]')?.value : n.defaultValue) ? n.value : null))
-  const names = old.map((n) => n.getAttribute('aria-label') ?? n.name)
+  const old = [...app.querySelectorAll(fields)]
+    .filter((n) => n.value !== startValue(n) || n === now)
+    .map((n) => ({
+      name: nameOf(n),
+      value: n.value !== startValue(n) ? n.value : null,
+      caret: n === now ? (n.type === 'text' || n.tagName === 'TEXTAREA' ? [n.selectionStart, n.selectionEnd] : []) : null,
+    }))
   return () => {
-    const next = [...app.querySelectorAll(FIELDS)]
-    const used = new Set()
-    old.forEach((_, i) => {
-      if (values[i] === null && i !== at) return
-      const to = next.find((n) => !used.has(n) && (n.getAttribute('aria-label') ?? n.name) === names[i])
-      if (!to) return
-      used.add(to)
-      if (values[i] !== null) to.value = values[i]
-      if (i !== at) return
-      to.focus({ preventScroll: true })
-      if (caret && caret[0] !== null) {
-        try {
-          to.setSelectionRange(...caret)
-        } catch {}
+    const next = [...app.querySelectorAll(fields)]
+    for (const { name, value, caret } of old) {
+      const i = next.findIndex((n) => nameOf(n) === name)
+      if (i < 0) continue
+      const [to] = next.splice(i, 1)
+      if (value !== null && to.value !== value) {
+        to.value = value
+        to.dispatchEvent(new Event('input'))
       }
-    })
+      if (!caret) continue
+      to.focus({ preventScroll: true })
+      if (caret.length) to.setSelectionRange(...caret)
+    }
   }
 }
 
@@ -92,7 +97,7 @@ export const render = () => {
   const t = [n, n === 'home' ? '' : state.current, n === 'project' ? state.page : state.panel].join()
   const i = t === lastKey ? (e()?.scrollTop ?? 0) : 0
   const opened = t !== lastKey
-  const field = !opened && document.activeElement?.dataset?.focus
+  const restore = opened ? null : keepTyping(MINE)
   lastKey = t
   app.innerHTML = ''
   if (n === 'workspace') {
@@ -127,8 +132,8 @@ export const render = () => {
   }
   if (opened && n === 'workspace' && state.panel) {
     app.querySelector('.window h2')?.focus({ preventScroll: true })
-  } else if (field) {
-    app.querySelector(`[data-focus="${field}"]`)?.focus({ preventScroll: true })
+  } else {
+    restore?.()
   }
   saveAlert()
 }
@@ -161,7 +166,7 @@ addEventListener('keydown', (n) => {
 })
 
 watchOtherTabs(() => {
-  const restore = keepTyping()
+  const restore = keepTyping(TYPED)
   render()
   restore()
 })
