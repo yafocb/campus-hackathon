@@ -27,11 +27,17 @@ export const shareBox = (): HTMLElement => {
   const q = quest()
   const box = h('div', { class: 'share', 'data-online': 'share' })
   if (q.shared) {
+    const linked = h('p', { class: `link-state ${online.linked ? '' : 'off'}`, role: 'status' }, stateText())
+    // 마친 프로젝트에는 새로 들어올 수 없으니 코드도 보여 주지 않는다
+    if (q.finishedAt) {
+      box.append(linked)
+      return box
+    }
     const code = q.project.inviteCode
     box.innerHTML = `<p class="invite">초대 코드 <b class="mono">${esc(code)}</b></p>`
     box.append(
       copyButton('초대 링크 복사', () => `${location.origin}${location.pathname}?join=${code}`),
-      h('p', { class: `link-state ${online.linked ? '' : 'off'}`, role: 'status' }, stateText()),
+      linked,
       h('p', { class: 'muted small' }, OPEN_TO_ALL),
     )
   } else if (online.ready && !q.finishedAt) {
@@ -170,29 +176,32 @@ const joinSheet = (): HTMLElement | null => {
     sheet.querySelectorAll('button').forEach((x) => (x.disabled = true))
     void enter(code, seat)
   }))
-  sheet.querySelector<HTMLButtonElement>('#joinCancel')!.onclick = () => {
+  const cancel = () => {
     close()
     go('home')
+  }
+  sheet.querySelector<HTMLButtonElement>('#joinCancel')!.onclick = cancel
+  sheet.onkeydown = (e) => {
+    if (e.key === 'Escape' && !e.isComposing) cancel()
   }
   queueMicrotask(() => problem || sheet.querySelector('h2')!.focus())
   return sheet
 }
 
-/** 다른 기기에서 함께 만드는 중인 프로젝트. 시작하기 전이라 카드에는 아직 없다 */
-const draftRow = (): HTMLElement | null => {
-  const q = state.quests.find((x) => x.shared && !x.startedAt)
-  if (!q) return null
-  const row = h('p', { class: 'join' }, `<span><b>${esc(q.project.name)}</b> <span class="muted">팀과 함께 준비하고 있어요</span></span><button class="btn sm">이어서 만들기</button>`)
-  row.querySelector('button')!.onclick = () => {
-    state.current = q.id
-    go('landing')
-  }
-  return row
-}
+/** 팀과 함께 만드는 중인 프로젝트. 시작하기 전이라 카드에는 아직 없다 */
+const draftRows = (): HTMLElement[] =>
+  state.quests.filter((q) => q.shared && !q.startedAt).map((q) => {
+    const row = h('p', { class: 'join' }, `<span><b>${esc(q.project.name)}</b> <span class="muted">팀과 함께 준비하고 있어요</span></span><button class="btn sm">이어서 만들기</button>`)
+    row.querySelector('button')!.onclick = () => {
+      state.current = q.id
+      go('landing')
+    }
+    return row
+  })
 
 /** 대시보드의 프로젝트 카드 아래에 들어가는 길을 놓는다 */
 export const addJoin = (root: HTMLElement): void => {
-  root.querySelector('.cards')!.after(...[draftRow(), joinRow()].filter((x) => !!x))
+  root.querySelector('.cards')!.after(...draftRows(), joinRow())
   const sheet = joinSheet()
   if (sheet) root.append(sheet)
 }
@@ -204,7 +213,8 @@ export const paintOnline = (): void => {
   document.querySelectorAll<HTMLElement>('[data-online]').forEach((el) => {
     const label = el.querySelector<HTMLElement>('.link-state')
     if (!label) return el.replaceWith(el.dataset.online === 'join' ? joinRow() : shareBox())
-    label.textContent = stateText()
+    // 같은 말을 다시 넣으면 화면을 읽어 주는 프로그램이 되풀이해 읽는다
+    if (label.textContent !== stateText()) label.textContent = stateText()
     label.classList.toggle('off', !online.linked)
   })
 }

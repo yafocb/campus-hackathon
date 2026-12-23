@@ -189,6 +189,22 @@ test('맡을 사람 찾기: 둘이 함께 나서면 먼저 나선 사람이 맡�
   assert.deepEqual(quest().log.filter((x) => x.what === '이 작업을 맡았어요').map((x) => x.who).sort(), ['m2', 'm3'])
 })
 
+test('맡을 사람 찾기: 함께 나섰는데 한 사람이 벌써 올렸으면 올린 사람의 일이고, 스스로 확인할 수 없다', () => {
+  open(base)
+  addTask(state.project.topics[0].subs[0].id, '현장 답사', 3)
+  const both = snap()
+  const id = task('현장 답사').id
+  const sent = device(both, 'm3', () => (takeTask(id), submitTask(id, memo)))
+  const only = device(both, 'm2', () => takeTask(id))
+  for (const [mine, theirs] of [[sent, only], [only, sent]]) {
+    meet(both, mine, theirs)
+    assert.equal(work('현장 답사').doer, 'm3')
+    assert.ok(!reviewers(id).includes('m3'))
+    lookAs('m3')
+    assert.throws(() => acceptTask(id), /스스로 확인할 수 없어요/)
+  }
+})
+
 test('넘기기로 정하는 사이에 올라온 결과물은 올린 사람의 일로 남고, 스스로 확인할 수 없다', () => {
   open(base)
   const t = ready()
@@ -400,11 +416,13 @@ test('받은 묶음: 화면에 그대로 들어가는 칸에는 태그나 따옴
   p.quest.project.inviteCode = '<b>ABC'
   p.quest.plan.tasks[0].hours = '<img src=x>' as unknown as number
   const t = p.quest.plan.tasks[0].id
+  p.quest.plan.works[t].status = 'done"><b>' as 'done'
   p.quest.plan.works[t].rounds = [{ by: 'm2"', at: 1, link: 'javascript:alert(1)', memo: '1 < 2 "그대로"' }]
   const got = readPack(p)!
   assert.equal(got.people.m2.avatarColor, '#8ab4ff')
   assert.equal(got.quest.project.inviteCode, 'bABC')
   assert.equal(String(got.quest.plan.tasks[0].hours), 'img src=x')
+  assert.equal(String(got.quest.plan.works[t].status), 'doneb')
   assert.deepEqual(got.quest.plan.works[t].rounds[0], { by: 'm2', at: 1, link: undefined, memo: '1 < 2 "그대로"' })
 })
 

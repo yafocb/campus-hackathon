@@ -31,7 +31,11 @@ const dirty = (el: Field): boolean => {
 /** 누르는 사이에 버튼이 새것으로 바뀌면 누른 것이 사라진다. 이때까지는 다시 그리지 않는다 */
 let pressed = 0
 
+/** 다시 그리면 보던 문제나 골라 둔 카드가 처음으로 돌아가는 화면. 누를 때마다 스스로 새 내용을 읽는다 */
+const STEPS: Screen[] = ['brief', 'survey', 'game', 'assign']
+
 const writing = (): boolean => {
+  if (STEPS.includes(state.screen)) return true
   const on = document.activeElement
   if (on?.matches(FIELDS) && app.contains(on) && (on as Field).value) return true
   // 스스로 연 입력 칸은 비어 있어도 닫지 않는다
@@ -99,9 +103,6 @@ const shown = (s: Saved) => ({
 })
 const chatIn = (s: Saved) => s.quests.find((q) => q.id === state.current)?.chat
 
-/** 만드는 중인 프로젝트의 화면 */
-const MAKING: Screen[] = ['landing', 'brief', 'survey', 'game', 'assign']
-
 /** 보고 있던 것이 바뀌었으면 있을 자리로 옮긴다 */
 const settleView = (before: Saved, after: Saved): void => {
   const { screen } = state
@@ -114,7 +115,7 @@ const settleView = (before: Saved, after: Saved): void => {
     if (screen !== 'campus') state.screen = 'home'
     return
   }
-  if (MAKING.includes(screen) && now.startedAt && !old?.startedAt) {
+  if ([...STEPS, 'landing'].includes(screen) && now.startedAt && !old?.startedAt) {
     Object.assign(state, { screen: 'project', page: 'mine' })
     refresh()
     toast('팀원이 배정에 동의하고 프로젝트를 시작했어요')

@@ -87,7 +87,7 @@ export const share = async (): Promise<void> => {
       })
       Object.assign(online, { linked: true, at: Date.now() })
       emit()
-      void sync()
+      void sync('send')
       return
     }
     if (r.status !== 409) throw new Error(BROKEN)
@@ -98,7 +98,10 @@ export const share = async (): Promise<void> => {
   throw new Error(BROKEN)
 }
 
-/** 초대 코드로 프로젝트를 찾는다 */
+/** 이 기기의 주인이 이미 들어가 있는 프로젝트인지 */
+export const isInside = (pack: Pack): boolean => pack.quest.team.includes(state.people[0].id) || pack.quest.team.includes(ownerId())
+
+/** 초대 코드로 프로젝트를 찾는다. 들어갈 수 없으면 까닭을 담아 오류를 던진다 */
 export const lookUp = async (code: string): Promise<{ v: number; pack: Pack }> => {
   const r = await quiet(getRoom(code))
   if (r.status === 404) throw new Error('그런 초대 코드가 없어요. 다시 확인해 주세요')
@@ -106,11 +109,10 @@ export const lookUp = async (code: string): Promise<{ v: number; pack: Pack }> =
   const pack = r.status === 200 ? readPack(r.data) : null
   if (!pack) throw new Error(BROKEN)
   if (isScrapped(pack.quest)) throw new Error('팀이 지운 프로젝트예요')
+  // 끝난 기록의 이름이 나중에 바뀌지 않게, 마친 뒤에는 새로 들어올 수 없다
+  if (pack.quest.finishedAt && !isInside(pack)) throw new Error('이미 마친 프로젝트라 들어갈 수 없어요')
   return { v: r.v!, pack }
 }
-
-/** 이 기기의 주인이 이미 들어가 있는 프로젝트인지 */
-export const isInside = (pack: Pack): boolean => pack.quest.team.includes(state.people[0].id) || pack.quest.team.includes(ownerId())
 
 /** 초대받은 프로젝트에 들어간다. seat는 이어받을 가상 팀원이고, 비어 있으면 새 팀원으로 들어간다. 안 되면 까닭을 담아 오류를 던진다 */
 export const join = async (code: string, seat: string, nick: string): Promise<void> => {
@@ -214,14 +216,15 @@ let busy = false
 let timer = 0
 let changed = (): void => undefined
 
-/** poll이면 보낼 것이 없어도 다른 기기에서 바뀐 것이 있는지 묻는다 */
-const sync = async (poll = true): Promise<void> => {
+/** send 보낼 것만 보낸다, tick 진행 중인 프로젝트에 바뀐 것이 있는지 묻는다, look 화면을 열거나 돌아왔을 때 마친 것까지 모두 묻는다 */
+const sync = async (why: 'send' | 'tick' | 'look'): Promise<void> => {
   const codes = Object.keys(stored()?.rooms ?? {})
   if (busy || !codes.length) return
   busy = true
   const all = async () => {
     for (const code of codes) {
-      await meet(code, poll)
+      const over = !!stored()?.rooms?.[code]?.base.quest.finishedAt
+      await meet(code, why === 'look' || (why === 'tick' && !over))
       await sendFiles(code)
       await meet(code, false)
     }
@@ -241,7 +244,7 @@ const sync = async (poll = true): Promise<void> => {
 /** 고친 것이 이어지면 모아서 한 번에 보낸다 */
 const soon = (): void => {
   clearTimeout(timer)
-  timer = window.setTimeout(() => (busy ? soon() : void sync(false)), SOON)
+  timer = window.setTimeout(() => (busy ? soon() : void sync('send')), SOON)
 }
 
 const check = async (): Promise<void> => {
@@ -255,18 +258,19 @@ const check = async (): Promise<void> => {
 export const startRooms = (fn: () => void): void => {
   changed = fn
   void check()
-  void sync()
+  void sync('look')
   subscribe(soon)
   let turn = 0
   setInterval(() => {
     if (document.visibilityState !== 'visible') return
-    void sync()
+    void sync('tick')
     // 처음에 연결이 안 됐으면 가끔 다시 물어본다
     if (!online.ready && ++turn % 8 === 0) void check()
   }, POLL)
-  document.addEventListener('visibilitychange', () => void sync(document.visibilityState === 'visible'))
+  // 화면을 떠날 때는 아직 보내지 못한 것을 바로 보낸다
+  document.addEventListener('visibilitychange', () => void sync(document.visibilityState === 'visible' ? 'look' : 'send'))
   addEventListener('online', () => {
     void check()
-    void sync()
+    void sync('look')
   })
 }

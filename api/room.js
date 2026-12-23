@@ -69,7 +69,7 @@ const tooMany = (name, max) => {
   return false
 }
 
-const REQUESTS = 900
+const REQUESTS = 1200
 /** 없는 코드를 묻는 것은 코드를 알아맞히려는 것일 수 있어 훨씬 적게 받는다 */
 const MISSES = 30
 

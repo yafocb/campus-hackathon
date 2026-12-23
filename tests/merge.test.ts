@@ -71,6 +71,20 @@ test('활동 기록: 함께 알던 앞부분 뒤에 양쪽의 새 기록을 시�
   assert.equal(merge3(base, [...base, log(7, '도움'), log(9, '도움')], [...base, log(8, '확인')]).length, 4)
 })
 
+test('활동 기록: 합치면서 사이에 끼어든 줄이 있어도 다음에 합칠 때 사라지거나 겹치지 않는다', () => {
+  const log = (at: number, who = 'm1') => ({ at, who, what: `${who} ${at}` })
+  const old = [log(1)]
+  // 서버에 9가 먼저 가고, 나는 그 앞에 7을 끼운 채로 아직 보내지 못했다. 그사이 서버에는 다른 사람이 5를 끼웠다
+  const server = [...old, log(9, 'm2')]
+  const mine = merge3(old, [...old, log(7)], server)
+  const later = [log(1), log(5, 'm3'), log(9, 'm2'), log(12, 'm3')]
+  const out = merge3(server, mine, later)
+  assert.deepEqual(out.map((x) => x.at).sort((a, b) => a - b), [1, 5, 7, 9, 12])
+  assert.deepEqual(merge3(later, later, out), out)
+  // 같은 때에 한 똑같은 일이 두 번 있어도 하나로 줄지 않는다
+  assert.equal(merge3([log(1), log(1)], [log(1), log(1), log(2)], [log(1), log(1), log(3)]).length, 4)
+})
+
 test('올린 결과물: 이미 있던 것에 달린 확인과 새로 올린 것이 함께 남는다', () => {
   const round = (at: number, more = {}) => ({ by: 'm1', at, memo: `${at}`, ...more })
   const base = [round(1)]

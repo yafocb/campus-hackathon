@@ -43,38 +43,55 @@ const mergeDict = (base: Dict, mine: Dict, theirs: Dict): Dict => {
 
 const timeOf = (x: unknown): number | undefined => (isDict(x) && typeof x.at === 'number' ? x.at : undefined)
 
-/** 목록에서 같은 항목을 알아보는 이름표. 시각만 있고 id가 없는 것은 기록이라 이름표가 없다 */
+/** 목록에서 같은 항목을 알아보는 이름표. 활동 기록처럼 id가 없는 것은 언제 누가 무엇을 했는지로 알아본다 */
 const tagOf = (x: unknown): string | undefined => {
   if (typeof x === 'string') return x
   if (!isDict(x)) return undefined
-  const { id, taskId, personId, task } = x
+  const { id, at, who, by, what, taskId, personId, task } = x
   if (typeof id === 'string') return id
-  if (timeOf(x) !== undefined) return undefined
+  if (typeof at === 'number') return [at, who ?? by, what, typeof task === 'string' ? task : ''].join('|')
   if (typeof taskId === 'string') return typeof personId === 'string' ? `${personId}|${taskId}` : taskId
   return isDict(task) && typeof task.id === 'string' ? task.id : undefined
 }
 
-/** 모든 항목에 서로 다른 이름표가 있는지 */
-const tagged = (list: unknown[]): boolean => {
-  const tags = list.map(tagOf)
-  return tags.every((t) => t !== undefined) && new Set(tags).size === tags.length
+/** 이름표를 붙인 목록. 똑같은 이름표가 또 나오면 몇 번째인지 붙인다. 이름표가 없는 항목이 있으면 null */
+const tagged = (list: unknown[]): Map<string, unknown> | null => {
+  const out = new Map<string, unknown>()
+  for (const x of list) {
+    const tag = tagOf(x)
+    if (tag === undefined) return null
+    let k = tag
+    for (let n = 2; out.has(k); n++) k = `${tag}#${n}`
+    out.set(k, x)
+  }
+  return out
 }
 
 const mergeList = (base: unknown[], mine: unknown[], theirs: unknown[]): unknown[] => {
-  if ([base, mine, theirs].every(tagged)) return mergeTagged(base, mine, theirs)
-  if ([...base, ...mine, ...theirs].every(isDict)) return mergeRecords(base, mine, theirs)
+  const [b, m, t] = [base, mine, theirs].map(tagged)
+  if (b && m && t) return mergeTagged(b, m, t)
+  if ([...base, ...mine, ...theirs].every(isDict)) return mergePlain(base, mine, theirs)
   // 설문의 답처럼 몇 번째 칸인지가 뜻인 목록은 섞으면 틀린다
   return mine
 }
 
 /** 이름표로 짝을 지어 합친다. 한쪽이 지운 것은 다른 쪽이 손대지 않았을 때만 지운다 */
-const mergeTagged = (base: unknown[], mine: unknown[], theirs: unknown[]): unknown[] => {
-  const [b, m, t] = [base, mine, theirs].map((list) => new Map(list.map((x) => [tagOf(x)!, x])))
+const mergeTagged = (b: Map<string, unknown>, m: Map<string, unknown>, t: Map<string, unknown>): unknown[] => {
   const merged = (k: string): unknown => {
     if (m.has(k) && t.has(k)) return merge3(b.get(k), m.get(k), t.get(k))
     const left = m.get(k) ?? t.get(k)
     return b.has(k) && same(b.get(k), left) ? undefined : left
   }
+  // 같은 일을 양쪽에서 따로 적었으면(기한이 지나 정해진 제안 등) 하나만 남긴다
+  const fresh = [...m].filter(([k]) => !b.has(k) && !t.has(k)).map(([, x]) => x)
+  const twice = (k: string): boolean => {
+    const x = t.get(k)
+    if (b.has(k) || !isDict(x) || x.id !== undefined || timeOf(x) === undefined) return false
+    const i = fresh.findIndex((y) => isDict(y) && same({ ...x, at: 0 }, { ...y, at: 0 }))
+    if (i >= 0) fresh.splice(i, 1)
+    return i >= 0
+  }
+
   const out: { k: string; v: unknown }[] = []
   for (const k of m.keys()) {
     const v = merged(k)
@@ -88,34 +105,23 @@ const mergeTagged = (base: unknown[], mine: unknown[], theirs: unknown[]): unkno
       next = i + 1
       continue
     }
-    const v = merged(k)
+    const v = twice(k) ? undefined : merged(k)
     if (v !== undefined) out.splice(next++, 0, { k, v })
   }
-  if (!out.every((x) => timeOf(x.v) !== undefined)) return out.map((x) => x.v)
-  // 대화나 제안처럼 때가 적힌 것은 새로 생긴 것끼리 시간 순서로 놓는다
-  const old = out.filter((x) => b.has(x.k)).map((x) => x.v)
-  return [...old, ...out.filter((x) => !b.has(x.k)).map((x) => x.v).sort(byTime)]
+  const all = out.map((x) => x.v)
+  if (!all.every((x) => timeOf(x) !== undefined)) return all
+  // 대화나 기록처럼 때가 적힌 것은, 함께 알던 마지막 것 뒤에 새로 생긴 것끼리 시간 순서로 놓는다
+  const known = out.reduce((n, x, i) => (b.has(x.k) ? i + 1 : n), 0)
+  return [...all.slice(0, known), ...all.slice(known).sort((x, y) => timeOf(x)! - timeOf(y)!)]
 }
 
-const byTime = (a: unknown, b: unknown): number => (timeOf(a) ?? 0) - (timeOf(b) ?? 0)
-
-/** 이름표가 없는 기록. 뒤에 쌓기만 하므로, 함께 알던 앞부분은 자리끼리 견주고 새로 쌓인 것은 시간 순서로 잇는다 */
-const mergeRecords = (base: unknown[], mine: unknown[], theirs: unknown[]): unknown[] => {
+/** 이름표도 때도 없는 목록(과제의 날짜). 개수가 그대로거나 늘었으면 자리끼리 견주고, 줄었으면 내용으로 지운 것과 더한 것을 가린다 */
+const mergePlain = (base: unknown[], mine: unknown[], theirs: unknown[]): unknown[] => {
   const n = base.length
   const has = (list: unknown[], x: unknown) => list.some((y) => same(x, y))
-  // 줄어들었으면 쌓기만 하는 기록이 아니다. 내용으로 지운 것과 더한 것을 가린다
-  if (mine.length < n || theirs.length < n)
-    return [...mine.filter((x) => !has(base, x) || has(theirs, x)), ...theirs.filter((x) => !has(base, x) && !has(mine, x))]
-
-  const added = mine.slice(n)
-  // 같은 일을 양쪽에서 따로 적었으면(기한이 지나 정해진 제안 등) 하나만 남긴다
-  const pairs = [...added]
-  const others = theirs.slice(n).filter((x) => {
-    const i = pairs.findIndex((y) => same({ ...(x as Dict), at: 0 }, { ...(y as Dict), at: 0 }))
-    if (i >= 0) pairs.splice(i, 1)
-    return i < 0
-  })
-  return [...base.map((x, i) => merge3(x, mine[i], theirs[i])), ...[...added, ...others].sort(byTime)]
+  const added = theirs.slice(n).filter((x) => !has(mine.slice(n), x))
+  if (mine.length >= n && theirs.length >= n) return [...base.map((x, i) => merge3(x, mine[i], theirs[i])), ...mine.slice(n), ...added]
+  return [...mine.filter((x) => !has(base, x) || has(theirs, x)), ...theirs.filter((x) => !has(base, x) && !has(mine, x))]
 }
 
 /* ---------------- 옮겨 담기 ---------------- */
@@ -133,8 +139,8 @@ export const pour = <T>(target: T, next: T, used = new WeakSet<object>()): T => 
     return pour<unknown>(a, b, used)
   }
   if (Array.isArray(target) && Array.isArray(next)) {
-    const old = tagged(target) && tagged(next) ? new Map(target.map((x) => [tagOf(x), x])) : null
-    const items = next.map((x, i) => fit(old ? old.get(tagOf(x)) : target[i], x))
+    const [old, now] = [tagged(target), tagged(next)]
+    const items = old && now ? [...now].map(([k, x]) => fit(old.get(k), x)) : next.map((x, i) => fit(target[i], x))
     target.splice(0, target.length, ...items)
   } else if (isDict(target) && isDict(next)) {
     for (const k of Object.keys(target)) if (next[k] === undefined) delete target[k]

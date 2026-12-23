@@ -30,9 +30,9 @@ const note = (what: string, taskId?: string, who = me().id) => {
 
 /* ---------------- 만들기 ---------------- */
 
-/** 새 프로젝트를 만든다. 만들다 만 것이 있으면 이어서 연다 */
+/** 새 프로젝트를 만든다. 만들다 만 것이 있으면 이어서 연다. 팀과 함께 만드는 중인 것은 따로 이어서 연다 */
 export const newProject = () => {
-  let draft = state.quests.find((q) => !q.startedAt)
+  let draft = state.quests.find((q) => !q.startedAt && !q.shared)
   if (!draft) {
     // 처음에는 지난번에 함께한 사람을 넣어 둔다. 다른 기기의 팀원은 초대 코드로 직접 들어온다
     state.quests.push((draft = newQuest(state.members.filter(canLookAs).map((m) => m.id))))
@@ -138,12 +138,13 @@ export const fileKey = (taskId: string, at: number, questId = state.current) => 
 
 /** 올린 파일의 내용. round는 몇 번째로 올린 것인지 (0부터). 이 기기에 없으면 함께 쓰는 서버에서 받아 온다 */
 export const fileOf = async (taskId: string, round: number): Promise<File | undefined> => {
-  const { at, file } = state.plan.works[taskId].rounds[round]
-  const [q, key] = [quest(), fileKey(taskId, at)]
+  const [q, sent] = [quest(), state.plan.works[taskId]?.rounds[round]]
+  if (!sent) return undefined
+  const key = fileKey(taskId, sent.at)
   // 예전에는 순서로 이름을 붙였다
   const mine = (await getFile(key)) ?? (await getFile(`${q.id}/${taskId}/${round}`))
-  if (mine || !file || !q.shared) return mine
-  const got = await fetchFile(q.project.inviteCode, fileName(taskId, at), file.name)
+  if (mine || !sent.file || !q.shared) return mine
+  const got = await fetchFile(q.project.inviteCode, fileName(taskId, sent.at), sent.file.name)
   if (got) void putFile(key, got)
   return got
 }

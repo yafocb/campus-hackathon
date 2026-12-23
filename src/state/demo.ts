@@ -54,7 +54,7 @@ const sample = (title: string): Upload =>
 const step = (withMe: boolean): boolean => {
   const { tasks, works, result } = state.plan
   const actors = state.members.filter((m) => canLookAs(m) && (withMe || !m.isMe)).map((m) => m.id)
-  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id].doer === id ? result!.points[t.id] : 0), 0)
+  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id]?.doer === id ? result!.points[t.id] : 0), 0)
   const lightest = (ids: string[]): string | undefined => [...ids].sort((a, b) => burden(a) - burden(b))[0]
   let moved = false
   const act = (id: string, fn: () => void) => {

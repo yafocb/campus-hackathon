@@ -37,7 +37,7 @@ export const fileName = (taskId: string, at: number): string => `${taskId}-${Mat
 /** 사람이 적은 글. 우연히 id와 같은 글자여도 바꾸지 않고, 화면에서는 늘 esc()를 거친다. 글을 담는 칸을 새로 만들면 여기에 더한다 */
 const WORDS = new Set([
   'text', 'title', 'name', 'what', 'why', 'own', 'note', 'notes', 'memo', 'where', 'link', 'brief', 'evidence', 'doneWhen', 'missing', 'warnings',
-  'task', 'topic', 'sub', 'project', 'status', 'strengths', 'weaknesses', 'comment', 'reason', 'desc', 'summary', 'answer', 'label', 'place',
+  'task', 'topic', 'sub', 'project', 'strengths', 'weaknesses', 'comment', 'reason', 'desc', 'summary', 'answer', 'label', 'place',
 ])
 
 const isWords = (key: string, v: unknown): boolean => WORDS.has(key) && [v].flat().every((x) => typeof x === 'string')
@@ -190,8 +190,9 @@ const settleWork = (w: Work, base: Work | undefined, mine: Work, theirs: Work): 
     // 한 사람은 확인하고 한 사람은 되돌렸으면 먼저 답한 쪽을 따른다
     if (last.ok && last.back && !old(last.back.at)) delete last[last.ok.at <= last.back.at ? 'back' : 'ok']
     w.status = last.ok ? 'done' : last.back && !old(last.back.at) ? 'todo' : 'submitted'
-    // 넘기기로 정하는 사이에 결과물이 올라왔으면 올린 사람의 일로 둔다. 스스로 확인하지 못하게 담당자를 비워 두지 않는다
-    if (w.status !== 'todo') w.doer ||= last.by
+    // 결과물은 올린 사람의 일이다. 그사이 담당자가 바뀌었다고 두면 올린 사람이 스스로 확인할 수 있게 된다.
+    // 되돌아온 것을 이어받아 다른 팀원에게 판단을 맡긴 작업만 담당자와 올린 사람이 다르다
+    if (w.status !== 'todo') w.doer = (last.back && w.doer) || last.by
   }
   if (w.doer) delete w.left
   if (w.status !== 'todo' || !w.doer) delete w.help
@@ -275,7 +276,7 @@ export const mergeSaved = (base: Saved, mine: Saved, theirs: Saved): Saved => {
   })
   return {
     quests,
-    current: quests.some((q) => q.id === m.current) ? m.current : t.current,
+    current: [m.current, t.current].find((id) => quests.some((q) => q.id === id)) ?? quests[0].id,
     people: merge3(b.people, m.people, t.people),
     profiles: mergeProfiles(b.profiles, m.profiles, t.profiles),
     era: m.era,
