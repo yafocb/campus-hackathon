@@ -20,8 +20,9 @@ export const syncAmbience = (): void => {
   armAutoStart()
 
   // ── 날씨 (섬에서만) ──
+  // .atlas 안에 넣어 지도와 함께 움직이고 커지게 한다 (좌표를 NAT 고정값으로 쓸 수 있다)
   if (state.screen === 'campus') {
-    const host = document.querySelector<HTMLElement>('.isles')
+    const host = document.querySelector<HTMLElement>('.isles .atlas')
     if (host) weather.attach(host)
   } else {
     weather.detach()

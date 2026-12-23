@@ -16,7 +16,7 @@ let sfxBus: GainNode | null = null
 
 /** 효과음은 음악보다 작게 (천둥 같은 큰 소리도 놀랄 만큼 커지지 않도록 전체를 눌러 둔다) */
 const SFX_LEVEL = 0.55
-const MUSIC_LEVEL = 0.9
+const MUSIC_LEVEL = 0.85
 
 /** 저장되는 소리 켜짐/꺼짐. 기본은 켜짐. 선택은 새로고침해도 유지된다 */
 export const soundOn = createToggle(typeof localStorage === 'undefined' ? null : localStorage, 'mogak.sound', true)

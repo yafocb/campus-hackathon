@@ -21,21 +21,29 @@ import { audioCtx, musicOut, unlock } from './context'
 
 interface Track {
   url: string
-  /** 반복에 쓸 본편 구간 (초). 앞 여백과 끝 꼬리(페이드아웃/무음)를 뺀다 */
-  start: number
-  end: number
-  /** 반복 지점 crossfade 길이 (초) */
+  /** 방에 처음 들어갈 때 재생을 시작할 지점 (초). 조용한 도입부를 건너뛴다 */
+  firstStart: number
+  /** 본편 안의 반복 구간 (초). 화음·박자가 비슷해 돌아도 음량이 꺼지지 않는 두 지점 */
+  loopStart: number
+  loopEnd: number
+  /** loopEnd 앞에서 loopStart 바로 앞 소리를 겹쳐 두는 길이 (초) */
   crossfade: number
+  /** 겹치는 곡선. 음색이 다르면 등파워, 비슷하면 직선 */
+  curve: 'equal-power' | 'linear'
 }
 
-/** 컨셉(세계관) → 곡. 구간 값은 ffmpeg로 잰 값이다 (docs/audio-credits.md 참고) */
+/**
+ * 컨셉(세계관) → 곡. loopStart/loopEnd/crossfade/curve는 본편 안에서 화음·박자가 맞는 두 지점을
+ * 찾아 쓴다(loops.py로 측정). 예전엔 끝 페이드와 조용한 도입부를 이어 반복마다 음량이 꺼졌는데,
+ * 이제 본편 중간끼리 이어 음량이 유지된다 (docs/audio-credits.md 참고).
+ */
 export const TRACKS: Record<WorldId, Track> = {
-  fantasy: { url: '/music/fantasy.mp3', start: 0.2, end: 171.5, crossfade: 5 },
-  modern: { url: '/music/modern.mp3', start: 0.1, end: 172.0, crossfade: 5 },
-  steam: { url: '/music/steam.mp3', start: 0.9, end: 172.3, crossfade: 5 },
-  cyber: { url: '/music/cyber.mp3', start: 0.2, end: 171.8, crossfade: 5 },
-  sf: { url: '/music/sf.mp3', start: 0.2, end: 174.3, crossfade: 5 },
-  cafe: { url: '/music/cafe.mp3', start: 1.1, end: 167.9, crossfade: 5 },
+  fantasy: { url: '/music/fantasy.mp3', firstStart: 13.5, loopStart: 34.5977, loopEnd: 106.5905, crossfade: 1.2, curve: 'equal-power' },
+  modern: { url: '/music/modern.mp3', firstStart: 22.0, loopStart: 30.8593, loopEnd: 143.8005, crossfade: 1.2, curve: 'linear' },
+  steam: { url: '/music/steam.mp3', firstStart: 14.5, loopStart: 49.1102, loopEnd: 132.9400, crossfade: 2.4, curve: 'equal-power' },
+  cyber: { url: '/music/cyber.mp3', firstStart: 25.0, loopStart: 37.7788, loopEnd: 157.7789, crossfade: 1.2, curve: 'linear' },
+  sf: { url: '/music/sf.mp3', firstStart: 25.0, loopStart: 30.3253, loopEnd: 150.3260, crossfade: 1.2, curve: 'equal-power' },
+  cafe: { url: '/music/cafe.mp3', firstStart: 13.0, loopStart: 44.5359, loopEnd: 139.2888, crossfade: 2.4, curve: 'equal-power' },
 }
 
 /** 방에 들어가고 나갈 때의 페이드 (초) */
@@ -43,44 +51,54 @@ const ENTER_FADE = 1.6
 const LEAVE_FADE = 1.2
 /** 컨셉이 바뀔 때 두 곡이 겹치는 시간 (초) */
 const SWITCH_FADE = 2.2
-const LEVEL = 1
+/** 음악 음량. 여섯 곡 모두 최대치가 0dB를 살짝 넘어(클리핑) 조금 낮춰 둔다 */
+const LEVEL = 0.86
 
-/** 본편 구간을 골라 끝을 처음에 겹친 '반복용' 버퍼를 만든다 */
-const buildLoopBuffer = (ctx: BaseAudioContext, src: AudioBuffer, t: Track): AudioBuffer => {
+interface Loop { buffer: AudioBuffer; loopStart: number }
+
+/**
+ * [firstStart→loopEnd] 구간을 담되, loopEnd 앞 crossfade초에 loopStart 바로 앞 소리를 겹쳐
+ * 이음새를 맞춘 버퍼를 만든다. 재생은 처음 한 번 firstStart부터 흐른 뒤 loopEnd에서 loopStart로
+ * 돌아가 무한 반복한다(AudioBufferSourceNode loop/loopStart/loopEnd). loops.py 끝부분과 같은 계산.
+ */
+const buildLoopBuffer = (ctx: BaseAudioContext, src: AudioBuffer, t: Track): Loop => {
   const sr = src.sampleRate
-  const s = Math.max(0, Math.floor(t.start * sr))
-  const e = Math.min(src.length, Math.floor(t.end * sr))
-  const fade = Math.min(Math.floor(t.crossfade * sr), Math.floor((e - s) / 2))
-  const n = e - s - fade
+  const fs = Math.max(0, Math.round(t.firstStart * sr))
+  const si = Math.round(t.loopStart * sr)
+  const ei = Math.min(src.length, Math.round(t.loopEnd * sr))
+  const k = Math.min(Math.round(t.crossfade * sr), si - fs, Math.floor((ei - si) / 2))
+  const total = ei - fs
   const ch = src.numberOfChannels
-  const out = ctx.createBuffer(ch, n, sr)
+  const out = ctx.createBuffer(ch, total, sr)
+  const equal = t.curve === 'equal-power'
   for (let c = 0; c < ch; c++) {
     const inp = src.getChannelData(c)
     const o = out.getChannelData(c)
-    for (let i = 0; i < n; i++) o[i] = inp[s + i]
-    // 끝 fade초를 처음 fade초에 등파워로 겹친다
-    for (let i = 0; i < fade; i++) {
-      const x = (i + 1) / (fade + 1)
-      const gHead = Math.cos((1 - x) * 0.5 * Math.PI)
-      const gTail = Math.cos(x * 0.5 * Math.PI)
-      o[i] = o[i] * gHead + inp[s + n + i] * gTail
+    // firstStart → (loopEnd - crossfade) 를 그대로 옮긴다
+    for (let j = 0; j < total - k; j++) o[j] = inp[fs + j] ?? 0
+    // 끝 crossfade초: loopEnd 앞 소리(gTail)와 loopStart 앞 소리(gHead)를 겹친다
+    for (let j = 0; j < k; j++) {
+      const u = (j + 0.5) / k
+      const gHead = equal ? Math.sin(u * 0.5 * Math.PI) : u
+      const gTail = equal ? Math.cos(u * 0.5 * Math.PI) : 1 - u
+      o[total - k + j] = (inp[ei - k + j] ?? 0) * gTail + (inp[si - k + j] ?? 0) * gHead
     }
   }
-  return out
+  return { buffer: out, loopStart: (si - fs) / sr }
 }
 
 /** 최근 2개만 두는 반복 버퍼 보관함 */
-const cache = new Map<string, AudioBuffer>()
+const cache = new Map<string, Loop>()
 const CACHE_MAX = 2
-const touch = (key: string, buf: AudioBuffer) => {
+const touch = (key: string, loop: Loop) => {
   cache.delete(key)
-  cache.set(key, buf)
+  cache.set(key, loop)
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string)
 }
 
-const loading = new Map<string, Promise<AudioBuffer>>()
+const loading = new Map<string, Promise<Loop>>()
 
-const loadLoop = (ctx: AudioContext, key: string, t: Track): Promise<AudioBuffer> => {
+const loadLoop = (ctx: AudioContext, key: string, t: Track): Promise<Loop> => {
   const hit = cache.get(key)
   if (hit) {
     touch(key, hit)
@@ -126,17 +144,18 @@ const fadeOut = (v: Voice, ctx: AudioContext, fade: number) => {
 }
 
 /** 어떤 key의 곡을 fade in으로 재생한다 (이미 로드된 버퍼) */
-const start = (ctx: AudioContext, key: string, buf: AudioBuffer, fade: number) => {
+const start = (ctx: AudioContext, key: string, loop: Loop, fade: number) => {
   const out = musicOut()
   if (!out) return
   const gain = ctx.createGain()
   gain.gain.value = 0
   gain.connect(out)
   const source = ctx.createBufferSource()
-  source.buffer = buf
+  source.buffer = loop.buffer
   source.loop = true
-  source.loopStart = 0
-  source.loopEnd = buf.duration
+  // 처음엔 0(=firstStart)부터 흐르고, loopEnd(버퍼 끝)에서 loopStart로 돌아가 반복한다
+  source.loopStart = loop.loopStart
+  source.loopEnd = loop.buffer.duration
   source.connect(gain)
   source.start()
   const t = ctx.currentTime

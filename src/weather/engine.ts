@@ -1,28 +1,39 @@
 /*
- * 섬 날씨의 그림 층(2D 픽셀아트)과, 그것을 켜고 끄는 엔진.
+ * 섬 날씨의 그림 층(2D 픽셀아트)과, 그것을 켜고 끄는 엔진. 시안(make_ref.py)에 맞춰 다시 썼다.
  *
- * 화면 순서: 지도 → 바다·불빛 → 캐릭터 → (이 층) → 이름표·버튼.
- * 이 층은 화면 전체를 덮는 '낮은 해상도' 캔버스다. 정수 좌표의 작은 사각형만 그려 정수배로 늘리므로
- * (image-rendering: pixelated) 매끈한 벡터 선이나 흐린 원이 아니라 픽셀아트로 보인다.
- * 클릭·터치를 막지 않는다 (pointer-events: none).
+ * 자리 잡기
+ *  - 날씨 층은 .atlas 안에 들어가 지도와 똑같이 움직이고 커진다. 그래서 좌표는 NAT 고정값이면 되고
+ *    매 프레임 transform을 읽을 필요가 없다. 캔버스 1버퍼px = 지도 픽셀아트 1텍셀(화면 2px)로 맞춰
+ *    (image-rendering: pixelated) 효과가 지도보다 크게 뭉치지 않는다. 캐릭터 위, 버튼 아래에 그린다.
  *
- * 어두운 날씨에서는 화면 전체를 고르게 어둡게만 하지 않고, 지도의 등불·창문·간판·포털 자리에
- * 빛 번짐을 더해(lights.ts) 주변은 어둡고 불빛은 살아나게 한다. 어두운 정도(0~1)는 getWeatherDarkness로
- * 내보내, 나중에 섬 바다·불빛 층(campusSea)이 main에 들어오면 그쪽 불빛도 이 값으로 밝아질 수 있다.
+ * 네 겹 (뒤에서 앞으로)
+ *  1) dark  (mix-blend-mode: multiply) 어둡게 하는 층. 불빛 둘레는 흰색으로 비워 둬 원래 그림이 드러난다.
+ *  2) glow  (mix-blend-mode: screen)   창문·등불·포털 자리에 호박/민트/금 빛 번짐과, 빛나는 픽셀을 살린다.
+ *  1·2는 '날씨가 바뀔 때만' 다시 그리고, 평소에는 투명도(=어두운 정도)만 바꾼다. 가운데가 흰 네모로
+ *  뜨지 않도록 솔직한 사각형을 덧그리지 않고, 단계적(점무늬)으로 끊기는 번짐만 쓴다. 포털 가운데는 비운다.
+ *  3) part  (일반)   비·눈·꽃잎·낙엽·안개처럼 불투명한 입자.
+ *  4) add   (screen) 반딧불·수면 반짝임·무지개·번개처럼 더해서 밝아지는 것.
+ *
+ * 어두운 정도(0~1)는 getWeatherDarkness로 내보내, 나중에 섬 바다·불빛 층(campusSea)이 main에 들어오면
+ * 그쪽 불빛도 이 값으로 밝아질 수 있다. 어둡게 하는 세기: 반딧불 > 뇌우 > 비, 돌풍은 구름 그림자가
+ * 지날 때만, 안개는 불빛이 묻히지 않을 만큼만.
  *
  * 켜고 끄기는 config.ts의 '시각 기준' 일정을 따른다. 어떤 섬 화면에도 attach()로 붙일 수 있다.
- * 성능·안전: 휴대폰은 입자를 조금만 줄이고, 탭이 숨겨지면 rAF가 멈춘다. 모션 감소면 입자를 크게 줄이고
- * 번개 번쩍임을 끈다. 평소에도 번쩍임은 1초 3번을 넘지 않는다. 떠날 때 타이머·프레임·소리를 모두 지운다.
+ * 성능·안전: 입자 수는 버퍼가 기기와 무관하게 고정이라 휴대폰도 PC와 같다. 탭이 숨겨지면 rAF가 멈춘다.
+ * 모션 감소면 입자를 크게 줄이고 번개를 끈다. 평소에도 번쩍임은 1초 3번을 넘지 않는다.
  */
 import { ensure, sampleAt, WEATHER_IDS, type Segment, type WeatherId, type WeatherTiming, TIMING } from './config'
 import { setAmbience, stopWeatherSound, thunder, WEATHER_ONESHOT } from '../audio/weatherSound'
-import { GRASS_RECTS, LIGHT_RGB, LIGHTS, readMap, WATER_LIGHTS, WATER_POINTS, type NatMap } from './lights'
+import {
+  BH, BW, EMIT_BOXES, GRASS_RECTS, LIGHT_RGB, LIGHTS, NAT_H, NAT_W,
+  PORTAL_ELLIPSES, RAINBOW, RING_ELLIPSES, WATER_LIGHTS, WATER_POINTS,
+} from './lights'
 
-/** 지금 날씨의 어두운 정도 0~1 (불빛 작업이 이 값으로 밝아질 수 있게 내보낸다) */
+/** 지금 날씨의 어두운 정도 0~1 */
 let weatherDarkness = 0
 export const getWeatherDarkness = (): number => weatherDarkness
 
-/** 주소의 ?weather= 를 읽는다. 확인·비교용이며 UI에는 드러내지 않는다 */
+/** 주소의 ?weather= (확인·비교용, UI에는 드러내지 않는다) */
 const override = (): WeatherId | 'off' | null => {
   if (typeof location === 'undefined') return null
   const v = new URLSearchParams(location.search).get('weather')
@@ -31,56 +42,108 @@ const override = (): WeatherId | 'off' | null => {
   return (WEATHER_IDS as string[]).includes(v) ? (v as WeatherId) : null
 }
 
-/** 버퍼 1픽셀 = 화면 몇 px (클수록 더 굵은 픽셀) */
-const SCALE = 3
 const TAU = Math.PI * 2
 const rnd = Math.random
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
+const N2BX = BW / NAT_W
+const N2BY = BH / NAT_H
 
-/** 날씨별 어두운 정도 (0=그대로). 화면 전체 어둡기는 지금 정도로 두고, 불빛을 살린다 */
-const DARK: Partial<Record<WeatherId, number>> = { firefly: 1, storm: 0.7, rain: 0.4, fog: 0.3 }
-
-interface Drop { x: number; y: number; len: number; spd: number; near: number }
-interface Flake { x: number; y: number; r: number; spd: number; ph: number; sway: number }
-interface Flutter { x: number; y: number; rot: number; spin: number; vx: number; vy: number; size: number; tone: number }
-interface Streak { x: number; y: number; vx: number; len: number; ph: number }
-interface Puff { x: number; y: number; spd: number; size: number; seed: number }
-interface Fly { nx: number; ny: number; ph: number; blink: number; dph: number; dr: number }
-
-export interface Weather {
-  attach(parent: HTMLElement): void
-  detach(): void
+/** 날씨별 색조와 어두운 정도 (시안 기준) */
+interface Look { tint: [number, number, number]; power: number; dark: number; glow: number }
+const LOOK: Partial<Record<WeatherId, Look>> = {
+  rain: { tint: [0.70, 0.77, 0.88], power: 0.62, dark: 0.42, glow: 0.5 },
+  storm: { tint: [0.38, 0.45, 0.62], power: 0.92, dark: 0.82, glow: 0.85 },
+  firefly: { tint: [0.30, 0.37, 0.60], power: 1.0, dark: 0.86, glow: 1.0 },
+  gale: { tint: [0.58, 0.64, 0.78], power: 0.7, dark: 0.3, glow: 0.42 },
+  fog: { tint: [0.9, 0.93, 0.97], power: 0.5, dark: 0, glow: 0.4 },
 }
 
+/** 4×4 Bayer (점무늬 디더). 0~1 */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
+const bayer = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)]
+/** 0~1 값을 n단계로 끊고 경계만 점무늬로 섞는다 */
+const stepDither = (f: number, x: number, y: number, n = 5, d = 0.7) => {
+  const q = Math.floor(f * n + 0.5 + (bayer(x, y) - 0.5) * d) / n
+  return q < 0 ? 0 : q > 1 ? 1 : q
+}
+
+interface Drop { x: number; y: number; len: number; spd: number; near: number; lit: number }
+interface Flake { x: number; y: number; r: number; spd: number; ph: number; sway: number }
+interface Sprite { x: number; y: number; vx: number; vy: number; v: number; vt: number; flip: boolean; sp: number; phase: number }
+interface Wind { x: number; y: number; vx: number; len: number; ph: number; curl: number }
+interface Puff { x: number; y: number; vx: number; w: number; h: number; seed: number; row: number }
+interface Fly { x: number; y: number; ph: number; blink: number; dph: number; dr: number; br: number }
+
+export interface Weather { attach(parent: HTMLElement): void; detach(): void }
+
+// ── 작은 픽셀 그림 (make_ref.py와 같은 모양·색) ──
+const PETAL_ART: string[][] = [
+  ['.12.', '1233', '2334', '.34.'], ['.123.', '23334', '..44.'], ['12..', '2331', '.344', '..4.'], ['.233', '1334'],
+  ['.1', '23', '34', '.4'], ['12', '34'],
+]
+const PETAL_L_ART: string[][] = [
+  ['..112..', '.12223.', '1222333', '2223334', '.23344.', '..34...'],
+  ['.1122...', '12222333', '.2233334', '...3444.'], ['11...', '1222.', '.2233', '.2333', '..334', '...4.'],
+]
+const LEAF_ART: string[][] = [
+  ['...12.', '.1232.', '12323.', '.2334.', '4.33..', '4.....'], ['..11..', '.1232.', '123321', '.3443.', '..44..'],
+  ['.12...', '1232..', '.23321', '..3343', '...44.'], ['1223..', '.23344', '...4..'],
+]
+const LEAF_L_ART: string[][] = [
+  ['.....12.', '..11232.', '.1223232', '12232332', '.2323334', '..33344.', '.43.....', '4.......'],
+  ['...11...', '..1221..', '11232211', '12333221', '.234432.', '..2442..', '...44...', '...4....'],
+  ['.112....', '12232...', '12332321', '.2334332', '..344433', '.....44.'],
+]
+const PINK: Record<string, string> = { '1': '#fff0f2', '2': '#ffccdf', '3': '#faa8c9', '4': '#d673a1' }
+const RUST: Record<string, string>[] = [
+  { '1': '#ffd16b', '2': '#f29938', '3': '#cc6626', '4': '#733821' },
+  { '1': '#fa9e5c', '2': '#db5c33', '3': '#a83829', '4': '#612424' },
+  { '1': '#fae685', '2': '#dbb847', '3': '#a88533', '4': '#664d24' },
+]
+
 export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'weather-layer'
-  const g = canvas.getContext('2d')!
-  g.imageSmoothingEnabled = false
+  const layer = document.createElement('div')
+  layer.className = 'weather-layer'
+  const mk = (cls: string): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+    const c = document.createElement('canvas')
+    c.className = cls
+    c.width = BW
+    c.height = BH
+    const ctx = c.getContext('2d')!
+    ctx.imageSmoothingEnabled = false
+    layer.appendChild(c)
+    return [c, ctx]
+  }
+  const [darkC, darkG] = mk('wx wx-dark')
+  const [glowC, glowG] = mk('wx wx-glow')
+  const [, partG] = mk('wx wx-part')
+  const [, addG] = mk('wx wx-add')
+
+  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const DENSITY = reduced ? 0.3 : 1
+  const fixed = override()
 
   const segs: Segment[] = []
   let t0 = -1
   let raf = 0
   let lastT = 0
-  let bufW = 1
-  let bufH = 1
-  const mobile = typeof matchMedia !== 'undefined' && matchMedia('(hover: none), (max-width: 760px)').matches
-  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  // 휴대폰은 입자를 조금만 줄여 한 장만 봐도 날씨를 알아볼 수 있게 한다
-  const DENSITY = reduced ? 0.22 : mobile ? 0.8 : 1
 
-  const fixed = override()
-
-  // 입자 (종류가 바뀌거나 크기가 바뀌면 다시 뿌린다)
+  // 입자 풀 (종류가 바뀌면 다시 뿌린다)
   let poolType: WeatherId | '' = ''
   let drops: Drop[] = []
   let flakes: Flake[] = []
-  let petals: Flutter[] = []
-  let leaves: Flutter[] = []
-  let streaks: Streak[] = []
+  let petals: Sprite[] = []
+  let leaves: Sprite[] = []
+  let winds: Wind[] = []
   let puffs: Puff[] = []
   let flies: Fly[] = []
   const ripplePh = WATER_POINTS.map(() => rnd())
+
+  // 어두운 날씨의 dark/glow 정적 이미지 + 불빛 세기 맵 (런타임 빗줄기 물들임용)
+  interface Relight { cov: Float32Array; di: ImageData; gi: ImageData }
+  const relightCache = new Map<WeatherId, Relight>()
+  /** 지금 dark/glow 캔버스에 그려져 있는 날씨 */
+  let shown: WeatherId | '' = ''
 
   let lastAmbAt = 0
   let nextShotAt = 0
@@ -89,315 +152,387 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   let nextFlashAt = 0
   const flashTimers: ReturnType<typeof setTimeout>[] = []
 
-  const resize = () => {
-    const cssW = canvas.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280)
-    const cssH = canvas.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 800)
-    bufW = Math.max(1, Math.ceil(cssW / SCALE))
-    bufH = Math.max(1, Math.ceil(cssH / SCALE))
-    canvas.width = bufW
-    canvas.height = bufH
-    g.imageSmoothingEnabled = false
-    poolType = ''
+  const count = (n: number) => Math.max(1, Math.round(n * DENSITY))
+
+  // ── 어두운 층(dark)·빛 번짐(glow) 정적 이미지 만들기 ──
+  const buildRelight = (id: WeatherId): Relight => {
+    const hit = relightCache.get(id)
+    if (hit) { darkG.putImageData(hit.di, 0, 0); glowG.putImageData(hit.gi, 0, 0); return hit }
+    const look = LOOK[id]!
+    const cov = new Float32Array(BW * BH)
+    const gr = new Float32Array(BW * BH)
+    const gg = new Float32Array(BW * BH)
+    const gb = new Float32Array(BW * BH)
+    // 불빛마다 자기 둘레 상자만 돌며 세기(falloff)를 더한다
+    for (const L of LIGHTS) {
+      const cx = L.x * N2BX, cy = L.y * N2BY
+      const rb = L.r * N2BX
+      const rc = LIGHT_RGB[L.col]
+      const x0 = Math.max(0, Math.floor(cx - rb)), x1 = Math.min(BW - 1, Math.ceil(cx + rb))
+      const y0 = Math.max(0, Math.floor(cy - rb * 1.25)), y1 = Math.min(BH - 1, Math.ceil(cy + rb * 1.3))
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = (x - cx) / rb
+          const dy = (y - cy - rb * 0.1) / (rb * 0.86) // 살짝 아래로 고인 타원
+          const d = Math.hypot(dx, dy)
+          if (d >= 1) continue
+          const f = Math.pow(1 - d, 1.4) * L.s
+          const i = y * BW + x
+          cov[i] += f
+          gr[i] += rc[0] * f; gg[i] += rc[1] * f; gb[i] += rc[2] * f
+        }
+      }
+    }
+    // 빛나는 픽셀 상자/포털/고리: 번짐을 조금 더 얹고 어둡게 안 되도록 cov를 올린다
+    const emit = (x0: number, y0: number, x1: number, y1: number, rc: [number, number, number], str: number) => {
+      const bx0 = Math.max(0, Math.round(x0 * N2BX)), bx1 = Math.min(BW - 1, Math.round(x1 * N2BX))
+      const by0 = Math.max(0, Math.round(y0 * N2BY)), by1 = Math.min(BH - 1, Math.round(y1 * N2BY))
+      for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+        const i = y * BW + x
+        cov[i] = Math.max(cov[i], str)
+        gr[i] += rc[0] * str * 0.5; gg[i] += rc[1] * str * 0.5; gb[i] += rc[2] * str * 0.5
+      }
+    }
+    for (const b of EMIT_BOXES) emit(b[0], b[1], b[2], b[3], LIGHT_RGB.amber, 1)
+    // 포털·고리: 호박 대신 민트/금, 가운데는 비운다(소용돌이가 보이게 glow만 옅게)
+    const ellipse = (e: { cx: number; cy: number; rx: number; ry: number }, rc: [number, number, number], str: number, hollow: boolean) => {
+      const cx = e.cx * N2BX, cy = e.cy * N2BY, rx = e.rx * N2BX, ry = e.ry * N2BY
+      for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(BH - 1, Math.ceil(cy + ry)); y++)
+        for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(BW - 1, Math.ceil(cx + rx)); x++) {
+          const d = Math.hypot((x - cx) / rx, (y - cy) / ry)
+          if (d >= 1) continue
+          const i = y * BW + x
+          cov[i] = Math.max(cov[i], str) // 포털은 안 어두워진다 (소용돌이 보존)
+          const g = hollow ? str * 0.28 * d : str * 0.5 // 가운데는 옅게, 가장자리는 진하게
+          gr[i] += rc[0] * g; gg[i] += rc[1] * g; gb[i] += rc[2] * g
+        }
+    }
+    for (let p = 0; p < PORTAL_ELLIPSES.length; p++)
+      ellipse(PORTAL_ELLIPSES[p], p === 0 ? LIGHT_RGB.mint : LIGHT_RGB.gold, 1, true)
+    for (let p = 0; p < RING_ELLIPSES.length; p++)
+      ellipse(RING_ELLIPSES[p], p === 0 ? LIGHT_RGB.mint : LIGHT_RGB.gold, 0.85, false)
+
+    // ImageData로 굽는다 (dark=곱하기, glow=더하기)
+    const di = darkG.createImageData(BW, BH)
+    const gi = glowG.createImageData(BW, BH)
+    const [tr, tg, tb] = look.tint
+    const noDark = look.dark <= 0.001
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
+      const i = y * BW + x
+      const c = stepDither(clamp01(cov[i]), x, y, 5, 0.7)
+      // dark: 둘레는 tint로 곱해 어둡게, 불빛 자리는 흰색(=그대로)
+      const o = i * 4
+      if (noDark) { di.data[o] = di.data[o + 1] = di.data[o + 2] = 255 } else {
+        di.data[o] = (tr + (1 - tr) * c) * 255
+        di.data[o + 1] = (tg + (1 - tg) * c) * 255
+        di.data[o + 2] = (tb + (1 - tb) * c) * 255
+      }
+      di.data[o + 3] = 255
+      // glow: 그 자리의 대표 빛색을 '세기(cov)에 비례'해 은은히 더한다. 검정=변화 없음.
+      // 가운데가 흰 네모로 뜨지 않도록, 흰색이 아니라 색조를 유지하고 단계적(점무늬)으로만 올린다.
+      const mx = Math.max(gr[i], gg[i], gb[i])
+      const amt = stepDither(clamp01(cov[i]), x, y, 4, 0.8) * 0.5
+      if (mx > 1e-4 && amt > 0) {
+        gi.data[o] = clamp01((gr[i] / mx) * amt) * 255
+        gi.data[o + 1] = clamp01((gg[i] / mx) * amt) * 255
+        gi.data[o + 2] = clamp01((gb[i] / mx) * amt) * 255
+      }
+      gi.data[o + 3] = 255
+    }
+    darkG.putImageData(di, 0, 0)
+    glowG.putImageData(gi, 0, 0)
+    const built: Relight = { cov, di, gi }
+    relightCache.set(id, built)
+    while (relightCache.size > 3) relightCache.delete(relightCache.keys().next().value as WeatherId)
+    return built
   }
 
-  const count = (per10k: number) => Math.max(1, Math.round((bufW * bufH / 10000) * per10k * DENSITY))
+  const covAt = (bx: number, by: number, rl: Relight | null) => {
+    if (!rl) return 0
+    const x = bx | 0, y = by | 0
+    if (x < 0 || y < 0 || x >= BW || y >= BH) return 0
+    return rl.cov[y * BW + x]
+  }
 
+  // ── 입자 뿌리기 ──
   const spawn = (id: WeatherId) => {
     if (id === 'rain' || id === 'storm') {
-      const storm = id === 'storm'
-      drops = Array.from({ length: count(storm ? 40 : 26) }, () => ({
-        x: rnd() * bufW,
-        y: rnd() * bufH,
-        len: (storm ? 7 : 4) + rnd() * (storm ? 10 : 4),
-        spd: (storm ? 220 : 150) + rnd() * 70,
-        near: rnd() < (storm ? 0.75 : 0.55) ? 1 : 0,
+      const st = id === 'storm'
+      drops = Array.from({ length: count(st ? 900 : 340) }, () => ({
+        x: rnd() * BW, y: rnd() * BH,
+        len: (st ? 9 : 4) + rnd() * (st ? 11 : 4),
+        spd: (st ? 320 : 190) + rnd() * 90,
+        near: rnd() < (st ? 0.6 : 0.45) ? 1 : 0, lit: 0,
       }))
     } else if (id === 'snow') {
-      flakes = Array.from({ length: count(16) }, () => ({
-        x: rnd() * bufW, y: rnd() * bufH, r: rnd() < 0.5 ? 1 : 2, spd: 8 + rnd() * 16, ph: rnd() * TAU, sway: 0.5 + rnd() * 1.2,
-      }))
+      flakes = Array.from({ length: count(240) }, () => {
+        const b = rnd(); return { x: rnd() * BW, y: rnd() * BH, r: b < 0.33 ? 1 : b < 0.78 ? 2 : 3, spd: 7 + rnd() * 15, ph: rnd() * TAU, sway: 0.6 + rnd() * 1.6 }
+      })
     } else if (id === 'petals') {
-      petals = Array.from({ length: count(13) }, () => ({
-        x: rnd() * bufW, y: rnd() * bufH, rot: rnd() * TAU, spin: 2 + rnd() * 3,
-        vx: 14 + rnd() * 14, vy: 10 + rnd() * 10, size: 3 + Math.floor(rnd() * 3), tone: Math.floor(rnd() * 3),
-      }))
+      petals = Array.from({ length: count(150) }, () => mkPetal(true))
+      winds = Array.from({ length: count(9) }, () => ({ x: rnd() * BW, y: 10 + rnd() * (BH - 20), vx: 10 + rnd() * 10, len: 40 + rnd() * 50, ph: rnd() * 6, curl: 0 }))
     } else if (id === 'gale') {
-      leaves = Array.from({ length: count(9) }, () => ({
-        x: rnd() * bufW, y: rnd() * bufH, rot: rnd() * TAU, spin: 4 + rnd() * 5,
-        vx: 55 + rnd() * 70, vy: -4 + rnd() * 8, size: 3 + Math.floor(rnd() * 3), tone: Math.floor(rnd() * 3),
-      }))
-      streaks = Array.from({ length: count(5) }, () => ({
-        x: rnd() * bufW, y: rnd() * bufH, vx: 70 + rnd() * 80, len: 5 + rnd() * 9, ph: rnd() * TAU,
-      }))
+      leaves = Array.from({ length: count(118) }, () => mkLeaf())
+      winds = Array.from({ length: count(26) }, () => ({ x: rnd() * BW, y: 10 + rnd() * (BH - 20), vx: 55 + rnd() * 55, len: 20 + rnd() * 26, ph: rnd() * 6, curl: rnd() < 0.55 ? 1 : 0 }))
     } else if (id === 'fog') {
-      puffs = Array.from({ length: Math.max(7, count(2.2)) }, () => ({
-        x: rnd() * bufW, y: rnd() * bufH, spd: (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 6),
-        size: bufW * (0.06 + rnd() * 0.07), seed: (rnd() * 1e9) | 0,
-      }))
+      puffs = []
+      for (let row = 0; row < 5; row++) for (let i = 0; i < count(9); i++) puffs.push({
+        x: rnd() * BW, y: (row + 0.5) * BH / 5 + (rnd() - 0.5) * 30,
+        vx: (3 + rnd() * 5) * (row % 2 ? -1 : 1), w: 40 + rnd() * 70, h: 14 + rnd() * 16, seed: (rnd() * 1e9) | 0, row,
+      })
     } else if (id === 'firefly') {
-      const n = Math.max(10, Math.round(14 * DENSITY))
-      flies = Array.from({ length: n }, () => {
-        const [x0, y0, x1, y1] = GRASS_RECTS[Math.floor(rnd() * GRASS_RECTS.length)]
-        return { nx: x0 + rnd() * (x1 - x0), ny: y0 + rnd() * (y1 - y0), ph: rnd() * TAU, blink: 0.5 + rnd() * 0.9, dph: rnd() * TAU, dr: 6 + rnd() * 10 }
+      flies = Array.from({ length: Math.max(18, count(56)) }, () => {
+        const g = GRASS_RECTS[Math.floor(rnd() * GRASS_RECTS.length)]
+        return { x: (g[0] + rnd() * (g[2] - g[0])) * N2BX, y: (g[1] + rnd() * (g[3] - g[1])) * N2BY, ph: rnd() * TAU, blink: 0.5 + rnd() * 1.0, dph: rnd() * TAU, dr: (6 + rnd() * 10) * N2BX, br: [0.55, 0.8, 1, 1, 1][Math.floor(rnd() * 5)] }
       })
     }
     poolType = id
   }
+  const mkPetal = (anywhere: boolean): Sprite => {
+    const r = rnd()
+    const vt = r < 0.25 ? 6 + Math.floor(rnd() * 3) : r < 0.45 ? 4 + Math.floor(rnd() * 2) : Math.floor(rnd() * 4)
+    let x = rnd() * BW, y = rnd() * BH
+    if (!anywhere || rnd() < 0.22) { const t = rnd(); x = (150 + t * 120) * N2BX + (rnd() - 0.5) * 40; y = (120 + t * 160) * N2BY + (rnd() - 0.5) * 40 } // 벚나무에서
+    return { x, y, vx: 12 + rnd() * 16, vy: 9 + rnd() * 9, v: vt, vt, flip: rnd() < 0.5, sp: 1 + rnd() * 2, phase: rnd() * TAU }
+  }
+  const mkLeaf = (): Sprite => {
+    const r = rnd()
+    const shape = r < 0.3 ? 7 + Math.floor(rnd() * 3) : Math.floor(rnd() * 4)
+    return { x: rnd() * BW, y: rnd() * BH, vx: 48 + rnd() * 60, vy: -4 + rnd() * 10, v: shape, vt: Math.floor(rnd() * 3), flip: rnd() < 0.5, sp: 2 + rnd() * 3, phase: rnd() * TAU }
+  }
 
   // ── 그리기 도구 ──
-  const rect = (x: number, y: number, w: number, h: number) => g.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0))
-  const tint = (color: string, alpha: number, mode: GlobalCompositeOperation = 'source-over') => {
-    if (alpha <= 0.001) return
-    g.save()
-    g.globalCompositeOperation = mode
+  const px = (g: CanvasRenderingContext2D, x: number, y: number, w = 1, h = 1) => g.fillRect(x | 0, y | 0, w, h)
+  const petalArt = (v: number) => (v >= 6 ? PETAL_L_ART[v - 6] : PETAL_ART[v])
+  const leafArt = (v: number) => (v >= 7 ? LEAF_L_ART[v - 7] : LEAF_ART[v])
+  const drawSprite = (g: CanvasRenderingContext2D, art: string[], pal: Record<string, string>, x: number, y: number, flip: boolean, alpha: number) => {
     g.globalAlpha = alpha
-    g.fillStyle = color
-    g.fillRect(0, 0, bufW, bufH)
-    g.restore()
-  }
-  /** 3~4단계로 끊기는 픽셀 빛 번짐 (흐린 원이 아니라 정수 사각형을 겹쳐 더한다) */
-  const bloom = (bx: number, by: number, rbuf: number, [r, gc, b]: [number, number, number], alpha: number, squish = 1) => {
-    if (alpha <= 0.002 || rbuf < 0.6) return
-    g.save()
-    g.globalCompositeOperation = 'lighter'
-    g.fillStyle = `rgb(${r},${gc},${b})`
-    for (let s = 4; s >= 1; s--) {
-      const rr = (rbuf * s) / 4
-      const rh = rr * squish
-      g.globalAlpha = Math.min(1, alpha * (1.1 - (s - 1) / 4))
-      g.fillRect(Math.round(bx - rr), Math.round(by - rh), Math.max(1, Math.round(rr * 2)), Math.max(1, Math.round(rh * 2)))
+    for (let j = 0; j < art.length; j++) {
+      const row = art[j]
+      for (let i = 0; i < row.length; i++) {
+        const ch = flip ? row[row.length - 1 - i] : row[i]
+        if (ch === '.') continue
+        g.fillStyle = pal[ch]
+        px(g, x + i, y + j)
+      }
     }
-    g.restore()
+    g.globalAlpha = 1
   }
 
-  const map = (): NatMap | null => readMap(canvas.parentElement?.querySelector<HTMLElement>('.atlas') ?? null, SCALE)
-
-  // ── 날씨별 ──
-  const drawRainLike = (dt: number, k: number, now: number, storm: boolean, m: NatMap | null) => {
-    tint(storm ? '#222d4a' : '#2a3550', (storm ? 0.2 : 0.11) * k, 'multiply')
-    const slope = storm ? 0.45 : 0.6 // 비스듬함 (가로/세로)
+  // ── 날씨별 입자 ──
+  const drawRain = (dt: number, k: number, now: number, storm: boolean, rl: Relight | null) => {
+    const g = partG
+    const slope = storm ? 0.42 : 0.6
     const active = Math.round(drops.length * k)
     for (let i = 0; i < active; i++) {
       const d = drops[i]
-      d.y += d.spd * dt
-      d.x += d.spd * slope * dt
-      if (d.y > bufH) { d.y = -d.len; d.x = rnd() * bufW }
-      if (d.x > bufW) d.x -= bufW
-      const bright = d.near ? (storm ? 'rgba(205,220,250,0.9)' : 'rgba(180,200,235,0.75)') : 'rgba(150,170,205,0.45)'
-      g.fillStyle = bright
-      const steps = Math.max(2, Math.round(d.len / (storm ? 1.5 : 2)))
-      const w = d.near && storm ? 2 : 1
-      for (let s = 0; s < steps; s++) rect(d.x + s * slope * (d.near ? 1 : 1), d.y + s * (d.len / steps), w, Math.ceil(d.len / steps))
+      d.y += d.spd * dt; d.x += d.spd * slope * dt
+      if (d.y > BH) { d.y = -d.len; d.x = rnd() * BW; d.lit = covAt(d.x, d.y, rl) }
+      if (d.x > BW) d.x -= BW
+      let r = d.near ? (storm ? 205 : 180) : 150, gg = d.near ? (storm ? 220 : 200) : 170, b = d.near ? 250 : 205
+      const a = d.near ? (storm ? 0.85 : 0.72) : 0.42
+      if (d.lit > 0.12) { const m = Math.min(0.6, d.lit * 0.55); r = r + (255 - r) * m; gg = gg - gg * m * 0.2; b = b - b * m * 0.5 } // 등불빛에 물든다
+      g.strokeStyle = `rgba(${r | 0},${gg | 0},${b | 0},${a})`
+      g.lineWidth = d.near && storm ? 2 : 1
+      g.beginPath(); g.moveTo((d.x | 0) + 0.5, d.y | 0); g.lineTo((d.x - d.len * slope) + 0.5, d.y - d.len); g.stroke()
     }
-    // 바다 파문 (정지 화면에서도 보이게 여러 위상으로)
-    if (m) {
-      g.save()
-      g.strokeStyle = storm ? 'rgba(190,205,235,0.5)' : 'rgba(170,190,225,0.4)'
-      g.lineWidth = 1
-      for (let i = 0; i < WATER_POINTS.length; i++) {
-        const [bx, by] = m.toBuf(WATER_POINTS[i].x, WATER_POINTS[i].y)
-        for (let r = 0; r < (storm ? 2 : 1) + 1; r++) {
-          const p = (now / 1500 + ripplePh[i] + r * 0.5) % 1
-          const rad = p * 7 * m.k + 1
-          g.globalAlpha = (1 - p) * 0.5 * k
-          g.beginPath()
-          g.ellipse(bx | 0, by | 0, rad, rad * 0.5, 0, 0, TAU)
-          g.stroke()
-        }
+    drawRipples(now, k, storm)
+    drawSplash(now, k, storm)
+  }
+  const drawRipples = (now: number, k: number, storm: boolean) => {
+    const g = partG
+    g.strokeStyle = storm ? 'rgba(190,205,235,0.5)' : 'rgba(168,190,224,0.42)'
+    g.lineWidth = 1
+    for (let i = 0; i < WATER_POINTS.length; i++) {
+      const bx = WATER_POINTS[i].x * N2BX, by = WATER_POINTS[i].y * N2BY
+      const layers = storm ? 2 : 1
+      for (let r = 0; r <= layers; r++) {
+        const p = (now / 1600 + ripplePh[i] + r * 0.45) % 1
+        const rad = p * 5 + 1
+        g.globalAlpha = (1 - p) * 0.5 * k
+        g.beginPath(); g.ellipse(bx | 0, by | 0, rad, rad * 0.5, 0, 0, TAU); g.stroke()
       }
-      g.restore()
     }
-    if (flashUntil > 0) tint('#eaf0ff', flashPeak, 'lighter')
+    g.globalAlpha = 1
+  }
+  const drawSplash = (now: number, k: number, storm: boolean) => {
+    const g = partG
+    g.fillStyle = storm ? 'rgba(200,215,245,0.55)' : 'rgba(190,205,235,0.45)'
+    const n = storm ? 26 : 16
+    for (let i = 0; i < n; i++) {
+      const s = (now / 220 + i * 7.3)
+      const x = ((i * 97 + Math.floor(s) * 53) % BW), y = (i * 61 + Math.floor(s) * 29) % BH
+      g.globalAlpha = (0.4 + 0.6 * (s % 1)) * k
+      px(g, x, y - 1); px(g, x - 1, y); px(g, x + 1, y)
+    }
+    g.globalAlpha = 1
   }
 
   const drawSnow = (dt: number, k: number, now: number) => {
-    tint('#cfe0ef', 0.1 * k, 'screen')
+    const g = partG
     const active = Math.round(flakes.length * k)
-    g.fillStyle = 'rgba(244,250,255,0.92)'
     for (let i = 0; i < active; i++) {
       const p = flakes[i]
       p.y += p.spd * dt
-      const sx = Math.sin(now * 0.0014 + p.ph) * p.sway
-      if (p.y > bufH) { p.y = -p.r; p.x = rnd() * bufW }
-      rect(p.x + sx, p.y, p.r, p.r)
+      const sx = Math.sin(now * 0.0013 + p.ph) * p.sway
+      if (p.y > BH) { p.y = -p.r; p.x = rnd() * BW }
+      g.fillStyle = p.r >= 3 ? 'rgba(255,255,255,0.96)' : p.r === 2 ? 'rgba(244,250,255,0.9)' : 'rgba(224,238,252,0.72)'
+      px(g, p.x + sx, p.y, p.r, p.r)
     }
-  }
-
-  const PETAL: [string, string][] = [['#ffc0d4', '#ff8fb0'], ['#ffd9e5', '#ff9db8'], ['#ffb0c8', '#e879a0']]
-  const LEAF: [string, string][] = [['#d98f3a', '#9c531f'], ['#c87832', '#8a4a22'], ['#e0a848', '#a8702c']]
-  const drawFlutter = (bx: number, by: number, rot: number, size: number, tone: [string, string]) => {
-    // 회전으로 가로 폭이 바뀌어 '도는' 느낌. 위는 밝은색, 아래는 어두운색(뒤집힘)
-    const w = Math.max(1, Math.round((0.35 + 0.65 * Math.abs(Math.cos(rot))) * size))
-    const half = Math.ceil(size / 2)
-    g.fillStyle = tone[0]
-    rect(bx - w / 2, by - half, w, half)
-    g.fillStyle = tone[1]
-    rect(bx - w / 2, by, w, size - half)
+    // 차고 옅은 기운 (add 층에 아주 옅게)
+    addG.fillStyle = 'rgba(150,185,225,0.05)'; addG.fillRect(0, 0, BW, BH * 0.4)
   }
 
   const drawPetals = (dt: number, k: number, now: number) => {
-    tint('#ffd9b0', 0.07 * k, 'screen')
+    const g = partG
+    g.strokeStyle = 'rgba(255,244,246,0.2)'; g.lineWidth = 1
+    for (const wnd of winds) { // 바람결
+      wnd.x += wnd.vx * dt; if (wnd.x > BW + wnd.len) wnd.x = -wnd.len
+      g.beginPath()
+      for (let s = 0; s < wnd.len; s += 2) { const X = wnd.x + s, Y = wnd.y + 3 * Math.sin(s / 14 + wnd.ph) + s * 0.18; s === 0 ? g.moveTo(X, Y) : g.lineTo(X, Y) }
+      g.globalAlpha = 0.5 * k; g.stroke()
+    }
+    g.globalAlpha = 1
     const active = Math.round(petals.length * k)
     for (let i = 0; i < active; i++) {
       const p = petals[i]
-      p.rot += p.spin * dt
-      p.x += (p.vx + Math.sin(now * 0.001 + p.rot) * 8) * dt
+      p.phase += p.sp * dt
+      p.x += (p.vx + Math.sin(now * 0.001 + p.phase) * 7) * dt
       p.y += p.vy * dt
-      if (p.y > bufH || p.x > bufW) { p.x = rnd() * bufW * 0.5 - bufW * 0.1; p.y = rnd() < 0.5 ? -4 : rnd() * bufH }
-      drawFlutter(p.x, p.y, p.rot, p.size, PETAL[p.tone])
+      if (p.y > BH || p.x > BW) { Object.assign(p, mkPetal(false), { x: rnd() < 0.5 ? rnd() * BW : -4, y: rnd() < 0.5 ? -4 : rnd() * BH * 0.4 }) }
+      // 돌아가는 느낌: 위상에 따라 작은 변형과 뒤집기
+      const flip = (Math.sin(p.phase) > 0) !== p.flip
+      drawSprite(g, petalArt(p.v), PINK, p.x, p.y, flip, 0.95)
     }
   }
 
-  const drawGale = (dt: number, k: number, now: number) => {
-    const shadow = (Math.sin(now * 0.0004) * 0.5 + 0.5)
-    tint('#3a4055', shadow * 0.13 * k, 'multiply') // 지나가는 구름 그림자
-    const gust = 1 + Math.sin(now * 0.0012) * 0.5
-    g.fillStyle = 'rgba(222,228,238,0.26)'
-    for (const s of streaks) {
-      s.x += s.vx * gust * dt
-      s.y += Math.sin(now * 0.002 + s.ph) * 5 * dt
-      if (s.x > bufW + 6) { s.x = -6; s.y = rnd() * bufH }
-      rect(s.x, s.y, s.len * gust, 1)
+  const drawGale = (dt: number, k: number, now: number): number => {
+    const g = partG
+    // 구름 그림자: 큰 부드러운 어두운 타원이 섬 위를 지난다
+    const sweep = (now * 0.00004) % 1.6 - 0.3
+    const shAlpha = Math.max(0, Math.sin((sweep + 0.3) / 1.3 * Math.PI)) * 0.22 * k
+    const scx = sweep * BW * 1.4
+    g.save()
+    g.globalAlpha = shAlpha
+    g.fillStyle = '#2b3043'
+    for (let j = -1; j <= 1; j++) { g.beginPath(); g.ellipse(scx + j * 120, BH * 0.4, BW * 0.5, BH * 0.4, 0, 0, TAU); g.fill() }
+    g.restore()
+    // 바람 줄기 (끝이 말린다)
+    const gust = 1 + Math.sin(now * 0.0012) * 0.45
+    g.strokeStyle = 'rgba(225,231,240,0.3)'; g.lineWidth = 1
+    for (const wnd of winds) {
+      wnd.x += wnd.vx * gust * dt; wnd.y += Math.sin(now * 0.002 + wnd.ph) * 4 * dt
+      if (wnd.x > BW + wnd.len) { wnd.x = -wnd.len; wnd.y = rnd() * BH }
+      g.globalAlpha = 0.5 * k
+      g.beginPath()
+      for (let s = 0; s < wnd.len; s++) { const X = wnd.x + s, Y = wnd.y + 2.2 * Math.sin(s / 9); s === 0 ? g.moveTo(X, Y) : g.lineTo(X, Y) }
+      if (wnd.curl) for (let a = -1.4; a < 3.1; a += 0.3) { const rad = 4 - 1.6 * (a + 1.4) / 4.5; g.lineTo(wnd.x + wnd.len + rad * Math.cos(a), wnd.y + 4 + rad * Math.sin(a)) }
+      g.stroke()
     }
+    g.globalAlpha = 1
     const active = Math.round(leaves.length * k)
     for (let i = 0; i < active; i++) {
       const p = leaves[i]
-      p.rot += p.spin * dt
+      p.phase += p.sp * dt
       p.x += p.vx * gust * dt
-      p.y += (p.vy + Math.sin(now * 0.002 + p.rot) * 10) * dt
-      if (p.x > bufW + 6) { p.x = -6; p.y = rnd() * bufH }
-      if (p.y > bufH) p.y = 0
-      drawFlutter(p.x, p.y, p.rot, p.size, LEAF[p.tone])
+      p.y += (p.vy + Math.sin(now * 0.002 + p.phase) * 9) * dt
+      if (p.x > BW + 6) { p.x = -6; p.y = rnd() * BH }
+      if (p.y > BH) p.y = -4
+      const flip = (Math.sin(p.phase) > 0) !== p.flip
+      drawSprite(g, leafArt(p.v), RUST[p.vt], p.x, p.y, flip, 0.97)
     }
-    return shadow * 0.25 * k // gale의 어두운 정도 (그림자가 지날 때만)
+    return shAlpha / 0.22 * 0.3 // 그림자 세기만큼 어두워짐
   }
 
   const drawFog = (dt: number, k: number) => {
+    const g = partG
+    g.fillStyle = '#dde6ec'
     for (const p of puffs) {
-      p.x += p.spd * dt
-      if (p.x > bufW + p.size) p.x = -p.size
-      if (p.x < -p.size) p.x = bufW + p.size
-      // 바다 위(화면 위·아래 가장자리)는 짙게, 섬(가운데 띠)은 옅게
-      const yr = p.y / bufH
-      const edge = Math.max(0, 1 - Math.abs(yr - 0.5) / 0.5) // 가운데 1, 가장자리 0
-      const base = (0.16 - edge * 0.08) * k
-      drawPuff(p.x, p.y, p.size, base, p.seed)
+      p.x += p.vx * dt
+      if (p.x > BW + p.w) p.x = -p.w
+      if (p.x < -p.w) p.x = BW + p.w
+      // 바다(아래·가장자리·가운데 틈)는 짙게, 섬(위쪽 두 덩이)은 옅게
+      const yr = p.y / BH
+      const edge = Math.min(1, Math.abs(p.x - BW / 2) / (BW * 0.13))
+      const sea = Math.max(yr > 0.5 ? (yr - 0.5) / 0.5 : 0, (1 - edge) * 0.85, p.x < BW * 0.07 || p.x > BW * 0.93 ? 0.8 : 0)
+      const a = (0.07 + 0.24 * sea) * k
+      drawPuff(p.x, p.y, p.w, p.h, a, p.seed)
     }
   }
-  const drawPuff = (bx: number, by: number, size: number, alpha: number, seed: number) => {
+  const drawPuff = (bx: number, by: number, w: number, h: number, alpha: number, seed: number) => {
+    const g = partG
     let s = seed >>> 0
     const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff }
-    g.save()
-    g.fillStyle = '#dee7ed'
-    const blocks = 6 + Math.floor(size / 6)
+    const blocks = 7 + Math.floor(w / 14)
     for (let i = 0; i < blocks; i++) {
-      const ang = r() * TAU
-      const rad = r() * size
-      const bw = Math.max(2, Math.round(size * (0.28 + r() * 0.5)))
-      const bh = Math.max(2, Math.round(bw * (0.45 + r() * 0.4)))
-      g.globalAlpha = alpha * (0.45 + 0.55 * (1 - rad / size))
-      rect(bx + Math.cos(ang) * rad - bw / 2, by + Math.sin(ang) * rad * 0.55 - bh / 2, bw, bh)
+      const ang = r() * TAU, rad = r() * w * 0.5
+      const bw = Math.max(3, Math.round(w * (0.22 + r() * 0.4)))
+      const bh = Math.max(2, Math.round(h * (0.5 + r() * 0.6)))
+      g.globalAlpha = alpha * (0.4 + 0.6 * (1 - rad / (w * 0.5)))
+      px(g, bx + Math.cos(ang) * rad - bw / 2, by + Math.sin(ang) * rad * 0.5 - bh / 2, bw, bh)
     }
-    g.restore()
+    g.globalAlpha = 1
   }
 
-  const drawSun = (k: number, now: number, m: NatMap | null) => {
-    // 원래 밝기 위에 좁고 따뜻한 빛줄기 (어둡게 하지 않는다)
-    g.save()
-    g.globalCompositeOperation = 'lighter'
-    for (let i = 0; i < 4; i++) {
-      const x = ((i / 4) * bufW + ((now * 0.004) % (bufW / 4))) % bufW
-      g.globalAlpha = 0.045 * k
-      g.fillStyle = '#fff0c4'
-      g.beginPath()
-      g.moveTo(x, 0)
-      g.lineTo(x + bufW * 0.05, 0)
-      g.lineTo(x + bufW * 0.19, bufH)
-      g.lineTo(x + bufW * 0.14, bufH)
-      g.fill()
-    }
-    g.restore()
-    // 물 반짝임 (더 잘 보이게)
-    if (m) {
-      g.save()
-      g.globalCompositeOperation = 'lighter'
-      g.fillStyle = '#ffffff'
-      for (let i = 0; i < WATER_POINTS.length; i++) {
-        const [bx, by] = m.toBuf(WATER_POINTS[i].x, WATER_POINTS[i].y)
-        const tw = Math.sin(now * 0.004 + i * 1.7)
-        if (tw > 0.55) { g.globalAlpha = ((tw - 0.55) / 0.45) * k; rect(bx + (i % 3) - 1, by, 2, 1) }
+  const drawSun = (k: number, now: number) => {
+    const g = addG
+    // 따뜻한 빛줄기 (사선, 더하기)
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i / 6) * BW + ((now * 0.004) % (BW / 6))) % BW
+      const wd = (i % 2 ? 7 : 13)
+      for (let s = -1; s < BH + 1; s += 2) {
+        const x = cx + s * 0.28
+        const a = Math.max(0, 1 - Math.abs(s - BH * 0.5) / (BH * 0.9)) * 0.1 * k
+        g.fillStyle = `rgba(255,232,150,${a})`
+        px(g, x, s, wd, 2)
       }
-      g.restore()
     }
-    // 옅은 무지개 (화면 위쪽, 단계적인 색 띠)
-    const bands: [string, number][] = [['#ff6b6b', 0], ['#ffb86b', 1], ['#fff06b', 2], ['#8fffa0', 3], ['#6bc6ff', 4], ['#b78bff', 5]]
-    const cx = bufW * 0.5
-    const cy = bufH * 1.15
-    const base = bufH * 0.95
-    g.save()
+    // 무지개 (두 섬 사이, 더하기라 건물 위에선 옅고 바다 위에선 또렷)
+    const bow: [number, number, number][] = [[250, 90, 90], [255, 170, 80], [255, 236, 100], [120, 230, 120], [90, 190, 255], [170, 130, 255]]
+    const cx = RAINBOW.cx * N2BX, cy = RAINBOW.cy * N2BY, rr = RAINBOW.r * N2BX
     g.lineWidth = 2
-    for (const [col, i] of bands) {
-      g.strokeStyle = col
-      g.globalAlpha = 0.09 * k
-      g.beginPath()
-      g.ellipse(cx | 0, cy | 0, base - i * 3, base - i * 3, 0, Math.PI * 1.15, Math.PI * 1.85)
-      g.stroke()
+    for (let bi = 0; bi < bow.length; bi++) {
+      const [r, gg, b] = bow[bi]
+      g.strokeStyle = `rgba(${r},${gg},${b},${0.3 * k})`
+      g.beginPath(); g.ellipse(cx | 0, cy | 0, rr - bi * 2.5, rr - bi * 2.5, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke()
     }
-    g.restore()
-  }
-
-  const drawFirefly = (k: number, now: number, m: NatMap | null) => {
-    tint('#101a33', 0.4 * k, 'multiply') // 밤으로 가라앉힘 (반딧불만 조금 더)
-    if (!m) return
-    for (const f of flies) {
-      const nx = f.nx + Math.cos(now * 0.0006 + f.dph) * f.dr
-      const ny = f.ny + Math.sin(now * 0.0009 + f.dph) * f.dr * 0.6
-      const [bx, by] = m.toBuf(nx, ny)
-      const blink = Math.max(0, Math.sin(now * 0.001 * f.blink + f.ph * TAU)) ** 2
-      bloom(bx, by, 3.2 * m.k + 1.5, LIGHT_RGB.green, 0.5 * blink * k)
-    }
-  }
-
-  /** 등불·창문·간판·포털 자리에 빛 번짐을 더한다. 주변은 어둡고 불빛은 살아난다 */
-  const illuminate = (dark: number, now: number, m: NatMap | null) => {
-    if (!m || dark <= 0.01) return
-    for (const L of LIGHTS) {
-      const [bx, by] = m.toBuf(L.x, L.y)
-      if (bx < -40 || by < -40 || bx > bufW + 40 || by > bufH + 40) continue
-      const period = L.col === 'mint' || L.col === 'gold' ? 3400 : 2600
-      const pulse = 0.78 + 0.22 * Math.sin((now / period) * TAU + L.phase * TAU)
-      const portal = L.col === 'mint' || L.col === 'gold'
-      const rb = L.r * m.k * (portal ? 1.25 : 1)
-      const a = dark * pulse * (portal ? 0.6 : 0.52)
-      bloom(bx, by, rb, LIGHT_RGB[L.col], a)
-      if (L.ground) bloom(bx, by + rb * 0.55, rb * 1.15, LIGHT_RGB[L.col], a * 0.45, 0.38)
-    }
-    // 다리·물가 수면에 흔들리는 빛 반사 (호박색)
-    g.save()
-    g.globalCompositeOperation = 'lighter'
-    const amber = `rgb(${LIGHT_RGB.amber.join(',')})`
-    g.fillStyle = amber
-    for (let i = 0; i < WATER_LIGHTS.length; i++) {
-      const [bx, by] = m.toBuf(WATER_LIGHTS[i].x, WATER_LIGHTS[i].y)
-      for (let s = 0; s < 5; s++) {
-        g.globalAlpha = dark * 0.16 * (1 - s / 6)
-        rect(bx + Math.sin(now * 0.002 + i + s * 0.6) * 1.6, by + s * 1.4 * Math.max(0.6, m.k), 1, 1)
+    // 수면 십자 반짝임
+    for (let i = 0; i < WATER_POINTS.length; i++) {
+      const bx = WATER_POINTS[i].x * N2BX, by = WATER_POINTS[i].y * N2BY
+      const tw = Math.sin(now * 0.004 + i * 1.7)
+      if (tw > 0.5) {
+        const a = ((tw - 0.5) / 0.5) * k
+        g.fillStyle = `rgba(255,250,220,${a})`
+        const sz = 1 + (i % 2)
+        for (let d = -sz; d <= sz; d++) { px(g, bx + d, by); px(g, bx, by + d) }
       }
     }
-    g.restore()
   }
 
-  const render = (type: WeatherId, k: number, dt: number, now: number, m: NatMap | null): number => {
-    if (poolType !== type) spawn(type)
-    switch (type) {
-      case 'rain': drawRainLike(dt, k, now, false, m); return DARK.rain! * k
-      case 'storm': drawRainLike(dt, k, now, true, m); return DARK.storm! * k
-      case 'snow': drawSnow(dt, k, now); return 0
-      case 'fog': drawFog(dt, k); return 0 // 어둡게는 안 하지만 불빛은 살린다
-      case 'petals': drawPetals(dt, k, now); return 0
-      case 'gale': return drawGale(dt, k, now)
-      case 'sunshower': drawSun(k, now, m); return 0
-      case 'firefly': drawFirefly(k, now, m); return DARK.firefly! * k
+  const drawFirefly = (k: number, now: number) => {
+    const g = addG
+    for (const f of flies) {
+      const bx = f.x + Math.cos(now * 0.0006 + f.dph) * f.dr
+      const by = f.y + Math.sin(now * 0.0009 + f.dph) * f.dr * 0.6
+      const blink = (0.25 + 0.75 * Math.max(0, Math.sin(now * 0.001 * f.blink + f.ph))) ** 1.6
+      const a = Math.min(1, blink * k * f.br)
+      if (a < 0.03) continue
+      // 연두색 단계 번짐 (가운데 흰 네모가 아니라 점점 옅어짐)
+      g.fillStyle = `rgba(225,255,185,${a})`; px(g, bx, by)
+      g.fillStyle = `rgba(170,245,120,${a * 0.7})`; px(g, bx - 1, by); px(g, bx + 1, by); px(g, bx, by - 1); px(g, bx, by + 1)
+      g.fillStyle = `rgba(130,225,95,${a * 0.34})`; px(g, bx - 2, by); px(g, bx + 2, by); px(g, bx, by - 2); px(g, bx, by + 2); px(g, bx - 1, by - 1); px(g, bx + 1, by + 1); px(g, bx + 1, by - 1); px(g, bx - 1, by + 1)
+    }
+  }
+
+  // 다리·물가 등불 반사 (add 층, 호박색 흔들림)
+  const drawWaterLights = (k: number, now: number) => {
+    const g = addG
+    for (let i = 0; i < WATER_LIGHTS.length; i++) {
+      const bx = WATER_LIGHTS[i].x * N2BX, by = WATER_LIGHTS[i].y * N2BY
+      for (let s = 0; s < 5; s++) {
+        g.fillStyle = `rgba(255,201,120,${k * 0.14 * (1 - s / 6)})`
+        px(g, bx + Math.sin(now * 0.002 + i + s * 0.6) * 1.6, by + s * 1.4)
+      }
     }
   }
 
@@ -406,11 +541,10 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     if (flashUntil > now) flashPeak = Math.max(0, flashPeak - 0.05)
     else { flashPeak = 0; flashUntil = 0 }
     if (now >= nextFlashAt && k > 0.5) {
-      nextFlashAt = now + 340 + rnd() * 4000 // 1초 3번 이하
+      nextFlashAt = now + 340 + rnd() * 4000
       flashUntil = now + 220
-      flashPeak = 0.4 + rnd() * 0.3
-      const id = setTimeout(() => thunder(0.7 + rnd() * 0.3), 500 + rnd() * 2000)
-      flashTimers.push(id)
+      flashPeak = 0.45 + rnd() * 0.3
+      flashTimers.push(setTimeout(() => thunder(0.7 + rnd() * 0.3), 500 + rnd() * 2000))
     }
   }
 
@@ -425,41 +559,71 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     const dt = Math.min(0.05, (now - lastT) / 1000)
     lastT = now
     const { type, intensity } = sample(now)
-    g.clearRect(0, 0, bufW, bufH)
-    const m = map()
+    partG.clearRect(0, 0, BW, BH)
+    addG.clearRect(0, 0, BW, BH)
 
-    if (type) {
-      const k = clamp01(intensity)
-      if (type === 'storm') stepLightning(now, k)
-      const dark = render(type, k, dt, now, m)
-      // 안개는 어둡게 안 해도 불빛이 묻히지 않게 살짝 살린다
-      const illum = type === 'fog' ? DARK.fog! * k : dark
-      weatherDarkness = illum
-      illuminate(illum, now, m)
-      if (now - lastAmbAt > 80) { lastAmbAt = now; setAmbience(type, k) }
-      const oneShot = WEATHER_ONESHOT[type]
-      if (oneShot && k > 0.3) {
-        if (nextShotAt === 0) nextShotAt = now + 1500 + rnd() * 3000
-        if (now >= nextShotAt) { oneShot(); nextShotAt = now + (1200 + rnd() * 4200) / k }
-      } else nextShotAt = 0
-    } else {
+    if (!type) {
       weatherDarkness = 0
+      darkC.style.opacity = '0'; glowC.style.opacity = '0'
       setAmbience(null, 0)
-      nextShotAt = 0
-      flashUntil = 0
+      nextShotAt = 0; flashUntil = 0
+      raf = requestAnimationFrame(frame)
+      return
     }
+    const k = clamp01(intensity)
+    if (poolType !== type) spawn(type)
+
+    // dark/glow 정적 이미지 준비 (어두운 날씨만)
+    const look = LOOK[type]
+    let rl: Relight | null = null
+    if (look) {
+      if (shown !== type) { rl = buildRelight(type); shown = type } else rl = relightCache.get(type) ?? null
+    } else { darkC.style.opacity = '0'; glowC.style.opacity = '0' }
+
+    if (type === 'storm') stepLightning(now, k)
+
+    let dark = 0
+    switch (type) {
+      case 'rain': drawRain(dt, k, now, false, rl); dark = look!.dark * k; drawWaterLights(k, now); break
+      case 'storm': drawRain(dt, k, now, true, rl); dark = look!.dark * k; drawWaterLights(k, now); break
+      case 'snow': drawSnow(dt, k, now); break
+      case 'fog': drawFog(dt, k); dark = 0; break
+      case 'petals': drawPetals(dt, k, now); break
+      case 'gale': dark = drawGale(dt, k, now) * k; drawWaterLights(dark, now); break
+      case 'sunshower': drawSun(k, now); break
+      case 'firefly': drawFirefly(k, now); dark = look!.dark * k; drawWaterLights(k, now); break
+    }
+
+    // dark/glow 투명도 = 어두운 정도 (평소엔 이것만 바뀐다). 등불은 아주 약하게 일렁
+    if (look) {
+      const flick = 0.93 + 0.07 * Math.sin(now * 0.0017)
+      const glowStrength = look.glow * k * (type === 'fog' ? 1 : (0.5 + 0.5 * k))
+      darkC.style.opacity = String(type === 'fog' ? 0 : dark)
+      glowC.style.opacity = String(clamp01(glowStrength) * flick)
+    }
+    // 번개 번쩍임 (화면 전체 더하기)
+    if (flashPeak > 0) { addG.fillStyle = `rgba(234,240,255,${flashPeak})`; addG.fillRect(0, 0, BW, BH) }
+
+    // 안개는 어둡게 안 해도 불빛이 안개에 묻히지 않게 glow만 살린다
+    weatherDarkness = type === 'fog' ? look!.glow * k * 0.5 : dark
+
+    if (now - lastAmbAt > 80) { lastAmbAt = now; setAmbience(type, k) }
+    const oneShot = WEATHER_ONESHOT[type]
+    if (oneShot && k > 0.3) {
+      if (nextShotAt === 0) nextShotAt = now + 1500 + rnd() * 3000
+      if (now >= nextShotAt) { oneShot(); nextShotAt = now + (1200 + rnd() * 4200) / k }
+    } else nextShotAt = 0
+
     raf = requestAnimationFrame(frame)
   }
 
   let attached = false
   return {
     attach(parent: HTMLElement) {
-      if (canvas.parentElement !== parent) parent.appendChild(canvas)
+      if (layer.parentElement !== parent) parent.appendChild(layer)
       if (attached) return
       attached = true
       if (t0 < 0) t0 = performance.now()
-      resize()
-      addEventListener('resize', resize)
       lastT = performance.now()
       raf = requestAnimationFrame(frame)
     },
@@ -467,11 +631,10 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       if (!attached) return
       attached = false
       cancelAnimationFrame(raf)
-      removeEventListener('resize', resize)
       for (const id of flashTimers.splice(0)) clearTimeout(id)
       weatherDarkness = 0
       stopWeatherSound()
-      canvas.remove()
+      layer.remove()
     },
   }
 }

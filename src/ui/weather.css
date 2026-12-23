@@ -3,22 +3,31 @@
  * 날씨 층은 캐릭터 위, 버튼·이름표 아래. 클릭·터치를 막지 않는다.
  */
 
-/* 날씨 캔버스: 섬 화면(.isles)을 가득 덮고, 낮은 해상도를 정수배로 늘려 픽셀아트로 보이게 한다 */
-.weather-layer {
+/* 날씨 층은 .atlas(지도) 안에 들어가 지도와 함께 움직이고 커진다. 지도 전체를 덮으며
+   캐릭터보다 위(.atlas의 마지막 자식), 섬 버튼·이름표보다 아래에 놓인다. 클릭·터치를 막지 않는다. */
+.atlas > .weather-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* z-index를 주지 않는다. 주면 쌓임 맥락이 격리돼 mix-blend-mode가 지도와 안 섞인다.
+     .atlas의 마지막 자식(위치 지정)이라 DOM 순서상 캐릭터보다 위에 그려진다. */
+}
+.weather-layer .wx {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 1;
-  pointer-events: none;
-  image-rendering: pixelated;
+  image-rendering: pixelated; /* 낮은 해상도 버퍼를 정수배로 늘려 픽셀아트로 */
 }
+/* 어둡게 하는 층은 곱하기, 빛 번짐·반짝임은 더하기(screen)로 뒤 그림과 섞는다 */
+.weather-layer .wx-dark { mix-blend-mode: multiply; opacity: 0; }
+.weather-layer .wx-glow { mix-blend-mode: screen; opacity: 0; }
+.weather-layer .wx-add { mix-blend-mode: screen; }
 
 /* 섬의 버튼·이름표는 날씨 층보다 위에 둔다 (글자가 어떤 날씨에서도 읽히도록) */
 .isles .isle-top,
 .isles .map-choice,
 .isles .route { z-index: 2; }
-/* 캐릭터는 날씨 아래로 (지도와 함께 .atlas 안에 있어 자연히 아래지만 명시) */
 
 /* ── 소리 버튼 ── */
 .sound-btn { padding: 0 12px; }
