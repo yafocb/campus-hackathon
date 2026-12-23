@@ -14,17 +14,19 @@ import { createTileMotion } from './tileMotion'
 const ISO = (40 * Math.PI) / 180
 const COS_ISO = Math.cos(ISO)
 /**
- * 작업실마다 책상 그림 모양이 달라, 앉았을 때 머리·몸통·손이 책상 위로 보이도록 띄우는 높이(월드 단위) [역할 책상, 가운데 큰 책상].
- * 책상마다 눈으로 맞춘 값. 크면 떠 보이고, 작으면 상반신이 가려진다.
+ * 앉은 사람 그림을 위로 띄우는 높이(월드 단위) [역할 책상, 가운데 큰 책상]. 작업실마다 책상과 소품 그림이 달라 따로 맞춘다.
+ * 크면 몸이 잘린 끝이 책상 뒤에서 드러나고, 작으면 얼굴이 가려진다. 둘 다 아닌 높이를 열두 자리에서 재서 정했다.
  */
 const SIT_LIFT: Record<string, [number, number]> = {
-  modern: [0.85, 0.43],
-  fantasy: [0.9, 1.5],
-  steam: [0.9, 0.45],
-  cyber: [0.9, 1.2],
-  sf: [0.9, 1.2],
-  cafe: [0.85, 0.5],
+  modern: [0.7, 0.95],
+  fantasy: [0.5, 1.6],
+  steam: [1.1, 0.5],
+  cyber: [1.2, 1.35],
+  sf: [0.95, 1.7],
+  cafe: [0.7, 0.5],
 }
+/** 가운데 큰 책상에서 앉은 그림을 오른쪽으로 비켜 놓는 거리. 스팀펑크는 책상 가운데 램프가 어느 높이에서든 얼굴을 가린다 */
+const LEAD_ASIDE: Record<string, number> = { steam: 0.9 }
 
 /** 세계관별 색 7개 [어두움, 벽돌, 중간, 밝음, 하늘, 강조, 깊음] */
 const PALETTE: Record<string, string[]> = {
@@ -706,8 +708,8 @@ export interface Room {
   tick: (player: THREE.Vector3, time: number) => void
   /** 내가 앉은 책상 자리(없으면 null). 그 책상은 반투명해지지 않고 하반신을 가린다 */
   sitAt: (pos: THREE.Vector3 | null) => void
-  /** 그 자리 책상 높이에 맞춰 캐릭터를 띄울 높이(월드 단위). 책상 위로 머리·몸통·손이 보이게 한다 */
-  sitLiftAt: (pos: THREE.Vector3) => number
+  /** 그 자리에 앉은 사람 그림을 옮길 거리(월드 단위). y는 위로, x는 오른쪽으로. 얼굴이 책상과 소품에 가리지 않게 한다 */
+  sitOffsetAt: (pos: THREE.Vector3) => { x: number; y: number }
   /** 내 방 가구 하나를 그림으로 놓는다. 그릴 수 있으면 true */
   furniture: (id: string, x: number, z: number, turn: number, neighbor: boolean) => boolean
   /** 물건 밑에 깔리는 접지 그림자 */
@@ -873,12 +875,10 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
     sitAt: (pos) => {
       sitting = pos
     },
-    // 앉는 자리 책상의 실제 높이에서, 하반신은 책상이 가리고 머리·몸통·손은 위로 보이도록 띄울 높이를 구한다.
-    // h = 책상 그림의 월드 높이. 책상 윗선(화면)이 캐릭터 엉덩이쯤(발에서 DOT_HIP칸)에 오게 맞춘다.
-    sitLiftAt: (pos) => {
-      const d = deskMeshes.find((m) => Math.hypot(m.x - pos.x, m.z - pos.z) < 0.6)
-      const pair = SIT_LIFT[world] ?? [1.5, 1.5]
-      return pair[d?.lead ? 1 : 0]
+    sitOffsetAt: (pos) => {
+      const lead = deskMeshes.find((m) => Math.hypot(m.x - pos.x, m.z - pos.z) < 0.6)?.lead
+      const [side, middle] = SIT_LIFT[world] ?? [1, 1]
+      return lead ? { x: LEAD_ASIDE[world] ?? 0, y: middle } : { x: 0, y: side }
     },
     tick: (player, time) => {
       if (still) time = 0

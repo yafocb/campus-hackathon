@@ -58,7 +58,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   let desks: Desk[] = []
   let officeTick: ((player: THREE.Vector3, time: number) => void) | undefined
   let officeSit: ((pos: THREE.Vector3 | null) => void) | undefined
-  let officeSitLift: ((pos: THREE.Vector3) => number) | undefined
+  let officeSitOffset: ((pos: THREE.Vector3) => { x: number; y: number }) | undefined
   let officeBlocks: Block[] = []
   let officeExit = new THREE.Vector3()
   let built = ''
@@ -135,7 +135,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         const desk = seats.get(m.id)
         // 나는 앞쪽 가운데에 서서 시작한다(앉은 채 표시되면 안 됨). 팀원만 자리에서 일하는 모습으로 둔다
         av.busy = !m.isMe && !!desk && hasWork(m)
-        av.sitLift = desk ? (officeSitLift?.(desk.seat) ?? 1.4) : 1.4
+        if (desk && officeSitOffset) av.sitOffset = officeSitOffset(desk.seat)
         rest.set(m.id, 6 + Math.random() * 12)
         const a = ((i + 0.5) / here.length) * Math.PI * 2
         av.warp(m.isMe ? new THREE.Vector3(4.9, 0, 7.4) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
@@ -163,7 +163,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       desks = o.desks
       officeTick = o.tick
       officeSit = o.sitAt
-      officeSitLift = o.sitLiftAt
+      officeSitOffset = o.sitOffsetAt
       officeBlocks = o.blocks
       officeExit = o.exit
       world.scene.add(office)
@@ -248,7 +248,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     if (!desk) return setStatus('잠깐 쉬는 중 ☕')
     av.busy = true
     myDesk = desk
-    av.sitLift = officeSitLift?.(desk.seat) ?? 1.4
+    av.sitOffset = officeSitOffset?.(desk.seat) ?? av.sitOffset
     av.moveTo(desk.seat)
     officeSit?.(desk.seat)
     const task = myTask()
@@ -410,7 +410,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       // 앉아 있으면 그 자리 책상 높이에 맞춰 띄울 높이를 맞춘다 (책상 그림이 늦게 읽혀도 맞게)
       if (av.busy) {
         const deskSeat = id === me().id ? myDesk?.seat : seats.get(id)?.seat
-        if (deskSeat) av.sitLift = officeSitLift?.(deskSeat) ?? av.sitLift
+        if (deskSeat) av.sitOffset = officeSitOffset?.(deskSeat) ?? av.sitOffset
       }
       av.update(dt, lean)
       anchors.set(id, av.anchor)
@@ -422,8 +422,9 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       // 앉아 있는 동안: 머리 위에 "○○ 하는 중 · E 일어나기"
       const role = roleMeta(myDesk.role)
       const task = myTask()
-      // 앉아 띄운 만큼 안내도 올려, 캐릭터 머리를 가리지 않고 그 위에 뜨게 한다
-      tagPos.set(myDesk.seat.x, (2.6 + (myAvatar?.sitLift ?? 0) * 0.45) * lean, myDesk.seat.z)
+      // 앉은 그림을 옮긴 만큼 안내도 옮겨, 캐릭터 머리를 가리지 않고 그 위에 뜨게 한다
+      const at = myAvatar?.sitOffset ?? { x: 0, y: 0 }
+      tagPos.set(myDesk.seat.x + at.x * (myAvatar?.group.scale.x ?? 1), (2.6 + at.y * 0.45) * lean, myDesk.seat.z)
       tagLayer.offer(tagPos, task ? `${task.title} 하는 중` : `${role.emoji} ${role.label} 작업 중`, '일어나기')
     } else if (exit) {
       tagPos.set(exit.x, (state.place === 'office' ? 4.6 : 3.6) * lean, exit.z)

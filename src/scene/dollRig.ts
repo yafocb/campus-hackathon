@@ -219,7 +219,7 @@ interface Front {
   over?: boolean
   shut?: boolean
   star?: boolean
-  /** 책상 앞에 앉은 자세. 책상이 가리는 SEAT_LINE 아래는 그리지 않는다 */
+  /** 책상 앞에 앉은 자세. 몸은 책상이 가리는 SEAT_LINE까지만 그린다 */
   seated?: boolean
 }
 
@@ -271,7 +271,7 @@ const RUNNING: Gait = { lean: 6, upper: [-44, -28, -14], lower: [-14, 46, 104], 
 /** f가 -1이면 뒤, 0이면 가운데, 1이면 앞 */
 const mix = ([back, mid, fore]: [number, number, number], f: number) => (f < 0 ? mid + (back - mid) * -f : mid + (fore - mid) * f)
 
-/** 책상 윗면이 가리는 줄. 앉은 그림은 이 아래를 비워 둔다 */
+/** 책상 윗면이 가리는 줄. 앉은 몸은 이 아래를 비워 둔다 */
 const SEAT_LINE = 118
 const type = (left: Arm, right: Arm, dy = 0, shut = false): Front => ({ body: [0, 1 + dy], arms: [left, [-right[0], -right[1]]], seated: true, shut })
 /** 자판을 누른 손과 든 손 */
@@ -378,7 +378,7 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
     const [dx, dy] = m.body
     const move = (img: Ctx, y = dy) => lay(g, img, dx * Q, y * Q)
     const up = m.up ?? 0
-    move(p.pack)
+    if (!m.seated) move(p.pack)
     // 앉으면 허벅지 윗부분만 남는다. 허리 아래가 비어 보이지 않게 그려 두고 SEAT_LINE에서 자른다
     if (m.seated) p.legs.forEach((l) => move(l))
     else for (const i of [0, 1] as const) {
@@ -395,6 +395,13 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
     move(p.hips)
     m.arms.forEach((a, i) => a || move(p.palms[i]))
     move(p.torso)
+    if (m.seated) {
+      // 책상이 가리는 몸 아래만 비운다. 등에 멘 것은 잘리지 않게 그 뒤에 그린다
+      g.clearRect(0, SEAT_LINE * Q, CW, CH)
+      g.globalCompositeOperation = 'destination-over'
+      move(p.pack)
+      g.globalCompositeOperation = 'source-over'
+    }
     const reach = () => {
       for (const i of [1, 0] as const) {
         const a = m.arms[i]
@@ -416,7 +423,6 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
     if (!m.over) reach()
     move(p.head[m.shut ? 1 : 0], dy + (m.nod ?? 0))
     if (m.over) reach()
-    if (m.seated) g.clearRect(0, SEAT_LINE * Q, CW, CH)
   }
 
   /* 앞을 보고 걷고 뛰는 조각. 얼굴과 가슴이 가는 쪽으로 조금 쏠릴 뿐 폭은 그대로다 */
