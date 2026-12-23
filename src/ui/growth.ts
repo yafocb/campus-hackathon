@@ -2,9 +2,9 @@ import { esc, h } from './dom'
 import { FINISH_BONUS, ITEMS, lockText, SUITS, TITLE_MAX, TROPHY, XP_PER_POINT, type Item } from '../core/growth'
 import { itemAt } from '../core/room'
 import {
-  belongings, canUse, closeNews, enterSpace, growthOf, levelNews, me, memberById, placeItem, profileOf, removeItem,
-  renameTrophy, roomSizeOf, rotateItem, state, suitOf, wear,
-} from '../state/store'
+  belongings, canUse, closeNews, growthOf, levelNews, placeItem, removeItem, renameTrophy, roomSizeOf, rotateItem, suitOf, wear,
+} from '../state/growth'
+import { enterSpace, me, memberById, profileOf, state } from '../state/store'
 
 /** 방 꾸미기에서 지금 고른 물건 */
 let picked = ''
@@ -84,7 +84,7 @@ export const roomPanel = (): HTMLElement => {
   }).join('')
 
   wrap.innerHTML = `
-    ${canUse('visit') ? `<label class="field"><span>누구 방을 볼까요?</span><select id="host">${state.members
+    ${canUse('visit') ? `<label class="field"><span>누구 방을 볼까요?</span><select id="host">${state.people
       .map((m) => `<option value="${m.id}" ${m.id === host.id ? 'selected' : ''}>${esc(m.name)}${m.id === id ? ' (내 방)' : ''}</option>`)
       .join('')}</select></label>` : ''}
     ${mine

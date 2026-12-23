@@ -8,9 +8,15 @@ import { SAMPLE_BRIEF } from '../src/core/sample'
 import { DEFAULT_WORLD, WORLDS } from '../src/core/worlds'
 import { demoDay, demoFinish, makeProject, seedDemo } from '../src/state/demo'
 import {
-  acceptTask, addTask, DONE_TEXT, allTasks, answerHelp, askHelp, belongings, canUse, contribution, emote, enterSpace, leaveSpace, setRoomWorld, setWorld, worldHere, emotes, finishProject, growthOf, inbox,
-  levelNews, locked, lookAs, losesTrophy, me, offerHelp, openProject, overallProgress, placeItem, profileOf, quest, recent,
-  removeProject, removeTask, reviewers, startedQuests, startEmpty, state, submitTask, suitOf, todos, wear,
+  belongings, canUse, DONE_TEXT, emote, emotes, growthOf, levelNews, placeItem, setRoomWorld, suitOf, wear,
+} from '../src/state/growth'
+import {
+  acceptTask, addTask, answerHelp, askHelp, finishProject, handIn, losesTrophy, offerHelp, propose, removeProject, setWorld, startEmpty,
+  submitTask,
+} from '../src/state/project'
+import {
+  allTasks, contribution, enterSpace, inbox, leaveSpace, locked, lookAs, me, openProject, overallProgress, profileOf, quest, recent,
+  reviewers, startedQuests, state, todos, worldHere,
 } from '../src/state/store'
 
 const openSample = () => makeProject('지역 축제', SAMPLE_BRIEF)
@@ -23,7 +29,20 @@ const handTo = (taskId: string, to: string) => {
   lookAs(from)
   answerHelp(taskId, to, true)
 }
-const file = (name = '결과.txt') => new File(['내용'], name)
+const file = (name = '결과.txt') => ({ file: new File(['내용'], name) })
+/** 다른 팀원이 최종 제출을 알리고, 내가 확인해 마친다 */
+const finish = (title: string) => {
+  const id = me().id
+  lookAs(state.members.find((m) => m.id !== id)!.id)
+  handIn('과제 게시판')
+  lookAs(id)
+  finishProject(title)
+}
+/** 시험에 쓴 프로젝트를 치운다. 진행 중인 프로젝트는 혼자 지울 수 없어서 목록에서 바로 뺀다 */
+const throwAway = () => {
+  state.quests = state.quests.filter((q) => q !== quest())
+  state.current = state.quests[0].id
+}
 const mine = () => allTasks().filter((t) => t.ownerId === me().id)
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 0.5, `${a} ≈ ${b}`)
 
@@ -67,7 +86,13 @@ test('마치기: 다 끝나기 전에는 안 되고, 두 번 눌러도 한 번�
   assert.equal(overallProgress(), 1)
   const before = growthOf(id).xp
   near(before, contribution(id).finished * XP_PER_POINT)
-  finishProject('열여섯 글자를 훌쩍 넘기는 아주 긴 트로피 제목')
+  finishProject('제출도 안 했는데')
+  assert.equal(quest().finishedAt, undefined)
+  assert.throws(() => handIn('게시판', ['파일 이름']), /모두 확인한 뒤/)
+  handIn('게시판')
+  finishProject('내가 내고 내가 확인')
+  assert.equal(quest().finishedAt, undefined, '낸 사람은 스스로 확인할 수 없다')
+  finish('열여섯 글자를 훌쩍 넘기는 아주 긴 트로피 제목')
   finishProject('또 받기')
   near(growthOf(id).xp, before + FINISH_BONUS)
   assert.equal(profileOf(id).trophies.length, 1)
@@ -76,8 +101,9 @@ test('마치기: 다 끝나기 전에는 안 되고, 두 번 눌러도 한 번�
   // 마친 뒤에는 고칠 수 없다
   const n = allTasks().length
   assert.ok(locked())
-  removeTask(allTasks()[0].id)
-  addTask(state.project.topics[0].subs[0].id, '몰래 추가')
+  propose({ kind: 'remove', taskId: allTasks()[0].id }, '몰래 지우기')
+  assert.equal(quest().motions.length, 0)
+  addTask(state.project.topics[0].subs[0].id, '몰래 추가', 2)
   askHelp(allTasks()[0].id)
   assert.equal(state.plan.works[allTasks()[0].id].help, undefined)
   assert.equal(allTasks().length, n)
@@ -94,7 +120,7 @@ test('무임승차: 일을 모두 넘긴 사람은 경험치도 트로피도 받
   demoFinish()
   assert.equal(contribution(id).finished, 0)
   assert.ok(contribution('m2').helped > 0)
-  finishProject('완주')
+  finish('완주')
   assert.equal(growthOf(id).xp, had.xp)
   assert.equal(profileOf(id).trophies.length, had.trophies)
   assert.equal(profileOf('m2').trophies.length, had.trophies + 1)
@@ -117,8 +143,9 @@ test('프로젝트 여러 개: 서로 섞이지 않고, 진행 중인 것을 지
   // 내 작업은 내가 해야 한다. 가상 팀원이 대신 끝내지 않는다
   assert.ok(mine().every((t) => !t.done))
   removeProject()
+  assert.ok(startedQuests().includes(b), '진행 중인 프로젝트는 혼자 지울 수 없다')
+  throwAway()
   assert.equal(growthOf('m2').xp, before)
-  assert.ok(!startedQuests().includes(b))
 })
 
 test('내 방: 가지지 않은 물건은 놓지 못한다', () => {
@@ -168,7 +195,7 @@ test('도움 요청: 본인이 수락해야 넘어가고, 끝낸 점수는 도�
   assert.equal(recent(1)[0].what, '이어서 맡았어요')
   // 남은 하나까지 넘기면 트로피 조건을 못 채운다고 미리 알린다
   assert.ok(losesTrophy(mine()[0].id))
-  removeProject()
+  throwAway()
 })
 
 test('가상 팀원: 도움 요청에 나서지만, 수락은 내가 한다', () => {
@@ -184,7 +211,7 @@ test('가상 팀원: 도움 요청에 나서지만, 수락은 내가 한다', ()
   demoDay()
   assert.equal(state.plan.works[t.id].help?.offers.length, 1)
   assert.notEqual(state.plan.works[t.id].help?.offers[0], help!.offers[0])
-  removeProject()
+  throwAway()
 })
 
 test('시연 대시보드: 실제 기능으로 만든 상태라 숫자가 서로 맞는다', () => {
@@ -194,7 +221,7 @@ test('시연 대시보드: 실제 기능으로 만든 상태라 숫자가 서로
   assert.equal(state.screen, 'home')
   assert.equal(me().id, 'm1')
   assert.deepEqual(startedQuests().map((q) => !!q.finishedAt), [true, false, false])
-  assert.deepEqual(inbox().map((a) => a.kind), ['offer', 'review', 'help'])
+  assert.deepEqual(inbox().map((a) => a.kind), ['offer', 'review', 'vote', 'help'])
   assert.equal(todos().length, 3)
   assert.ok(todos()[0].waiting.length === 0)
   assert.equal(profileOf('m1').trophies.length, 1)
@@ -223,7 +250,7 @@ test('세계관: 시안의 6종, 프로젝트와 내 방에 따로 고른다', (
   assert.equal(worldHere().id, 'sf')
   assert.equal(quest().project.world, 'cyber')
   leaveSpace()
-  removeProject()
+  throwAway()
 })
 
 test('옷: 해금표와 그림 순서가 맞고, 팀원 네 명이 서로 다른 옷으로 시작한다', () => {

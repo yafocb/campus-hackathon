@@ -27,19 +27,27 @@ export interface AssignInput {
   shareBy?: 'equal' | 'hours'
 }
 
+/** 답한 점수(own)는 남이 보면 다음부터 솔직하게 적지 못한다. 본인에게만 보여 준다 */
+export interface Reason {
+  text: string
+  own?: string
+}
+
 export interface AssignResult {
   /** 작업 id → 담당자 id */
   owner: Record<string, string>
   /** 작업 id → 부담 점수 */
   points: Record<string, number>
   /** 작업 id → 배정 이유 */
-  reasons: Record<string, string>
+  reasons: Record<string, Reason>
   /** 팀원 id → 몫 · 맡은 점수 · 실제 시간 */
   share: Record<string, number>
   load: Record<string, number>
   hours: Record<string, number>
   /** 몫에서 가장 많이 벗어난 사람의 차이 */
   gap: number
+  /** 너무 커서 몫을 고르게 나누지 못하게 하는 작업. 둘로 나누면 풀린다 */
+  tooBig?: string
   warnings: string[]
 }
 
@@ -49,7 +57,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
 const sharesOf = (people: Person[], total: number, by: 'equal' | 'hours'): number[] => {
   const weight = people.map((p) =>
-    by === 'hours' ? Math.max(0, p.hours) : 1 - (p.relief?.approved ? p.relief.percent / 100 : 0),
+    by === 'hours' ? Math.max(0, p.hours) : 1 - (p.easing ?? 0) / 100,
   )
   const all = sum(weight)
   return weight.map((w) => (all > 0 ? (total * w) / all : total / people.length))
@@ -187,33 +195,33 @@ export const assignFairly = (input: AssignInput): AssignResult => {
 
   const load = loadsOf(chosen)
   const gap = gapOf(chosen)
-  if (gap > 1 + EPS && tasks.length) {
-    const big = tasks[point.indexOf(Math.max(...point))]
-    warnings.push(`작업이 커서 1점 안으로 맞추지 못했어요. '${big.title}' 작업을 둘로 나누면 더 고르게 나뉘어요.`)
-  }
+  const tooBig = gap > 1 + EPS && tasks.length ? tasks[point.indexOf(Math.max(...point))].id : undefined
 
-  const reasonOf = (k: number): string => {
+  const reasonOf = (k: number): Reason => {
     const i = chosen[k]
     const t = tasks[k]
     const f = fixed[t.id]
     const times = `가산점 ${(mult[t.id] ?? 1).toFixed(1)}배`
-    if (f && pick[k] >= 0) return f.by === 'hand' ? `${times}에 손들어 맡았어요` : `손든 사람이 없어 추첨으로 정했어요 (${times})`
+    if (f && pick[k] >= 0) return { text: f.by === 'hand' ? `${times}에 손들어 맡았어요` : `손든 사람이 없어 추첨으로 정했어요 (${times})` }
 
     const top = everyone.filter((x) => can[x][k]).reduce((a, b) => (fit[b][k] > fit[a][k] + EPS ? b : a))
-    const score = `할 줄 앎 ${people[i].skill[t.role]}/5, 하고 싶음 ${people[i].taste[t.role]}/5`
+    const own = `내 답: 할 줄 앎 ${people[i].skill[t.role]}/5, 하고 싶음 ${people[i].taste[t.role]}/5`
     if (fit[i][k] >= fit[top][k] - EPS) {
-      const refused = everyone.filter((x) => !can[x][k] && fit[x][k] > fit[i][k] + EPS)
-      if (refused.length) {
-        return `더 잘 맞는 ${refused.map((x) => `${people[x].name}님`).join(', ')}이 못 한다고 해서, 나머지 팀원 중에서 골랐어요 (${score})`
-      }
-      return waited.has(t.id)
-        ? `다음 작업이 기다리는 일이라 할 줄 아는 정도를 먼저 봤고, 가장 잘 맞았어요 (${score})`
-        : `하고 싶은 정도를 먼저 봤고, 가장 잘 맞았어요 (${score})`
+      const refused = everyone.some((x) => !can[x][k] && fit[x][k] > fit[i][k] + EPS)
+      const text = refused
+        ? '더 잘 맞는 팀원이 못 한다고 해서, 나머지 팀원 중에서 골랐어요'
+        : waited.has(t.id)
+          ? '다음 작업이 기다리는 일이라 할 줄 아는 정도를 먼저 봤고, 가장 잘 맞았어요'
+          : '하고 싶은 정도를 먼저 봤고, 가장 잘 맞았어요'
+      return { text, own }
     }
     const over = load[top] + point[k]
-    return over > share[top] + Math.max(1, gap) + EPS
-      ? `${people[top].name}님이 더 잘 맞지만 이 일까지 맡으면 ${round1(over)}점으로 몫을 넘어요. 부담을 맞추려고 배정했어요`
-      : '다른 작업까지 합쳐 볼 때 팀 전체가 가장 잘 맞는 조합이에요'
+    return {
+      text: over > share[top] + Math.max(1, gap) + EPS
+        ? `더 잘 맞는 팀원이 이 일까지 맡으면 ${round1(over)}점으로 몫을 넘어요. 부담을 맞추려고 배정했어요`
+        : '다른 작업까지 합쳐 볼 때 팀 전체가 가장 잘 맞는 조합이에요',
+      own,
+    }
   }
 
   const byPerson = (values: number[]) => Object.fromEntries(people.map((p, i) => [p.id, values[i]]))
@@ -226,6 +234,7 @@ export const assignFairly = (input: AssignInput): AssignResult => {
     load: byPerson(load),
     hours: byPerson(everyone.map((i) => sum(tasks.map((t, k) => (chosen[k] === i ? t.hours : 0))))),
     gap,
+    tooBig,
     warnings,
   }
 }

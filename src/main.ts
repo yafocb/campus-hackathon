@@ -12,6 +12,7 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { seedDemo } from './state/demo'
+import { settle } from './state/project'
 import { firstVisit, state, subscribe } from './state/store'
 
 const stage = document.getElementById('stage')!
@@ -80,5 +81,6 @@ const render = () => {
 }
 
 if (firstVisit) seedDemo()
+else settle()
 subscribe(render)
 render()

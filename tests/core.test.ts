@@ -2,21 +2,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { autoPlay, CAP, drawLots, drawPool, findDreaded, openAuction, raise, takeByHand } from '../src/core/auction'
-import { applyToMembers, toTopics } from '../src/core/adapter'
-import { analyzeBrief, buildPrompt, daysUntil, readAiAnswer } from '../src/core/brief'
+import { applyToMembers, fillTopics } from '../src/core/adapter'
+import { analyzeBrief, buildPrompt, readAiAnswer, type Analysis } from '../src/core/brief'
+import { daysUntil } from '../src/core/dates'
 import { assignFairly, timeCheck, type AssignInput } from '../src/core/fair'
 import { FINISH_BONUS, isOpen, ITEMS, levelOf, LEVELS, openedBetween, trophyChecks, XP_PER_POINT } from '../src/core/growth'
 import * as help from '../src/core/help'
-import { accept, contributionOf, progressOf, reviewersOf, sendBack, startWorks, statusLine, submit, type Work } from '../src/core/progress'
+import { accept, backOf, contributionOf, newWork, progressOf, reviewersOf, sendBack, startWorks, statusLine, submit, type Work } from '../src/core/progress'
 import { scoreQuiz } from '../src/core/quiz'
 import { putItem, roomSize, takeItem, turnItem, type Placed } from '../src/core/room'
 import { SAMPLE_BRIEF, SAMPLE_PEOPLE } from '../src/core/sample'
-import { targetDays } from '../src/core/schedule'
+import { pushDays, targetDays } from '../src/core/schedule'
+import { scrub } from '../src/core/safety'
+import { checksOf, finalChecks } from '../src/core/terms'
 import type { Person, PlanTask } from '../src/core/types'
 import { mockMembers } from '../src/state/mock'
 import { ROLES } from '../src/state/roles'
 
 const TODAY = '2026-12-23'
+const dueOf = (a: Analysis) => a.dates.find((d) => d.kind === 'final')?.day ?? null
 const samplePeople = (): Person[] =>
   SAMPLE_PEOPLE.map((p, i) => ({ id: `p${i + 1}`, name: p.name, hours: p.hours, ...scoreQuiz(p) }))
 
@@ -45,7 +49,8 @@ const randomTeam = (rnd: () => number, n: number, count: number) => {
 test('안내문: 예시에서 할 일, 분량, 마감일을 뽑는다', () => {
   const a = analyzeBrief(SAMPLE_BRIEF, TODAY)
   const titles = a.tasks.map((t) => t.title)
-  assert.equal(a.dueOn, '2027-01-08')
+  assert.equal(dueOf(a), '2027-01-08')
+  assert.equal(a.dates[0].time, '23:59')
   for (const t of ['자료 조사 1', '설문 결과 분석', '보고서 초안', 'PPT 디자인', '발표하기', '일정·회의록 관리']) assert.ok(titles.includes(t), t)
   assert.ok(!titles.includes('화면 만들기'))
   assert.equal(a.tasks.find((t) => t.title === 'PPT 디자인')!.hours, 6)
@@ -57,7 +62,7 @@ test('안내문: 예시에서 할 일, 분량, 마감일을 뽑는다', () => {
 
 test('안내문 예외: 마감일이 없으면 지어내지 않고 묻는다', () => {
   const a = analyzeBrief('4명이 한 팀이 되어 보고서 10쪽을 쓰고 발표합니다. 자세한 내용은 수업에서 안내합니다.', TODAY)
-  assert.equal(a.dueOn, null)
+  assert.equal(dueOf(a), null)
   assert.ok(a.notes.some((n) => n.includes('마감일이 안내문에 없어요')))
 })
 
@@ -70,7 +75,8 @@ test('안내문 예외: 빈 글과 할 일이 없는 글', () => {
 test('안내문: 다른 종류의 과제도 읽는다', () => {
   const titles = (text: string) => analyzeBrief(text, TODAY).tasks.map((t) => t.title)
   const app = analyzeBrief('캡스톤디자인. 3~4인이 한 팀이 되어 생활 속 문제를 푸는 웹 서비스를 개발한다.\n중간발표 1/5, 최종 제출 1월 15일. 결과보고서와 3분 시연 영상을 낸다.', TODAY)
-  assert.equal(app.dueOn, '2027-01-15')
+  assert.equal(dueOf(app), '2027-01-15')
+  assert.deepEqual(app.dates.map((d) => d.kind), ['mid', 'final'])
   for (const t of ['화면 만들기', '기능·데이터 만들기', '보고서 초안', '영상 편집', '발표하기']) assert.ok(app.tasks.some((x) => x.title === t), t)
 
   const video = titles('조별로 3분 안팎의 캠페인 영상을 만들어 12월 30일까지 올리세요. PPT는 필요 없습니다.')
@@ -81,7 +87,7 @@ test('안내문: 다른 종류의 과제도 읽는다', () => {
 })
 
 test('날짜: 여러 형식과 해 넘김', () => {
-  const due = (s: string) => analyzeBrief(`보고서를 써서 냅니다. 분량은 자유입니다.\n${s}`, TODAY).dueOn
+  const due = (s: string) => dueOf(analyzeBrief(`보고서를 써서 냅니다. 분량은 자유입니다.\n${s}`, TODAY))
   assert.equal(due('제출: 2027. 1. 8.'), '2027-01-08')
   assert.equal(due('마감 2027-01-08'), '2027-01-08')
   assert.equal(due('1월 8일까지 제출'), '2027-01-08')
@@ -103,6 +109,68 @@ test('안전성: 개인정보를 가리고 지시문을 무시한다', () => {
   assert.ok(a.notes.some((n) => n.includes('모든 업무를 팀원 A에게')))
   assert.equal(a.tasks.length, analyzeBrief(SAMPLE_BRIEF, TODAY).tasks.length)
   assert.ok(a.safeText.includes('2027년 1월 8일'))
+})
+
+test('안전성: 이름표 없이 적힌 이름과 학번도 가린다', () => {
+  const hidden = (text: string, ...secrets: string[]) => {
+    const out = scrub(text).text
+    for (const x of secrets) assert.ok(!out.includes(x), `${text} → ${out}`)
+  }
+  hidden('조장 홍길동(20231234), 문의: 김민수 교수님', '홍길동', '20231234', '김민수')
+  hidden('홍길동 20231015, 이하늘 2023-12345', '홍길동', '20231015', '이하늘', '12345')
+  hidden('문의는 이영희 조교(hong@univ.ac.kr)에게 하세요. 연구실 02-880-1234', '이영희', 'hong@', '880')
+  hidden('조원 박지은, 발표자 김철수가 진행합니다.', '박지은')
+  // 이름이 아닌 말과 날짜는 그대로 둔다
+  for (const same of [
+    '지도 교수님과 상의하고 전공 교수님께 제출합니다. 조별로 교수님께 메일을 보냅니다.',
+    '조원 전원이 참여하고 조원 이름을 적습니다. 팀원 조사 결과를 정리합니다.',
+    '성균관대학교 (2026년 2학기), 제출 마감 20270108, 2026-2027학년도, 상금 20000000원',
+  ]) assert.equal(scrub(same).text, same)
+})
+
+test('날짜: 제출일과 발표일을 나누고, 시각을 읽고, 모르면 묻는다', () => {
+  const read = (s: string) => analyzeBrief(`보고서를 써서 냅니다. 분량은 자유입니다.\n${s}`, TODAY)
+  const show = (s: string) => read(s).dates.map((d) => `${d.kind || '?'} ${d.day.slice(5)} ${d.time}`.trim())
+  // 예전에는 가장 늦은 날(1월 15일)을 마감으로 잡았다
+  assert.deepEqual(show('보고서는 1월 8일 오후 6시까지 제출합니다.\n1월 15일까지 발표 준비를 마칩니다.'), ['final 01-08 18:00', 'talk 01-15'])
+  assert.deepEqual(show('보고서는 1월 8일까지 제출하고 1월 15일에 발표합니다.'), ['final 01-08', 'talk 01-15'])
+  assert.deepEqual(show('1차 보고서 제출: 12/30(수) 자정\n최종 보고서 제출: 1/8(금) 18:00'), ['mid 12-30 23:59', 'final 01-08 18:00'])
+  assert.deepEqual(show('제출: 2027. 1. 8. (금) 오전 9시 30분'), ['final 01-08 09:30'])
+  const both = read('보고서는 1월 5일까지 제출하세요.\nPPT는 1월 7일까지 제출하세요.')
+  assert.equal(dueOf(both), null)
+  assert.ok(both.notes.some((n) => n.includes('골라 주세요')))
+})
+
+test('제출 조건: 안내문의 말 그대로 남기고, 어느 작업에서 확인할지 붙인다', () => {
+  const a = analyzeBrief(
+    '팀 과제입니다. 보고서는 15장 이내로 작성합니다. 참고 문헌은 APA 형식으로 5개 이상 적습니다. 표절률은 10% 이하여야 합니다. 파일 이름은 조이름_보고서.pdf로 합니다. 배점은 내용 60점, 발표 40점입니다. 1월 8일까지 제출합니다.',
+    TODAY,
+  )
+  assert.deepEqual(a.terms.map((c) => c.name), ['분량', '출처', '표절', '파일 이름', '배점'])
+  const final = a.tasks.find((t) => t.title === '보고서 통합·교정')!
+  assert.ok(checksOf(final, a.terms).some((c) => c.includes('APA')))
+  assert.equal(a.tasks.find((t) => t.title === '보고서 초안')!.doneWhen[0], '15쪽 이내')
+  assert.equal(a.terms.find((c) => c.name === '파일 이름')!.taskId, '', '파일 이름은 마지막에 확인한다')
+  assert.equal(finalChecks(a.terms).length, 4, '배점은 체크할 조건이 아니다')
+})
+
+test('AI 답변: 날짜는 근거가 있을 때만 받고, 조건에는 근거가 없다고 표시한다', () => {
+  const { safeText } = analyzeBrief(SAMPLE_BRIEF, TODAY)
+  const r = readAiAnswer(JSON.stringify({
+    tasks: [{ kind: 'slides', n: 15, limit: '이내', evidence: '발표자료는 15장 이내로 만들고' }],
+    dates: [
+      { kind: 'final', day: '2027-01-08', time: '23:59', evidence: '제출 마감: 2027년 1월 8일 23시 59분' },
+      { kind: 'talk', day: '2027-01-12', evidence: '1월 12일에 발표합니다' },
+    ],
+    terms: [
+      { name: '분량', text: '발표자료 15장 이내', evidence: '발표자료는 15장 이내로 만들고' },
+      { name: '표절', text: '표절률 10% 이하', evidence: '표절률은 10% 이하' },
+    ],
+  }), safeText)
+  assert.deepEqual(r.dates?.map((d) => d.kind), ['final'])
+  assert.deepEqual(r.terms?.map((c) => !!c.evidence), [true, false])
+  assert.equal(r.tasks[0].doneWhen[0], '15장 이내')
+  assert.equal(readAiAnswer('[{"kind":"slides"}]', safeText).dates, undefined, '없으면 규칙으로 찾은 것을 쓴다')
 })
 
 test('AI 답변: 표에서 시간을 정하고, 근거 없는 작업은 추정으로 표시한다', () => {
@@ -169,7 +237,7 @@ test('배정: 작업까지 무작위여도, 전부 비교한 정답과 같다', 
       assert.ok(Math.abs(mine - best) < 1e-6, `${mine} != ${best}`)
     } else {
       assert.ok(r.gap <= Math.max(1.5, minGap * 1.5) + 1e-9, `${r.gap} > ${minGap}`)
-      assert.ok(r.warnings.length > 0)
+      assert.ok(r.tooBig, '나눌 작업을 알려 준다')
     }
   }
   assert.ok(tight > 30)
@@ -208,16 +276,16 @@ test('배정: 거부권, 게임 결과, 감면을 지킨다', () => {
   assert.equal(r.owner[ppt], 'p3')
   assert.ok(!['p1', 'p3'].includes(r.owner[talk]))
   assert.ok(Math.abs(r.points[ppt] - 7.8) < 1e-9)
-  assert.match(r.reasons[ppt], /1\.3배에 손들어/)
+  assert.match(r.reasons[ppt].text, /1\.3배에 손들어/)
   assert.deepEqual(assignFairly(input), r, '같은 입력이면 같은 결과')
 
   const again = assignFairly({ ...input, blocked: [...input.blocked!, { personId: 'p1', taskId: tasks[0].id }] })
   assert.notEqual(again.owner[tasks[0].id], 'p1')
-  assert.match(again.reasons[tasks[0].id], /팀원 A님이 못 한다고 해서/)
+  assert.match(again.reasons[tasks[0].id].text, /못 한다고 해서/)
+  // 누가 거부했는지와 답한 점수는 남에게 보이지 않는다
+  for (const x of Object.values(again.reasons)) assert.ok(!/팀원 [A-D]|\/5/.test(x.text), x.text)
 
-  people[3].relief = { percent: 50, approved: false }
-  assert.equal(assignFairly(input).share.p4, r.share.p4, '승인 전 감면은 반영하지 않는다')
-  people[3].relief = { percent: 50, approved: true }
+  people[3].easing = 50
   assert.ok(assignFairly(input).share.p4 < r.share.p4 * 0.6)
 })
 
@@ -226,7 +294,7 @@ test('배정 예외: 작업이 적거나 크거나 모두가 거부해도 멈추
   const t = (id: string, hours: number): PlanTask => ({ id, topic: 'a', sub: 'b', title: id, role: 'deck', hours, after: [], doneWhen: [], evidence: '' })
   const big = assignFairly({ people, tasks: [t('큰일', 12), t('작은일', 2)] })
   assert.equal(Object.keys(big.owner).length, 2)
-  assert.ok(big.warnings.some((w) => w.includes('큰일')))
+  assert.equal(big.tooBig, '큰일')
   assert.equal(Object.keys(assignFairly({ people, tasks: [] }).owner).length, 0)
   const refused = assignFairly({ people, tasks: [t('x', 3)], blocked: people.map((p) => ({ personId: p.id, taskId: 'x' })) })
   assert.ok(refused.owner.x && refused.warnings.some((w) => w.includes('모두가')))
@@ -263,17 +331,22 @@ test('진척도: 올리고 이어받는 사람이 확인해야 오른다', () =>
   const other = people.find((p) => p.id !== doer)!.id
   const file = { name: '문항.docx', size: 1000 }
 
-  assert.throws(() => submit(works[t.id], other, file), /담당자만/)
-  assert.throws(() => accept(works[t.id], other, [other]), /올라온 결과물이 없어요/)
-  works = { ...works, [t.id]: submit(works[t.id], doer, file) }
+  assert.throws(() => submit(works[t.id], other, { file }), /담당자만/)
+  assert.throws(() => submit(works[t.id], doer, {}), /하나는 있어야/)
+  assert.throws(() => submit(works[t.id], doer, { link: 'javascript:alert(1)' }), /http로 시작/)
+  assert.throws(() => accept(works[t.id], other, [other], []), /올라온 결과물이 없어요/)
+  works = { ...works, [t.id]: submit(works[t.id], doer, { file }) }
   assert.equal(progressOf(tasks, works), 0, '올리기만 해서는 오르지 않는다')
   const reviewers = reviewersOf(t, tasks, works, people)
   assert.ok(reviewers.length && !reviewers.includes(doer))
-  assert.throws(() => accept(works[t.id], doer, reviewers), /스스로 확인할 수 없어요/)
-  assert.throws(() => sendBack(works[t.id], reviewers[0], reviewers, ' '), /적어 주세요/)
-  const back = sendBack(works[t.id], reviewers[0], reviewers, '문항이 너무 많아요')
+  assert.throws(() => accept(works[t.id], doer, reviewers, []), /스스로 확인할 수 없어요/)
+  assert.throws(() => accept(works[t.id], reviewers[0], reviewers, ['문항 10개 안팎']), /모두 확인한 뒤/)
+  assert.throws(() => sendBack(works[t.id], reviewers[0], reviewers, ['문항 10개 안팎'], ' '), /적어 주세요/)
+  assert.throws(() => sendBack(works[t.id], reviewers[0], reviewers, [], '색이 마음에 안 들어요'), /채우지 못한 완료 조건/)
+  const back = sendBack(works[t.id], reviewers[0], reviewers, ['문항 10개 안팎'], '문항이 너무 많아요')
   assert.equal(back.status, 'todo')
-  works = { ...works, [t.id]: accept(works[t.id], reviewers[0], reviewers) }
+  assert.equal(backOf(back)?.note, '문항이 너무 많아요')
+  works = { ...works, [t.id]: accept(works[t.id], reviewers[0], reviewers, []) }
   assert.ok(progressOf(tasks, works) > 0)
   assert.throws(() => help.ask(works[t.id], works[t.id].doer), /이미 결과물/)
   assert.ok(statusLine(doer, tasks, works).length > 0)
@@ -299,7 +372,7 @@ test('기존 앱 연결: Member와 Topic 구조에 그대로 들어간다', () =
   const { tasks } = analyzeBrief(SAMPLE_BRIEF, TODAY)
   const mult = { [tasks.find((t) => t.title === 'PPT 디자인')!.id]: 1.3 }
   const r = assignFairly({ people: members, tasks, mult })
-  const topics = toTopics(tasks, startWorks(tasks, r))
+  const topics = fillTopics([], tasks, startWorks(tasks, r))
   assert.equal(topics.flatMap((t) => t.subs.flatMap((s) => s.tasks)).length, tasks.length)
   applyToMembers(members, tasks, r)
   for (const m of members) {
@@ -348,6 +421,7 @@ test('트로피: 작은 팀, 덜 끝난 프로젝트, 무임승차는 받지 못
   assert.ok(wins({}))
   assert.ok(wins({ finished: 5.5 }))
   assert.ok(!wins({ finished: 5.4 }))
+  assert.ok(!wins({ assigned: 0, finished: 0 }), '맡은 것도 한 것도 없으면 받지 못한다')
   assert.ok(!wins({ people: 2 }))
   assert.ok(!wins({ tasks: 4 }))
   assert.ok(!wins({ progress: 0.99 }))
@@ -368,10 +442,11 @@ test('내 방: 놓기, 옮기기, 돌리기, 치우기', () => {
 })
 
 test('목표일: 앞 작업보다 이르지 않고 마감 하루 전에 끝난다', () => {
-  const { tasks, dueOn } = analyzeBrief(SAMPLE_BRIEF, TODAY)
+  const a = analyzeBrief(SAMPLE_BRIEF, TODAY)
+  const { tasks } = a
   const { owner } = assignFairly({ people: samplePeople(), tasks })
-  const days = targetDays(tasks, owner, TODAY, dueOn!)
-  for (const t of tasks) for (const a of t.after) assert.ok(days[a] <= days[t.id], `${a} → ${t.id}`)
+  const days = targetDays(tasks, owner, TODAY, dueOf(a)!)
+  for (const t of tasks) for (const b of t.after) assert.ok(days[b] <= days[t.id], `${b} → ${t.id}`)
   assert.equal(Object.values(days).sort().at(-1), '2027-01-07')
   assert.ok(Object.values(days).every((d) => d > TODAY))
   // 오늘이 마감이거나 이미 지났으면 모두 오늘
@@ -383,7 +458,7 @@ test('목표일: 앞 작업보다 이르지 않고 마감 하루 전에 끝난�
 })
 
 test('도움 요청: 담당자가 요청하고, 나선 사람 중에서 담당자가 고른다', () => {
-  const w: Work = { status: 'todo', doer: 'a', note: '그래프를 더 넣어 주세요', file: { name: '초안.docx', size: 10 } }
+  const w: Work = { ...newWork('a'), rounds: [{ by: 'a', at: 1, file: { name: '초안.docx', size: 10 }, back: { by: 'b', at: 2, missing: ['표나 그래프 3개 이상'], note: '그래프를 더 넣어 주세요' } }] }
   assert.throws(() => help.ask(w, 'b'), /담당자만/)
   assert.throws(() => help.offer(w, 'b'), /요청한 작업이 아니에요/)
 
@@ -404,8 +479,35 @@ test('도움 요청: 담당자가 요청하고, 나선 사람 중에서 담당�
   assert.deepEqual(help.withdraw(left, 'c').help?.offers, [])
   assert.equal(help.close(left, 'a').help, undefined)
 
-  // 수락하면 담당자가 바뀌고, 올려 둔 파일과 받은 의견은 함께 넘어간다
-  assert.deepEqual({ ...help.accept(left, 'a', 'c') }, { ...w, doer: 'c', help: undefined })
+  // 수락하면 담당자가 바뀌고, 올려 둔 결과물과 받은 의견은 함께 넘어간다
+  const handed = help.accept(left, 'a', 'c')
+  assert.equal(handed.doer, 'c')
+  assert.deepEqual(handed.rounds, w.rounds)
   // 결과물을 올리면 요청은 닫힌다
-  assert.equal(submit(left, 'a', { name: '완성.docx', size: 20 }).help, undefined)
+  assert.equal(submit(left, 'a', { file: { name: '완성.docx', size: 20 } }).help, undefined)
+})
+
+test('목표일: 발표일이 따로 있으면 발표는 그날, 발표에 쓰는 작업은 그 전에 끝난다', () => {
+  const { tasks } = analyzeBrief(SAMPLE_BRIEF, TODAY)
+  const { owner } = assignFairly({ people: samplePeople(), tasks })
+  const id = (title: string) => tasks.find((t) => t.title === title)!.id
+  const early = targetDays(tasks, owner, TODAY, '2027-01-08', '2027-01-05')
+  assert.equal(early[id('발표하기')], '2027-01-05')
+  assert.ok(early[id('PPT 디자인')] < '2027-01-05')
+  const later = targetDays(tasks, owner, TODAY, '2027-01-08', '2027-01-15')
+  assert.equal(later[id('발표하기')], '2027-01-15')
+  assert.ok(Object.entries(later).every(([k, d]) => k === id('발표하기') || d < '2027-01-08'))
+})
+
+test('목표일: 앞 작업이 늦은 만큼만 뒤로 밀고, 마감은 넘기지 않는다', () => {
+  const t = (id: string, ...after: string[]) => ({ id, after }) as PlanTask
+  const tasks = [t('a'), t('b'), t('c', 'a', 'b'), t('d', 'c')]
+  const days = { a: '2026-12-25', b: '2026-12-26', c: '2026-12-28', d: '2026-12-30' }
+  // a가 하루 늦어도 b가 끝나는 날과 같으니 c는 그대로
+  assert.deepEqual(pushDays('a', '2026-12-26', tasks, days, '2026-12-31'), { ...days, a: '2026-12-26' })
+  const one = pushDays('a', '2026-12-28', tasks, days, '2026-12-31')
+  assert.deepEqual(one, { a: '2026-12-28', b: '2026-12-26', c: '2026-12-30', d: '2026-12-31' })
+  // b까지 똑같이 늦어도 두 번 밀리지 않는다
+  assert.equal(pushDays('b', '2026-12-28', tasks, one, '2026-12-31').c, '2026-12-30')
+  assert.deepEqual(pushDays('a', '2026-12-24', tasks, days, '2026-12-31'), days, '일찍 끝나면 그대로')
 })

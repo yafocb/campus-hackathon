@@ -2,7 +2,7 @@
  * 이 브라우저에 저장한다. 서버가 없어서 다른 사람의 화면과는 공유되지 않는다.
  * 실시간 공유를 붙일 때는 이 파일만 바꾸면 된다. 저장 형식을 바꾸면 KEY의 숫자를 올린다.
  */
-const KEY = 'teamquest:2'
+const KEY = 'teamquest:3'
 
 export const load = <T>(): T | null => {
   try {
@@ -47,9 +47,10 @@ export const putFile = async (key: string, file: File): Promise<void> => {
 export const getFile = async (key: string): Promise<File | undefined> =>
   held.get(key) ?? (await run<File | undefined>('readonly', (s) => s.get(key)).catch(() => undefined))
 
-export const dropFile = async (key: string): Promise<void> => {
-  held.delete(key)
-  await run('readwrite', (s) => s.delete(key)).catch(() => undefined)
+/** prefix로 시작하는 파일을 모두 지운다. 프로젝트를 지울 때 쓴다 */
+export const dropFiles = async (prefix: string): Promise<void> => {
+  for (const key of held.keys()) if (key.startsWith(prefix)) held.delete(key)
+  await run('readwrite', (s) => s.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`))).catch(() => undefined)
 }
 
 /** 저장한 것을 모두 지운다 */

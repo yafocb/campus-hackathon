@@ -1,15 +1,19 @@
-import { dday, esc, h, pct } from './dom'
+import { dday, esc, h, pct, shortDay } from './dom'
+import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
+import { copyButton, noticeText } from './share'
+import { miniForm, openIn, proposeForm } from './votes'
+import { DATE_NAMES } from '../core/dates'
 import { TITLE_MAX } from '../core/growth'
+import { finalChecks } from '../core/terms'
 import { worldOf } from '../core/worlds'
 import { demoDay, demoFinish } from '../state/demo'
+import { cancelHandIn, finishProject, handIn, removeProject, setWorld, trophyStatus, winners } from '../state/project'
 import {
-  allTasks, daysLeft, dueDay, emit, finishProject, inbox, isLate, locked, me, overallProgress, profileOf, quest, removeProject,
-  setDue, setWorld, state, trophyStatus, winners,
+  allDone, allTasks, daysLeft, dueDay, dueTime, emit, inbox, lateOf, locked, me, memberById, overallProgress, profileOf, quest, state,
 } from '../state/store'
 import type { AppState, Task } from '../state/types'
 import { topBar } from './dashboard'
 import { paint, worldPicker } from './worlds'
-import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './workspace'
 
 const PAGES: [AppState['page'], string][] = [
   ['mine', '내 할 일'],
@@ -40,6 +44,7 @@ const projectPage = (): HTMLElement => {
   const progress = overallProgress()
 
   const world = worldOf(q.project.world)
+  const late = count((t) => !!lateOf(t.id))
   const head = h('section', { class: 'card pad banner' })
   head.innerHTML = `
     <span class="pic w-${world.id}"></span>
@@ -50,20 +55,23 @@ const projectPage = (): HTMLElement => {
       <div><dt>진척도</dt><dd id="progress">${pct(progress)}</dd></div>
       <div><dt>끝난 작업</dt><dd>${count((t) => t.done)}/${tasks.length}</dd></div>
       <div><dt>확인 대기</dt><dd>${count((t) => q.plan.works[t.id].status === 'submitted')}</dd></div>
-      <div><dt>목표일 지남</dt><dd class="${count((t) => isLate(t.id)) ? 'late' : ''}">${count((t) => isLate(t.id))}</dd></div>
-      <div><dt>마감 ${q.finishedAt ? '' : `<b class="mono">${dday(daysLeft())}</b>`}</dt>
-        <dd><input type="date" id="due" value="${dueDay()}" aria-label="마감일" ${locked() ? 'disabled' : ''} /></dd></div>
+      <div><dt>늦은 작업</dt><dd class="${late ? 'late' : ''}">${late}</dd></div>
+      <div><dt>${DATE_NAMES.final} ${q.finishedAt ? '' : `<b class="mono">${dday(daysLeft())}</b>`}</dt>
+        <dd>${shortDay(dueDay())} ${dueTime()} ${locked() ? '' : '<button class="link" id="due">바꾸기</button>'}</dd></div>
+      ${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<div><dt>${DATE_NAMES[d.kind as 'mid' | 'talk']}</dt><dd>${shortDay(d.day)} ${d.time}</dd></div>`).join('')}
       <div><dt>초대 코드</dt><dd class="mono">${q.project.inviteCode}</dd></div>
-    </dl>`
-  head.querySelector<HTMLInputElement>('#due')!.onchange = (e) => {
-    const day = (e.target as HTMLInputElement).value
-    if (day) setDue(day)
-    emit()
-  }
+    </dl>
+    <div class="slot"></div>`
+  head.querySelector<HTMLButtonElement>('#due')?.addEventListener('click', () => openIn(head.querySelector<HTMLElement>('.slot')!, 'due', () => proposeForm(
+    (d) => ({ kind: 'due', day: String(d.get('day')), time: String(d.get('time')) }),
+    '남은 작업의 목표일도 다시 잡아요.',
+    `<div class="line"><input type="date" name="day" value="${dueDay()}" aria-label="새 제출일" /><input type="time" name="time" value="${dueTime()}" aria-label="새 제출 시각" /></div>`,
+  )))
+  if (!locked() && noticeText(q)) head.appendChild(copyButton('단톡방에 알릴 말 복사', () => noticeText(q)))
   main.appendChild(head)
 
   if (q.finishedAt) main.appendChild(finishedNote())
-  else if (progress > 1 - 1e-9) main.appendChild(finishForm())
+  else if (allDone()) main.appendChild(q.handed ? checkHandIn() : handInForm())
   const nudge = nudgeBox()
   if (nudge) main.appendChild(nudge)
 
@@ -79,8 +87,8 @@ const projectPage = (): HTMLElement => {
   main.appendChild(tabs)
 
   const page = h('section', { class: 'page' })
-  if (state.page === 'mine') page.appendChild(minePanel(true))
-  else if (state.page === 'all') page.appendChild(taskPanel(true))
+  if (state.page === 'mine') page.appendChild(minePanel())
+  else if (state.page === 'all') page.appendChild(taskPanel())
   else if (state.page === 'team') page.appendChild(teamPanel())
   else if (state.page === 'files') page.appendChild(filesPanel())
   else page.append(chatLog(), chatInput())
@@ -92,34 +100,70 @@ const projectPage = (): HTMLElement => {
   worlds.appendChild(worldPicker(world.id, setWorld))
   main.appendChild(worlds)
 
-  const remove = h('button', { class: 'link muted' }, '이 프로젝트 지우기')
-  remove.onclick = () => {
-    const kept = q.finishedAt ? ' 받은 경험치와 트로피는 남아요.' : ''
-    if (confirm(`‘${q.project.name}’의 작업, 파일, 토론을 모두 지울까요?${kept}`)) removeProject()
-  }
-  main.appendChild(remove)
+  main.append(briefBox(), removeArea())
   return main
 }
 
-/* ---------------- 프로젝트 마치기 ---------------- */
+/** 시작한 뒤에도 안내문과 조건을 다시 볼 수 있게 한다 */
+const briefBox = (): HTMLElement => {
+  const { brief, terms } = state.plan
+  return h('details', { class: 'fold' }, `<summary>과제 안내문과 제출 조건 보기</summary>
+    ${terms.length ? `<ul class="terms">${terms.map((c) => `<li><span class="pill">${esc(c.name)}</span><span class="grow">${esc(c.text)}</span></li>`).join('')}</ul>` : ''}
+    <p class="original">${esc(brief)}</p>`)
+}
+
+/** 진행 중인 프로젝트는 팀에 물어보고, 마친 프로젝트는 목록에서 바로 지운다 */
+const removeArea = (): HTMLElement => {
+  const q = quest()
+  const box = h('div', {}, '<button class="link muted">이 프로젝트 지우기</button><div class="slot"></div>')
+  box.querySelector('button')!.onclick = () => {
+    if (!q.finishedAt) return openIn(box.querySelector<HTMLElement>('.slot')!, 'scrap', () => proposeForm(() => ({ kind: 'scrap' }), '작업, 결과물, 토론이 모두 지워지고 되돌릴 수 없어요.'))
+    if (confirm(`‘${q.project.name}’의 작업, 결과물, 토론을 모두 지울까요? 받은 경험치와 트로피는 남아요.`)) removeProject()
+  }
+  return box
+}
+
+/* ---------------- 제출 → 다른 팀원이 확인 → 마치기 ---------------- */
 
 const checkList = () =>
   `<ul class="checks">${trophyStatus().map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '✕'} ${esc(c.text)}</li>`).join('')}</ul>`
 
-const finishForm = (): HTMLElement => {
-  const box = h('form', { class: 'card pad finish' })
-  box.innerHTML = `
-    <h2>모든 작업이 끝났어요</h2>
-    <p class="muted">프로젝트를 마치면 기록이 남고 더는 고칠 수 없어요. 아래 조건을 모두 채운 팀원은 트로피를 받아요.</p>
-    ${checkList()}
-    <p>지금 조건을 채운 팀원: ${winners().map((m) => esc(m.name)).join(', ') || '없음'}</p>
-    <label class="field"><span>트로피 제목 (${TITLE_MAX}자까지)</span>
-      <input name="title" maxlength="${TITLE_MAX}" value="${esc(state.project.name.slice(0, TITLE_MAX))}" /></label>
-    <button class="btn primary">프로젝트 마치기</button>`
-  box.onsubmit = (e) => {
-    e.preventDefault()
-    finishProject(box.querySelector<HTMLInputElement>('[name=title]')!.value)
+/** 작업이 다 끝나도 실제로 내지 않으면 소용없다. 최종본을 제출 조건과 맞춰 보고, 낸 뒤에 알린다 */
+const handInForm = (): HTMLElement => {
+  const terms = finalChecks(state.plan.terms)
+  const box = h('section', { class: 'card pad finish' }, `<h2>모든 작업이 끝났어요</h2>
+    <p class="muted">최종본을 실제로 낸 뒤에 알려 주세요. 다른 팀원이 확인하면 프로젝트를 마쳐요.</p>`)
+  const form = miniForm(
+    `${terms.length ? `<fieldset class="checklist"><legend>최종본이 조건에 맞는지 확인해 주세요</legend>
+       ${terms.map((c) => `<label><input type="checkbox" value="${esc(c)}" /> ${esc(c)}</label>`).join('')}</fieldset>` : ''}
+     <div class="line"><input name="where" maxlength="100" placeholder="어디에 냈나요? 예: 과제 게시판" aria-label="낸 곳" /><button class="btn primary">제출했어요</button></div>`,
+    (d) => handIn(String(d.get('where')), [...form.querySelectorAll<HTMLInputElement>('.checklist input')].filter((b) => !b.checked).map((b) => b.value)),
+  )
+  box.appendChild(form)
+  return box
+}
+
+const checkHandIn = (): HTMLElement => {
+  const { by, where } = quest().handed!
+  const box = h('section', { class: 'card pad finish' })
+  if (by === me().id) {
+    box.innerHTML = `<h2>제출했다고 알렸어요</h2>
+      <p>${esc(where)}에 냈어요. 다른 팀원이 확인하면 프로젝트를 마쳐요. <button class="link">취소</button></p>`
+    box.querySelector('button')!.onclick = cancelHandIn
+    return box
   }
+  box.innerHTML = `
+    <h2>제출을 확인해 주세요</h2>
+    <p>${esc(memberById(by)?.name ?? '')}님이 <b>${esc(where)}</b>에 냈다고 했어요. 정말 냈는지 보고 마쳐 주세요.</p>
+    <p class="muted">마치면 기록이 남고 더는 고칠 수 없어요. 아래 조건을 모두 채운 팀원은 트로피를 받아요.</p>
+    ${checkList()}
+    <p>지금 조건을 채운 팀원: ${winners().map((m) => esc(m.name)).join(', ') || '없음'}</p>`
+  box.appendChild(miniForm(
+    `<label class="field"><span>트로피 제목 (${TITLE_MAX}자까지)</span>
+      <input name="title" maxlength="${TITLE_MAX}" value="${esc(state.project.name.slice(0, TITLE_MAX))}" /></label>
+     <button class="btn primary">확인하고 마치기</button>`,
+    (d) => finishProject(String(d.get('title'))),
+  ))
   return box
 }
 
@@ -152,7 +196,7 @@ const demoTools = (): HTMLElement => {
   box.ontoggle = () => (toolsOpen = box.open)
   box.querySelector<HTMLButtonElement>('#day')!.onclick = () => {
     if (demoDay()) return
-    toolsNote = '가상 팀원이 할 수 있는 일은 끝났어요. 내 작업이나 확인할 것을 먼저 해 주세요.'
+    toolsNote = '가상 팀원이 할 수 있는 일은 끝났어요. 내 작업이나 확인할 것, 넘길 작업을 먼저 봐 주세요.'
     emit()
   }
   box.querySelector<HTMLButtonElement>('#all')!.onclick = demoFinish

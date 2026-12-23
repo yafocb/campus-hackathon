@@ -1,9 +1,15 @@
 import { ago, dayText, dday, esc, h, pct } from './dom'
 import { portrait } from './portrait'
+import { bindVotes, motionText, voteButtons } from './votes'
+import { round1 } from '../core/fair'
+import { backOf } from '../core/progress'
+import { WAIT_DAYS } from '../core/vote'
 import { worldOf } from '../core/worlds'
+import { levelNews } from '../state/growth'
+import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
-  answerHelp, daysLeft, enterSpace, goHome, inbox, isLate, levelNews, lookAs, me, memberById, newProject, offerHelp, openProject,
-  overallProgress, profileOf, recent, resetAll, startedQuests, startEmpty, state, todos, type Ask, type Todo,
+  daysLeft, dueDay, enterSpace, goHome, inbox, lateOf, lookAs, me, memberById, openProject, overallProgress, profileOf, recent,
+  startedQuests, state, teamOf, todos, within, type Ask, type Todo,
 } from '../state/store'
 import type { Quest } from '../state/types'
 
@@ -16,7 +22,7 @@ export const topBar = (): HTMLElement => {
   bar.innerHTML = `
     ${state.screen === 'home' ? '<span class="logo">모각팀플</span>' : '<button class="btn sm" id="home">← 대시보드</button>'}
     <span class="spacer"></span>
-    <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${state.members
+    <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
       .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <button class="btn primary" id="space">3D 공간 입장${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
   `
@@ -64,13 +70,13 @@ export const renderDashboard = (): HTMLElement => {
   on('#new', newProject)
   on('[data-open]', (d) => openProject(d.open))
   /** 답은 그 프로젝트에서 한 것으로 처리한다 */
-  const inQuest = (d: DOMStringMap, act: () => void) => {
-    state.current = d.quest!
-    act()
-  }
-  on('[data-yes]', (d) => inQuest(d, () => answerHelp(d.task!, d.yes!, true)))
-  on('[data-no]', (d) => inQuest(d, () => answerHelp(d.task!, d.no!, false)))
-  on('[data-offer]', (d) => inQuest(d, () => offerHelp(d.task!)))
+  const answer = (q: string, act: (d: DOMStringMap) => void) => on(q, (d) => within(d.quest!, () => act(d)))
+  answer('[data-yes-to]', (d) => answerHelp(d.task!, d.yesTo!, true))
+  answer('[data-no-to]', (d) => answerHelp(d.task!, d.noTo!, false))
+  answer('[data-offer]', (d) => offerHelp(d.task!))
+  answer('[data-take]', (d) => takeTask(d.task!))
+  answer('[data-extend]', (d) => extendTask(d.task!))
+  main.querySelectorAll<HTMLElement>('[data-votes]').forEach((el) => bindVotes(el, el.dataset.votes!))
 
   const tools = h('details', { class: 'fold tools' }, `
     <summary>시연 도구</summary>
@@ -99,13 +105,13 @@ const headline = (asks: number, todo: number): string => {
 
 /** 마감이 가까운 것부터, 마친 것은 뒤로 */
 const projectOrder = (): Quest[] =>
-  startedQuests().sort((a, b) => Number(!!a.finishedAt) - Number(!!b.finishedAt) || a.project.dueAt.localeCompare(b.project.dueAt))
+  startedQuests().sort((a, b) => Number(!!a.finishedAt) - Number(!!b.finishedAt) || dueDay(a).localeCompare(dueDay(b)))
 
 const projectCard = (q: Quest): string => {
   const { tasks, works } = q.plan
   const done = tasks.filter((t) => works[t.id].status === 'done').length
   const left = tasks.filter((t) => works[t.id].doer === me().id && works[t.id].status !== 'done').length
-  const late = tasks.filter((t) => isLate(t.id, q)).length
+  const late = tasks.filter((t) => lateOf(t.id, q)).length
   const trophy = profileOf(me().id).trophies.find((t) => t.id === q.id)
   const d = daysLeft(q)
   const w = worldOf(q.project.world)
@@ -114,32 +120,44 @@ const projectCard = (q: Quest): string => {
     <span class="between"><b>${esc(q.project.name)}</b>${q.finishedAt ? '<span class="muted">완료</span>' : `<span class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</span>`}</span>
     <span class="bar"><i style="width:${pct(overallProgress(q))}"></i></span>
     <span class="muted">${pct(overallProgress(q))} · 작업 ${done}/${tasks.length}${late && !q.finishedAt ? ` · <span class="late">${late}개 늦음</span>` : ''}</span>
-    <span class="between"><span class="faces">${state.members.map(portrait).join('')}</span>
+    <span class="between"><span class="faces">${teamOf(q).map(portrait).join('')}</span>
       <span class="muted">${q.finishedAt ? (trophy ? `🏆 ${esc(trophy.title)}` : '') : left ? `내 일 ${left}개 남음` : '내 일 끝'}</span></span>
   </button>`
 }
 
-const askRow = ({ kind, quest: q, task, who }: Ask): string => {
-  const at = `data-quest="${q.id}" data-task="${task.id}"`
-  const note = q.plan.works[task.id].help?.note
+const askRow = (a: Ask): string => {
+  const { kind, quest: q, task, who, motion } = a
+  if (motion) return `<li data-votes="${q.id}"><div>${motionText(motion, q)}<small>${esc(q.project.name)}</small></div><div class="acts">${voteButtons(motion)}</div></li>`
+  const at = `data-quest="${q.id}" data-task="${task?.id ?? ''}"`
+  const note = task && q.plan.works[task.id].help?.note
+  const points = task ? round1(q.plan.result?.points[task.id] ?? task.hours) : 0
+  const go = (label: string) => `<button class="btn sm primary" data-open="${q.id}">${label}</button>`
   const [text, buttons] = {
     offer: [
       `${nameOf(who)}님이 돕겠다고 했어요. 수락하면 이 작업은 ${nameOf(who)}님이 맡아요.`,
-      `<button class="btn sm primary" ${at} data-yes="${who}">수락</button><button class="btn sm ghost" ${at} data-no="${who}">거절</button>`,
+      `<button class="btn sm primary" ${at} data-yes-to="${who}">수락</button><button class="btn sm ghost" ${at} data-no-to="${who}">거절</button>`,
     ],
-    review: [`${nameOf(who)}님이 결과물을 올렸어요. 확인해야 진척도가 올라요.`, `<button class="btn sm primary" data-open="${q.id}">확인하러 가기</button>`],
+    keep: [
+      `목표일이 지나서 팀이 다른 사람에게 넘기려고 해요. 계속하려면 ${WAIT_DAYS}일을 더 받을 수 있어요. 한 번만 돼요.`,
+      `<button class="btn sm primary" ${at} data-extend>${WAIT_DAYS}일만 더 주세요</button>`,
+    ],
+    review: [`${nameOf(who)}님이 결과물을 올렸어요. 확인해야 진척도가 올라요.`, go('확인하러 가기')],
+    finish: [`${nameOf(who)}님이 최종 결과물을 냈다고 했어요. 확인하면 프로젝트를 마쳐요.`, go('확인하러 가기')],
+    open: [`맡을 사람을 찾고 있어요. ${task?.hours}시간, 끝내면 ${points}점이에요.`, `<button class="btn sm primary" ${at} data-take>내가 할게요</button>`],
     help: [
       `${nameOf(who)}님이 도움을 요청했어요${note ? `: ${esc(note)}` : ''}`,
       `<button class="btn sm primary" ${at} data-offer>내가 도울게요</button>`,
     ],
+    vote: ['', ''],
   }[kind]
-  return `<li><div><b>${esc(task.title)}</b><span>${text}</span><small>${esc(q.project.name)}</small></div><div class="acts">${buttons}</div></li>`
+  return `<li><div><b>${esc(task?.title ?? '최종 제출')}</b><span>${text}</span><small>${esc(q.project.name)}</small></div><div class="acts">${buttons}</div></li>`
 }
 
 const todoRow = ({ quest: q, task, day, waiting }: Todo): string => {
   const w = q.plan.works[task.id]
-  const more = w.note ? `다시 부탁받음: ${w.note}` : w.help ? '도움 요청 중' : waiting.length ? `먼저 끝나야 하는 작업: ${waiting.join(', ')}` : ''
+  const back = backOf(w)
+  const more = back ? `다시 부탁받음: ${back.note}` : w.help ? '도움 요청 중' : waiting.length ? `앞 작업을 기다려요: ${waiting.map((t) => t.title).join(', ')}` : ''
   return `<li><div><button class="link plain" data-open="${q.id}">${esc(task.title)}</button>
-      ${more ? `<span class="${w.note ? 'amber' : 'muted'}">${esc(more)}</span>` : ''}<small>${esc(q.project.name)}</small></div>
-    <span class="when ${isLate(task.id, q) ? 'late' : ''}">${dayText(day)}</span></li>`
+      ${more ? `<span class="${back ? 'amber' : 'muted'}">${esc(more)}</span>` : ''}<small>${esc(q.project.name)}</small></div>
+    <span class="when ${lateOf(task.id, q) ? 'late' : ''}">${dayText(day, !waiting.length)}</span></li>`
 }

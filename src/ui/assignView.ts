@@ -1,9 +1,14 @@
 import { esc, h } from './dom'
 import { portrait } from './portrait'
+import { miniForm, openIn } from './votes'
 import { assignFairly, round1, timeCheck } from '../core/fair'
 import { MAX_REFUSALS } from '../core/plan'
+import { WAIT_DAYS } from '../core/vote'
+import { demoRelief } from '../state/demo'
+import { askRelief, assignAll, dropRelief, RELIEF, reliefAgreed, splitWork, startProject } from '../state/project'
 import { roleMeta } from '../state/roles'
-import { assignAll, daysLeft, go, memberById, startProject, state } from '../state/store'
+import { daysLeft, go, memberById, planTask, state } from '../state/store'
+import type { Member } from '../state/types'
 
 /**
  * 배정 결과 + 이유 + 이의 제기.
@@ -20,52 +25,58 @@ export const renderAssign = (): HTMLElement => {
     trial = null
   }
 
+  /** 시간이 모자라다는 알림과 몫 감면. 신청은 본인만, 결정은 나머지 모두가 한다 */
+  const reliefArea = (m: Member): string => {
+    const short = timeCheck(m.hours, plan.result!.hours[m.id], daysLeft()).short
+    const lack = short > 0 ? `주 ${m.hours}시간으로는 제출일까지 ${round1(short)}시간이 모자라요. 그래도 몫은 줄지 않아요. ` : ''
+    let ask = ''
+    if (reliefAgreed(m)) ask = m.isMe ? '<button class="link" data-relief="drop">감면 취소</button>' : ''
+    else if (m.relief)
+      ask = `몫 ${m.relief.percent}% 감면을 신청했어요. 나머지 ${members.length - 1}명이 모두 동의해야 해요 (${m.relief.yes.length}명 동의).
+        ${m.isMe ? '<button class="link" data-relief="demo">시연용: 가상 팀원이 답하기</button> <button class="link" data-relief="drop">취소</button>' : ''}`
+    else if (m.isMe) ask = `사정이 있으면 <button class="link" data-relief="ask">몫 ${RELIEF}% 감면 신청</button>`
+    return lack || ask ? `<div class="notice slim">${lack}${ask}</div>` : ''
+  }
+
+  const card = (m: Member): string => {
+    const r = plan.result!
+    const played = new Map(plan.auctions.map((a) => [a.taskId, a.mult]))
+    const canRefuse = m.isMe && plan.refusals.length < MAX_REFUSALS
+    const meta = m.role ? roleMeta(m.role) : undefined
+    return `
+      <article class="assign">
+        ${portrait(m)}
+        <div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <b>${esc(m.name)}</b>
+            ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+            ${reliefAgreed(m) ? `<span class="pill">몫 ${m.relief!.percent}% 감면</span>` : ''}
+          </div>
+          <ul class="why tasks-why">${plan.tasks.filter((t) => r.owner[t.id] === m.id).map((t) => {
+            const mult = played.get(t.from ?? t.id)
+            const why = r.reasons[t.id]
+            return `<li><b>${esc(t.title)}</b> <span class="mono">${round1(r.points[t.id])}점</span>
+              ${mult ? `<span class="amber mono">×${mult.toFixed(1)}</span>` : ''}
+              <div>${esc(why.text)}${m.isMe && why.own ? ` (${esc(why.own)})` : ''}</div>
+              ${mult || !canRefuse ? '' : `<button class="link" data-refuse="${t.id}">이 일은 못 하겠어요</button>`}</li>`
+          }).join('') || '<li>맡은 작업이 없어요</li>'}</ul>
+          ${reliefArea(m)}
+        </div>
+        <div class="score">
+          <div class="mono muted" style="font-size:11px">부담 점수</div>
+          <div class="mono" style="font-size:18px;color:${meta?.color ?? 'inherit'}">${r.load[m.id].toFixed(1)}</div>
+          <div class="mono muted" style="font-size:11px">${r.hours[m.id]}시간</div>
+        </div>
+      </article>`
+  }
+
   const draw = () => {
     assignAll()
     const r = plan.result!
     const byHours = assignFairly({ people: members, tasks: plan.tasks, shareBy: 'hours' })
-    const played = new Map(plan.auctions.map((a) => [a.taskId, a.mult]))
-    const left = MAX_REFUSALS - plan.refusals.length
-    const eased = members.some((m) => m.relief?.approved)
+    const eased = members.some((m) => reliefAgreed(m))
     const last = members[members.length - 1]
-
-    const cards = members.map((m) => {
-      const mine = plan.tasks.filter((t) => r.owner[t.id] === m.id)
-      const meta = m.role ? roleMeta(m.role) : undefined
-      const time = timeCheck(m.hours, r.hours[m.id], daysLeft())
-      const relief = m.relief
-      return `
-        <article class="assign">
-          ${portrait(m)}
-          <div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <b>${esc(m.name)}</b>
-              ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
-              ${relief?.approved ? `<span class="pill">몫 ${relief.percent}% 감면</span>` : ''}
-            </div>
-            <ul class="why tasks-why">${mine.map((t) => {
-              const mult = played.get(t.id)
-              return `<li><b>${esc(t.title)}</b> <span class="mono">${round1(r.points[t.id])}점</span>
-                ${mult ? `<span class="amber mono">×${mult.toFixed(1)}</span>` : ''}
-                <div>${esc(r.reasons[t.id])}</div>
-                ${mult || left <= 0 ? '' : `<button class="link" data-refuse="${t.id}" data-who="${m.id}">이 일은 못 하겠어요</button>`}</li>`
-            }).join('') || '<li>맡은 작업이 없어요</li>'}</ul>
-            ${time.short > 0 || relief ? `<div class="notice slim">
-              ${time.short > 0 ? `주 ${m.hours}시간으로는 마감까지 ${round1(time.short)}시간이 모자라요. 그래도 몫은 줄지 않아요. ` : ''}
-              ${relief
-                ? relief.approved
-                  ? `<button class="link" data-relief="off" data-who="${m.id}">감면 취소</button>`
-                  : `몫 ${relief.percent}% 감면을 신청했어요. <button class="link" data-relief="ok" data-who="${m.id}">팀이 승인</button> <button class="link" data-relief="off" data-who="${m.id}">취소</button>`
-                : `사정이 있으면 <button class="link" data-relief="ask" data-who="${m.id}">몫 감면 신청</button>`}
-            </div>` : ''}
-          </div>
-          <div class="score">
-            <div class="mono muted" style="font-size:11px">부담 점수</div>
-            <div class="mono" style="font-size:18px;color:${meta?.color ?? 'inherit'}">${r.load[m.id].toFixed(1)}</div>
-            <div class="mono muted" style="font-size:11px">${r.hours[m.id]}시간</div>
-          </div>
-        </article>`
-    }).join('')
+    const big = r.tooBig ? planTask(r.tooBig) : undefined
 
     root.innerHTML = `
       <section class="card sheet">
@@ -75,8 +86,10 @@ export const renderAssign = (): HTMLElement => {
           점수는 작업 시간에 기피 업무 가산점을 곱한 값이에요.
         </p>
         ${r.warnings.length ? `<ul class="notice">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-        <div class="assign-list">${cards}</div>
-        <p class="muted" style="font-size:13px;margin:-8px 0 22px">이의는 팀 전체에서 ${MAX_REFUSALS}번까지 낼 수 있어요. ${left}번 남았어요.</p>
+        ${big && big.hours > 1 ? `<div class="notice slim split">‘${esc(big.title)}’이 ${big.hours}시간으로 커서 고르게 나누지 못했어요.
+          <button class="btn sm" id="split">둘로 나누기</button><div class="slot"></div></div>` : ''}
+        <div class="assign-list">${members.map(card).join('')}</div>
+        <p class="muted" style="font-size:13px;margin:-8px 0 22px">못 하겠다는 말은 팀 전체에서 ${MAX_REFUSALS}번까지 할 수 있어요. ${MAX_REFUSALS - plan.refusals.length}번 남았어요.</p>
 
         <h3 class="mini">적어 낸 시간대로 나눴다면?</h3>
         <table class="compare">
@@ -84,6 +97,13 @@ export const renderAssign = (): HTMLElement => {
           <tbody>${members.map((m) => `<tr class="${trial?.id === m.id ? 'hot' : ''}"><td>${esc(m.name)}</td><td>주 ${m.hours}시간</td><td>${byHours.hours[m.id]}시간</td><td><b>${r.hours[m.id]}시간</b></td></tr>`).join('')}</tbody>
         </table>
         <button class="btn sm" id="trial">${trial ? `${esc(memberById(trial.id)!.name)}님의 시간을 원래대로` : `${esc(last.name)}님이 시간을 주 3시간으로 적으면?`}</button>
+
+        <h3 class="mini" style="margin-top:22px">시작하면 이 규칙으로 함께해요</h3>
+        <ul class="rules">
+          <li>작업을 지우거나 날짜를 바꾸려면 팀원 과반이 찬성해야 해요.</li>
+          <li>목표일이 ${WAIT_DAYS}일 넘게 지난 작업은 나머지 팀원이 정해 다른 사람에게 넘길 수 있어요.</li>
+          <li>결과물 확인이 ${WAIT_DAYS}일 동안 없으면 다른 팀원도 확인할 수 있어요.</li>
+        </ul>
 
         <div class="row" style="margin-top:22px">
           <button class="btn ghost" id="back" style="flex:0 0 auto">← 게임 다시</button>
@@ -93,36 +113,45 @@ export const renderAssign = (): HTMLElement => {
       </section>
     `
 
-    root.querySelectorAll<HTMLButtonElement>('[data-refuse]').forEach((b) => {
-      b.onclick = () => {
-        plan.refusals.push({ personId: b.dataset.who!, taskId: b.dataset.refuse! })
-        draw()
-      }
+    const click = (q: string, fn: (d: DOMStringMap) => void) =>
+      root.querySelectorAll<HTMLButtonElement>(q).forEach((b) => (b.onclick = () => fn(b.dataset)))
+    click('[data-refuse]', (d) => {
+      plan.refusals.push({ personId: members.find((m) => m.isMe)!.id, taskId: d.refuse! })
+      draw()
     })
-    root.querySelectorAll<HTMLButtonElement>('[data-relief]').forEach((b) => {
-      b.onclick = () => {
-        const m = memberById(b.dataset.who!)!
-        m.relief = b.dataset.relief === 'off' ? undefined : { percent: 50, approved: b.dataset.relief === 'ok' }
-        draw()
-      }
+    click('[data-relief]', (d) => {
+      if (d.relief === 'ask') askRelief()
+      else if (d.relief === 'drop') dropRelief()
+      else demoRelief(members.find((m) => m.isMe)!.id)
+      draw()
     })
-    root.querySelector<HTMLButtonElement>('#trial')!.onclick = () => {
+    click('#split', () => openIn(root.querySelector<HTMLElement>('.split .slot')!, 'split', () => miniForm(
+      `<div class="line"><input name="first" value="${esc(big!.title)} 1" aria-label="첫 번째 이름" /></div>
+       <div class="line"><input name="second" value="${esc(big!.title)} 2" aria-label="두 번째 이름" />
+         <label class="hours"><input type="number" name="hours" min="1" max="${big!.hours - 1}" value="${Math.floor(big!.hours / 2)}" aria-label="두 번째 시간" /> 시간</label>
+         <button class="btn sm primary">나누고 다시 배정</button></div>`,
+      (d) => {
+        splitWork(big!.id, String(d.get('first')), { title: String(d.get('second')), hours: Number(d.get('hours')) })
+        draw()
+      },
+    )))
+    click('#trial', () => {
       if (trial) endTrial()
       else {
         trial = { id: last.id, hours: last.hours }
         last.hours = 3
       }
       draw()
-    }
-    root.querySelector<HTMLButtonElement>('#back')!.onclick = () => {
+    })
+    click('#back', () => {
       endTrial()
       go('game')
-    }
-    root.querySelector<HTMLButtonElement>('#enter')!.onclick = () => {
+    })
+    click('#enter', () => {
       endTrial()
       assignAll()
       startProject()
-    }
+    })
   }
 
   draw()

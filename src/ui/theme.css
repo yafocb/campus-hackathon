@@ -166,6 +166,7 @@ button.frame:hover { border-color: var(--mint); }
 .window .world .pic { height: 84px; }
 .window .world b { font-size: 16px; }
 .window .btn:not(.sm) { padding: 9px 14px; }
+.window .feed li { flex-wrap: wrap; }
 
 .hint { left: 50%; bottom: 116px; max-width: none; border-color: transparent; background: rgba(15, 23, 41, 0.72); color: var(--text); white-space: nowrap; }
 .stage-note { right: 24px; z-index: 0; }
@@ -207,6 +208,7 @@ button.frame:hover { border-color: var(--mint); }
   .window ~ .joystick { display: none; }
 }
 @media (max-width: 560px) {
+  .assign .head { --s: 36px; }
   .home h1, .sheet h1 { font-size: 28px; }
   .banner > .pic { position: relative; inset: auto; height: 150px; margin: -18px -18px 14px; }
   .banner > .pic::after { background: linear-gradient(0deg, var(--panel-solid), transparent 45%); }

@@ -83,21 +83,68 @@
 /* 작업실: 결과물 올리기와 확인 */
 .panel-body { overflow-x: hidden; }
 .task { flex-wrap: wrap; }
-.task > span:nth-of-type(1) { flex: 1; min-width: 0; }
+.task .title { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.title { cursor: pointer; }
+button.title:hover { color: var(--mint); }
+.task.done .title { text-decoration: line-through; color: var(--muted); }
+.mint { color: var(--mint); }
+.adder { padding: 4px 0; }
+.adder .link { color: var(--muted); text-decoration: none; }
+.adder .link:hover { color: var(--mint); }
 .task .owner { white-space: nowrap; }
-.task .x { padding: 4px; }
-.task .x:focus-visible { opacity: 1; }
+.task .x { padding: 4px 8px; opacity: 1; color: var(--muted); font-size: 16px; line-height: 1; }
 .mark { width: 16px; text-align: center; font-style: normal; color: var(--muted); }
 .mark.submitted { color: var(--amber); }
 .mark.done { color: var(--mint); font-weight: 700; }
 .act { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 24px; font-size: 12.5px; line-height: 1.5; }
 .act[hidden] { display: none; }
-.act input:not([type='file']) { flex: 1; min-width: 0; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.3); }
-.upload { position: relative; overflow: hidden; }
-.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.upload:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
+.act.slot:empty { display: none; }
+.history { margin: 0; padding-left: 44px; display: grid; gap: 6px; }
+a.link { overflow-wrap: anywhere; }
+
+/* 버튼을 누르면 열리는 입력 칸 (결과물 올리기, 팀에 제안하기) */
+.mini-form { flex: 1 1 100%; display: grid; gap: 8px; min-width: 0; margin: 4px 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.mini-form p { margin: 0; line-height: 1.6; }
+.mini-form .form-error { padding: 8px 12px; font-size: 13px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.line input:not([type='number']) { flex: 1 1 150px; min-width: 0; }
+.line input, .line select, .hours input, .dates select, .terms select { width: auto; height: auto; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.3); }
+.line .btn { flex: 0 0 auto; }
+.line option, .terms option { background: var(--panel-solid); }
+.hours { white-space: nowrap; color: var(--muted); }
+.hours input[type='number'] { flex: 0 0 auto; width: 58px; }
+
+/* 하나씩 체크해야 넘어가는 조건 */
+.checklist { display: grid; gap: 6px; margin: 4px 0 2px; border: 0; min-width: 0; }
+.checklist legend { padding: 0; margin-bottom: 6px; color: var(--muted); }
+.checklist label { display: flex; align-items: flex-start; gap: 9px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 10px; line-height: 1.5; cursor: pointer; }
+.checklist label:has(:checked) { border-color: var(--mint); background: rgba(125, 247, 200, 0.1); }
+.checklist input { flex: 0 0 auto; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--mint); }
+.task .act.checklist { padding-left: 24px; }
+
+.dates, .terms, .rules { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.dates .line select { flex: 0 0 124px; }
+.dates .line input { flex: 0 1 auto; }
+.dates .why-line { margin: 5px 0 0; font-size: 13px; }
+.x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px; }
+.x:hover { color: var(--rose); }
+.terms li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.55; }
+.terms li:first-child { border-top: 0; }
+.terms .grow { flex: 1 1 220px; min-width: 0; }
+.terms select { max-width: 190px; padding: 6px 8px; font-size: 13px; }
+.terms .pill { flex: 0 0 auto; }
+.rules { list-style: disc; padding-left: 20px; gap: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.original { white-space: pre-line; color: var(--muted); }
+.notice.split { margin: 0 0 16px; line-height: 1.8; }
+.copy { margin-top: 14px; }
+.copy textarea { width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.3); font-size: 13px; line-height: 1.6; }
 
 @media (max-width: 560px) {
+  /* 날짜 한 줄: 위에는 무슨 날짜인지, 아래에는 날짜와 시각 */
+  .dates .line { display: grid; grid-template-columns: 1.3fr 1fr auto; }
+  .dates .line select { grid-column: 1 / 3; }
+  .dates .line input { grid-row: 2; min-width: 0; padding: 8px; }
+  .dates .line [type='time'] { grid-column: 2 / 4; }
   .feed li { flex-wrap: wrap; }
   .picks { grid-template-columns: 1fr 1fr; }
   .picks .option { flex-direction: column; gap: 2px; padding: 12px 14px; }
@@ -107,10 +154,6 @@
   .assign .head { --s: 36px; }
   .assign .score { grid-column: 2; display: flex; gap: 10px; align-items: baseline; text-align: left; }
 }
-@media (hover: none) {
-  .task .x { opacity: 1; }
-}
-
 /* ---------- 2D 화면 (대시보드, 프로젝트). 배치만 잡아 두었고 디자인은 비워 두었다 ---------- */
 [hidden] { display: none !important; }
 .late { color: var(--rose) !important; }
@@ -155,12 +198,15 @@
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 14px 0 0; }
 .stats dt { color: var(--muted); font-size: 13px; }
 .stats dd { margin: 2px 0 0; font-weight: 700; font-size: 17px; }
-.stats input { padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; font-size: 14px; }
 .checks { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .checks .ok { color: var(--mint); }
-.task .day { width: auto; height: auto; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 12px; }
 .home .task { font-size: 14px; padding: 8px 2px; }
-.home .task .x { opacity: 0.6; }
+.home .act { font-size: 13.5px; }
+.member .now, .member .nums { margin: 4px 0; font-size: 12px; }
+.home .member .now, .home .member .nums { font-size: 13.5px; }
+.log { margin-top: 22px; }
+.files .grow { display: grid; gap: 2px; flex: 1; min-width: 0; justify-items: start; }
+.files small { font-size: 12px; }
 
 /* ---------- 3D 공간: 감정 표현, 방 꾸미기 ---------- */
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }

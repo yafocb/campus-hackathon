@@ -3,16 +3,17 @@ import type { AssignResult } from './fair'
 import type { Works } from './progress'
 import type { PlanTask } from './types'
 
-/** 배정 결과를 기존 작업실(대주제 > 소주제 > 작업) 구조로 바꾼다 */
-export const toTopics = (tasks: PlanTask[], works: Works): Topic[] => {
-  const topics: Topic[] = []
+/** 작업을 작업실의 목록(대주제 > 소주제 > 작업)에 맞춰 넣는다. 팀이 만들어 둔 빈 주제는 그대로 둔다 */
+export const fillTopics = (topics: Topic[], tasks: PlanTask[], works: Works): Topic[] => {
+  const old = new Map(topics.flatMap((t) => t.subs.flatMap((s) => s.tasks)).map((t) => [t.id, t]))
+  for (const t of topics) for (const s of t.subs) s.tasks = []
   for (const t of tasks) {
     let topic = topics.find((x) => x.title === t.topic)
     if (!topic) topics.push((topic = { id: `g${topics.length + 1}`, title: t.topic, subs: [] }))
     let sub: SubTopic | undefined = topic.subs.find((x) => x.title === t.sub)
     if (!sub) topic.subs.push((sub = { id: `${topic.id}-s${topic.subs.length + 1}`, title: t.sub, role: t.role, tasks: [] }))
     const w = works[t.id]
-    sub.tasks.push({ id: t.id, title: t.title, hours: t.hours, ownerId: w.doer, done: w.status === 'done' })
+    sub.tasks.push(Object.assign(old.get(t.id) ?? { id: t.id }, { title: t.title, hours: t.hours, ownerId: w.doer, done: w.status === 'done' }))
   }
   return topics
 }

@@ -1,12 +1,13 @@
 import { esc, h } from './dom'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
-import { go, goHome, me, readBrief, state } from '../state/store'
+import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
+import { go, goHome, me, quest, state } from '../state/store'
 import type { AppState } from '../state/types'
 import { worldPicker } from './worlds'
 
 /**
- * 랜딩 — 프로젝트 만들기 / 초대 코드로 입장.
+ * 랜딩 — 프로젝트 만들기.
  * 두 모드 모두 안내문에서 할 일을 뽑는 것부터 시작하고, 역량 테스트를 거치는지만 다르다.
  */
 export const renderLanding = (): HTMLElement => {
@@ -28,7 +29,7 @@ export const renderLanding = (): HTMLElement => {
       </p>
 
       <div class="mode-grid">
-        ${mode('ai', '🤖 AI 역할 추천', '역량 테스트 → 기피 업무 게임 → 배정과 이유 확인. 규모 있는 팀플용.')}
+        ${mode('ai', '🧭 역량 테스트로 나누기', '역량 테스트 → 기피 업무 게임 → 배정과 이유 확인. 규모 있는 팀플용.')}
         ${mode('game', '🎲 게임처럼 나누기', '테스트는 건너뛰고 거부권 카드부터 꺼내요. 가벼운 조별과제용.')}
       </div>
 
@@ -36,6 +37,8 @@ export const renderLanding = (): HTMLElement => {
         <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
         <label class="field"><span>내 닉네임</span><input id="pnick" value="${esc(me().name)}" maxlength="8" /></label>
       </div>
+      <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
+        <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명" /><button class="btn sm">추가</button></form></div>
       <label class="field"><span>과제 안내문</span>
         <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(state.plan.brief)}</textarea></label>
       <div class="field"><span>작업실 세계관 (나중에 바꿀 수 있어요)</span><div id="worlds"></div></div>
@@ -49,7 +52,7 @@ export const renderLanding = (): HTMLElement => {
         <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
       <p class="muted" style="font-size:12px;margin:14px 0 0">
-        데모 버전이라 나머지 팀원 3명은 가상 팀원이에요. 안내문의 전화번호와 이메일은 가린 뒤에 써요.
+        데모 버전이라 나를 뺀 팀원은 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.
       </p>
     </section>
   `
@@ -58,6 +61,30 @@ export const renderLanding = (): HTMLElement => {
   const error = root.querySelector<HTMLElement>('.form-error')!
 
   root.querySelector('#worlds')!.replaceWith(worldPicker(p.world ?? DEFAULT_WORLD, (id) => (p.world = id)))
+
+  const drawTeam = () => {
+    const { team } = quest()
+    root.querySelector('#count')!.textContent = `${team.length}명`
+    const box = root.querySelector<HTMLElement>('#team')!
+    box.innerHTML = state.people.map((m) => m.isMe
+      ? '<span class="chip pick" aria-pressed="true">나</span>'
+      : `<button class="chip pick" data-id="${m.id}" aria-pressed="${team.includes(m.id)}">${esc(m.name)}</button>`).join('')
+    box.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      b.onclick = () => {
+        toggleMember(b.dataset.id!)
+        drawTeam()
+      }
+    })
+    root.querySelector<HTMLElement>('#addName')!.hidden = team.length >= TEAM_MAX
+  }
+  drawTeam()
+  root.querySelector<HTMLFormElement>('#addName')!.onsubmit = (e) => {
+    e.preventDefault()
+    const input = root.querySelector<HTMLInputElement>('#addName input')!
+    addMember(input.value)
+    input.value = ''
+    drawTeam()
+  }
 
   root.querySelectorAll<HTMLButtonElement>('.mode').forEach((btn) => {
     btn.onclick = () => {
@@ -75,6 +102,11 @@ export const renderLanding = (): HTMLElement => {
   root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
     const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
     const nick = root.querySelector<HTMLInputElement>('#pnick')!.value.trim()
+    if (quest().team.length < 2) {
+      error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
+      error.hidden = false
+      return
+    }
     if (name) state.project.name = name
     if (nick) me().name = nick
     if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
