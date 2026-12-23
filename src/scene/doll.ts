@@ -1,6 +1,7 @@
 import { known, type Catalog, type DollPart } from '../core/doll'
 import starSrc from '../assets/doll/star.webp'
 import { animate, canvas, CH, CW, Q, W, type Ctx, type Pair, type Pieces, type Point } from './dollRig'
+import { makeBreather, type Breather } from './breathe'
 
 /*
  * 카탈로그 파츠를 겹쳐 꾸민 캐릭터 그림을 만든다. 3D가 아니라 원래 캐릭터와 같은 동작 시트(가로 8칸, 세로 6줄)다.
@@ -371,7 +372,7 @@ const ACROSS = 0.37
 const SHORTS = 361
 const SOCKS = 443
 
-const dissect = (laid: Laid): Pieces => {
+const dissect = async (laid: Laid, breathe: Breather = async () => {}): Promise<Pieces> => {
   const { body, bare, draw } = laid
   const sheet = () => canvas(CW, CH)
   const pair = (): Pair<Ctx> => [sheet(), sheet()]
@@ -498,6 +499,7 @@ const dissect = (laid: Laid): Pieces => {
       draw(sleeves[1], p)
       stiff = MECH_BEND
     } else draw(torso, p)
+    await breathe() // 파츠 하나 조각낼 때마다 (시간이 찼으면) 숨을 돌린다
   }
   if (bare) {
     // 소매보다 굵은 맨팔이 비치지 않게 소맷부리 바로 위부터만 쓴다
@@ -532,12 +534,14 @@ const dissect = (laid: Laid): Pieces => {
     return path
   }
   const line = Math.round(bodyY(ARMS_END))
+  await breathe()
   for (const p of body) {
     if (p.slot === 'body') {
       only(on(false), whole(0, line), p)
       only(on(true), whole(line, CH), p)
     } else draw(on(isLegs(p)), p)
   }
+  await breathe()
   const head: Pair<Ctx> = [headOf(laid, false), headOf(laid, true)]
   still.push({ legs: false, g: head[0] })
 
@@ -546,10 +550,16 @@ const dissect = (laid: Laid): Pieces => {
 
 /* ---------------- 밖에서 쓰는 것 ---------------- */
 
-/** 꾸민 캐릭터의 동작 그림. 원래 캐릭터의 그림과 크기와 순서가 같다 */
+/** 꾸민 캐릭터의 동작 그림. 원래 캐릭터의 그림과 크기와 순서가 같다.
+ * 조각내기·관절 돌리기·48칸 그리기를 8ms마다 끊어 그려, 한 사람이 들어와도 화면이 멈칫하지 않게 한다.
+ * (조각내는 캔버스도, 48칸을 담는 캔버스도 모두 이 호출 안에서만 새로 만들어 쓰므로,
+ *  중간에 쉬어 여러 사람의 그림 만들기가 섞여도 서로의 그림을 건드리지 않는다.) */
 export const dollSheet = async (ids: string[]): Promise<HTMLCanvasElement> => {
   const [laid, star] = await Promise.all([setOut(ids), picture(starSrc)])
-  return animate(dissect(laid), star)
+  const breathe = makeBreather()
+  const pieces = await dissect(laid, breathe) // 조각내기도 8ms마다 끊는다
+  return animate(pieces, star, breathe) // 이어서 48칸을 끊어 그린다
+
 }
 
 const urls = memo<string>(24)
