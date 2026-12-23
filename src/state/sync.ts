@@ -1,6 +1,6 @@
 import { pour, same } from '../core/merge'
 import { mergeSaved, type Room, type Saved } from '../core/shared'
-import { onStored, readMe, readText, writeMe, writeText } from './save'
+import { accountKey, claimLegacy, legacyClaimed, onStored, rawRead, readMe, readText, useKey, writeMe, writeText } from './save'
 import type { AppState, Quest } from './types'
 
 /**
@@ -54,6 +54,26 @@ export const openSaved = (): Saved | null => {
   const me = live.people.find((p) => p.id === readMe()) ?? live.people[0]
   for (const p of live.people) p.isMe = p === me
   return live
+}
+
+/**
+ * 계정 하나로 들어간다. 저장 키를 그 계정 키로 바꾸고, 저장된 것을 연다.
+ * 그 계정 기록이 없고 업데이트 전 기록(teamquest:3)을 아직 아무도 이어받지 않았으면, 이 계정이 이어받는다.
+ * 돌려주는 값이 null이면 그 계정은 처음이라 호출 쪽에서 새로 시작한다.
+ */
+export const openAccount = (mode: string, account: string): Saved | null => {
+  const key = accountKey(mode, account)
+  useKey(key)
+  // 계정이 바뀌었으니 다른 창 따라가기용 기억을 비운다
+  seen = null
+  past.clear()
+  if (rawRead(key) === null && !legacyClaimed()) {
+    const legacy = claimLegacy()
+    if (legacy !== null) writeText(legacy) // 업데이트 전 기록을 이 계정 키로 옮겨 적는다
+  }
+  const data = openSaved()
+  if (!data) rooms = {} // 새 계정은 이어받은 초대도 없다
+  return data
 }
 
 const put = (data: Saved): void => {

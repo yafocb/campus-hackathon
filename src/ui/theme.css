@@ -75,7 +75,7 @@
  */
 .btn, .frame, .dock, .tabs button, .steps .mono { font-weight: 700; }
 .steps .mono { font-family: var(--sans); }
-h1, h2, .logo, .dday, .auction strong, .gate-form label, .gate .primary, .route .visit {
+h1, h2, .logo, .dday, .auction strong, .route .visit {
   font-family: var(--head); font-weight: 800; font-synthesis: none; letter-spacing: 0;
 }
 h1, h2, h3, .pcard b { color: var(--cream); }

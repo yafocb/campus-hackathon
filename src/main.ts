@@ -22,7 +22,7 @@ import { renderBrief } from './ui/brief'
 import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
 import { land, watchFocus } from './ui/focus'
 import { watchNews } from './ui/news'
-import { followLink, markHeight, startRoute, syncRoute, takeHeight } from './ui/route'
+import { followLink, initRoute, markHeight, restoreRoute, startRoute, syncRoute, takeHeight } from './ui/route'
 import { dressTabs } from './ui/tabs'
 import { renderGame } from './ui/game'
 import { renderGate } from './ui/gate'
@@ -39,6 +39,9 @@ import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { normalizeTrophies } from './state/trophy'
 import { firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
+import { loginMode, restoreGuest } from './state/account'
+import { readGuest } from './state/save'
+import { hasNaverSession, initNaver, onAuthChange } from './state/auth'
 import { syncReveal } from './ui/trophyReveal'
 import { syncAmbience } from './ambience'
 import { syncIsland } from './net/island'
@@ -157,15 +160,39 @@ addEventListener('keydown', (e) => {
   e.preventDefault()
 })
 
-if (firstVisit) seedDemo()
-else settle()
-// 예전·예시 저장 데이터의 트로피에 조합이 없거나 깨졌으면 메운다 (기존 기록은 그대로 둔다)
-normalizeTrophies()
-// 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
-if (!startRoute()) state.screen = 'login'
+// 네이버로 들어왔던 사람이 새로고침한 것이면(게스트가 아니고 저장된 네이버 세션이 있으면),
+// 세션을 확인하는 동안 예전 기록(teamquest:3)이나 다른 계정을 열지도 저장하지도 않는다.
+// 관문(로그인)을 보이며 기다렸다가, 입장하면 보던 화면으로 되돌린다.
+const naverPending = readGuest() === '' && hasNaverSession()
+if (naverPending) {
+  state.screen = 'login'
+  initRoute()
+} else {
+  if (firstVisit) seedDemo()
+  else settle()
+  // 예전·예시 저장 데이터의 트로피에 조합이 없거나 깨졌으면 메운다 (기존 기록은 그대로 둔다)
+  normalizeTrophies()
+  // 로그인 유지: 이 탭에 게스트가 로그인돼 있으면 그 계정으로 되돌린다
+  const restored = restoreGuest()
+  // 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
+  if (!startRoute() && !restored) state.screen = 'login'
+}
 watchFocus(app)
 watchNews()
 subscribe(render)
 watchNotices()
+
+// 네이버 세션을 확인해 입장하면, 새로고침 전에 보던 화면으로 한 번 되돌린다
+let pendingNaver = naverPending
+onAuthChange(() => {
+  if (pendingNaver && loginMode() === 'naver') {
+    pendingNaver = false
+    restoreRoute(true)
+  }
+  render()
+})
+// 네이버 세션이 있으면 그 계정으로 입장하고, 없으면 게스트 로그인을 그대로 둔다
+void initNaver()
+
 render()
 startLive()
