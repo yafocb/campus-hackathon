@@ -14,13 +14,13 @@ export class TagLayer {
   private layer: HTMLElement
   private nodes = new Map<string, HTMLElement>()
   private desk = document.createElement('button')
-  /** 책상 위 [작업 시작]을 눌렀을 때 */
-  onSit = () => {}
+  /** 책상 위 [작업 시작]이나 포탈 앞 [나가기]를 눌렀을 때 */
+  onAct = () => {}
 
   constructor(layer: HTMLElement, private world: World) {
     this.layer = layer
     this.desk.className = 'tag desk'
-    this.desk.onclick = () => this.onSit()
+    this.desk.onclick = () => this.onAct()
     layer.appendChild(this.desk)
   }
 
@@ -34,10 +34,10 @@ export class TagLayer {
       }
   }
 
-  /** 앉을 수 있는 책상 위에 버튼을 띄운다. at이 없으면 숨긴다 */
-  offer(at: THREE.Vector3 | null, role = '') {
+  /** 앉을 수 있는 책상이나 나가는 포탈 위에 버튼을 띄운다. at이 없으면 숨긴다 */
+  offer(at: THREE.Vector3 | null, title = '', action = '') {
     this.desk.hidden = !at
-    if (at) this.place(this.desk, at, `<span>${role}</span><b><kbd>E</kbd> 작업 시작</b>`)
+    if (at) this.place(this.desk, at, `<span>${title}</span><b><kbd>E</kbd> ${action}</b>`)
   }
 
   /** 화면 위치에 놓는다. 멀리 있는 것은 작게, 가까운 것은 앞에 */

@@ -95,10 +95,11 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 기능 | 위치 |
 | --- | --- |
 | 경험치, 레벨, 해금, 트로피 | `src/core/growth.ts`, `src/ui/growth.ts` |
-| 세계관 6종 (작업실은 프로젝트마다, 내 방은 따로). 타일 그림 80장으로 방을 짓고, 가구 일부가 움직인다 | `src/core/worlds.ts`, `src/scene/tiles.ts`, `src/scene/tileMotion.ts` |
+| 세계관 6종 (작업실은 프로젝트마다, 내 방은 따로). 그림 가구로 방을 짓고, 가구 일부가 움직인다 | `src/core/worlds.ts`, `src/scene/layouts.ts`, `src/scene/tiles.ts`, `src/scene/tileMotion.ts` |
 | 캐릭터 10종과 동작 6가지 (대기 · 걷기 · 달리기 · 노트북 작업 · 손 흔들기 · 작업 완료) | `src/scene/people.ts`, `src/scene/avatar.ts` |
 | 옷장: 완성된 옷 10벌, 또는 얼굴 · 머리 · 모자 · 옷 · 소품을 파츠 194개로 하나씩 꾸미기 | `src/core/doll.ts`, `src/scene/doll.ts`, `src/scene/dollRig.ts`, `src/ui/growth.ts` |
 | 책상에 앉아 작업 시작, 머리 위 이름표(상태는 감정 표현을 하거나 마우스를 올리면 보인다), 시점 3가지 | `src/scene/space.ts`, `src/ui/tags.ts` |
+| 작업실과 내 방의 포탈로 섬에 나가기 | `src/scene/space.ts`, `src/scene/tiles.ts` |
 | 내 방 꾸미기, 트로피 놓기, 팀원 방 구경 | `src/core/room.ts`, `src/scene/myRoom.ts` |
 
 ## 팀 규칙
@@ -144,9 +145,9 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 색, 글꼴, 버튼, 메뉴, 창 (UI 에셋) | `src/ui/theme.css` |
 | 캐릭터 동작 그림 | `src/assets/people/` ([칸 규격](src/assets/README.md)) |
 | 세계관의 색과 이름 | `src/core/worlds.ts` |
-| 세계관마다 바닥과 가구를 놓는 자리 | `src/scene/tiles.ts` |
+| 세계관마다 바닥과 가구를 놓는 자리 | `src/scene/layouts.ts` |
 | 세계관마다 다른 빛과 하늘 | `src/scene/worlds.ts` |
-| 바닥, 가구, 조명 그림 | `src/assets/tiles/` |
+| 바닥, 가구, 조명, 포탈 그림 | `src/assets/tiles/`, `src/assets/furniture/`, `src/assets/floor/` |
 | 닉네임 화면과 캠퍼스 지도 | `src/ui/campus.css`, `public/campus/` |
 
 ## 구조
@@ -171,6 +172,7 @@ src/
 │  ├─ space.ts        3D 공간 전체: 장소 전환, 캐릭터, 카메라
 │  ├─ world.ts        three.js 씬·조명·렌더 루프
 │  ├─ worlds.ts       세계관마다 다른 빛과 하늘
+│  ├─ layouts.ts      장소마다 방 크기, 바닥, 가구를 놓는 자리
 │  ├─ tiles.ts        그림 타일로 작업실과 내 방 짓기
 │  ├─ tileMotion.ts   가구 그림의 일부를 움직이기
 │  ├─ shapes.ts       발밑 고리 색
@@ -195,8 +197,8 @@ tests/                npx tsx --test tests/*.test.ts
 - [ ] **함께 쓰기** — 이 브라우저에만 저장돼서 두 사람이 같은 프로젝트를 볼 수 없다. 서버를 붙일 때는 `src/state/save.ts`를 바꾼다
 - [ ] 초대 코드로 입장 — 나를 뺀 팀원은 가상 팀원이고, `보는 사람`과 `시연 도구`로 움직인다
 - [ ] 결과물을 AI가 제출 조건과 맞춰 보기 — 지금은 사람이 하나씩 체크한다
-- [ ] `design-reference/`에만 있는 것 — 실내 가구 80종, 섬 이동 애니메이션, 음악 감상 방은 아직 앱에 연결하지 않았다
-- [ ] 내 방의 수조, 오락기, 피아노, 받침대, 카펫, 트로피를 그림으로 바꾸기 — 지금은 상자를 쌓은 모양이다
+- [ ] `design-reference/`에만 있는 것 — 음악 감상 방은 아직 앱에 연결하지 않았다
+- [ ] 내 방의 수조, 피아노, 받침대, 카펫, 트로피를 그림으로 바꾸기 — 지금은 상자를 쌓은 모양이다
 - [ ] 팀원이 빠지거나 들어왔을 때 남은 일을 한꺼번에 다시 나누기 — 지금은 작업마다 넘겨받는다
 
 저장 형식을 바꾸면 `src/state/save.ts`의 `KEY` 숫자를 올린다. 그대로 두면 예전에 저장된 내용 때문에 화면이 깨질 수 있다.
@@ -205,6 +207,7 @@ tests/                npx tsx --test tests/*.test.ts
 
 - 이동: `W A S D` 또는 화살표 / 모바일은 왼쪽 아래 조이스틱
 - `E` 또는 책상 위 버튼: 가까운 책상에 앉아 작업 시작 (멀리 있으면 "쉬는 중"). 움직이면 일어난다
+- 포탈 앞에서 `E` 또는 `나가기` 버튼: 섬으로 나가기
 - `1`~`4`: 감정 표현 (레벨 2) / `Shift`: 달리기 (레벨 3)
 - `Esc`: 열린 창 닫기 → 캠퍼스 지도 → 대시보드 / `H`: 3D 공간이나 지도에서 바로 대시보드로
 
