@@ -1,7 +1,7 @@
 import { isOrder, scrub } from '../core/safety'
 import type { Envelope, Item, TaRequest } from './contract'
 import { answer, reviewText } from './engine'
-import { reviewContext, draftLine } from './review'
+import { reviewContext, draftLine, sectionLabel } from './review'
 import { askAiFacts, askLocations } from './ask'
 import { nameMap, type NameMap } from './mask'
 import type { Snapshot } from './snapshot'
@@ -122,7 +122,13 @@ const buildSend = (snap: Snapshot, req: Extract<TaRequest, { mode: 'review' | 'a
     const targets = ctx.targets.map((t) => ({ id: t.id, text: clean(t.text) }))
     const facts = split.filter((f) => !isOrder(f.text)).map((f) => ({ id: f.id, text: clean(f.text) }))
     const locations: Record<string, string> = {}
-    for (const f of split) locations[f.id] = `초안 ${draftLine(f.id)}행`
+    // 파일에서 온 구획 표시([슬라이드 4]·[2쪽])를 따라 위치를 "슬라이드 4"처럼, 없으면 "초안 N행"으로
+    let section = ''
+    for (const f of split) {
+      const s = sectionLabel(f.text)
+      if (s) section = s
+      locations[f.id] = section || `초안 ${draftLine(f.id)}행`
+    }
     // 파일에서 미리 센 것("슬라이드 12장")을 자료 한 줄씩 함께 보낸다
     for (const [i, text] of (req.fileFacts ?? []).entries()) {
       const id = `count:${i + 1}`

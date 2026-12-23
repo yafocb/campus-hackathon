@@ -207,8 +207,9 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     else if (locId.startsWith('motion:')) taskId = snap.motions.find((m) => m.id === locId.slice(7))?.taskId
     else if (locId === 'nav:mine' || locId === 'nav:vote') page = 'mine'
     else if (locId === 'nav:chat') page = 'chat'
-    const head = /^(due|talk|mid)$/.test(locId)
-    navigateFromTa({ page, taskId, head })
+    // '지금 차례'(now)는 진척도의 "지금 차례" 줄로 보낸다
+    const head = /^(due|talk|mid|now)$/.test(locId)
+    navigateFromTa({ page, taskId, head, flash: locId === 'now' ? '.movers' : undefined })
   }
 
   /* ---- 탭별 본문 ---- */
@@ -377,6 +378,8 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
       mem.draft = mem.clipped ? text.slice(0, FILE_CHARS) : text
       mem.fileFacts = facts
       mem.loadNote = [no, mem.clipped ? `파일이 길어서 앞의 ${FILE_CHARS.toLocaleString('ko-KR')}자만 읽었어요.` : ''].filter(Boolean).join(' ')
+      // 다 읽으면 말풍선을 "읽고 있어요…"에 두지 않고 다음 할 일로 바꾼다
+      setNote(`다 읽었어요. '먼저 검수'를 눌러 주세요.`, 'idle')
       renderBody()
     }
     // 파일 불러오기 (PDF·워드·PPT·엑셀·한글 hwpx·글 파일). 읽지 못하면 그 까닭을 보여 준다
@@ -390,7 +393,8 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
         const { text, facts } = await readFile(file)
         loadInto(text, facts, '')
       } catch (e) {
-        setNote((e as Error).message, 'error')
+        // 그림 파일 안내의 "메모에 적어 두면"은 검수자용 말이라, 조교에서는 초안 칸으로 바꾼다
+        setNote((e as Error).message.replace('메모에 적어 두면 그것을 읽어요', '초안 칸에 적어 주세요'), 'error')
       }
     }
     // 올라온 결과물: 메모와 그 회차의 파일 글을 함께 읽는다 (aiCheck의 readRound와 같은 식)

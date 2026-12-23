@@ -96,6 +96,21 @@ export const draftFacts = (draft: string): { id: string; text: string }[] =>
 /** 초안 fact id(d7, d7-2…)에서 실제 줄 번호를 읽는다 */
 export const draftLine = (id: string): number => Number(/^d(\d+)/.exec(id)?.[1] ?? 0)
 
+/**
+ * 파일에서 온 구획 표시 줄([슬라이드 4]·[2쪽]·[시트 요약])을 사람이 읽는 자리 이름으로 바꾼다.
+ * 그런 표시가 아니면 빈 글자. 근거 위치를 "초안 14행" 대신 "슬라이드 4"처럼 보여 주는 데 쓴다.
+ */
+export const sectionLabel = (line: string): string => {
+  const t = line.trim()
+  const slide = /^\[\s*슬라이드\s*(\d+)\s*\]$/.exec(t)
+  if (slide) return `슬라이드 ${slide[1]}`
+  const page = /^\[\s*(\d+)\s*쪽\s*\]$/.exec(t)
+  if (page) return `${page[1]}쪽`
+  const sheet = /^\[\s*시트\s*(.+?)\s*\]$/.exec(t)
+  if (sheet) return `시트 ${sheet[1]}`
+  return ''
+}
+
 /** 조건을 베껴 적었거나(비교말) 아직 할 일을 적은 줄(더 찾자 등)은 총수로 보지 않는다 */
 const looksLikeCondition = (line: string) => /(이상|이하|이내|미만|최소|최대|더\s|추가로|예정|하자|찾자|넣자|만들자|해야|필요해|목표로)/.test(line)
 
@@ -191,6 +206,14 @@ export const reviewItems = (ctx: Context): Item[] =>
     return { id: t.id, status: 'unknown', refs: [], message: clip(`${foundTxt}${missTxt} 조건은 초안에서 전체 수를 못 찾았어요. 그 줄을 넣고 다시 검수해 주세요.`) }
   })
 
-/** facts id → 사람이 읽는 위치. 실제 줄 번호로 "초안 7행"처럼 적는다 */
-export const reviewLocations = (ctx: Context): Record<string, string> =>
-  Object.fromEntries(ctx.facts.map((f) => [f.id, `초안 ${draftLine(f.id)}행`]))
+/** facts id → 사람이 읽는 위치. 파일 구획 표시가 있으면 "슬라이드 4"·"2쪽", 아니면 "초안 7행" */
+export const reviewLocations = (ctx: Context): Record<string, string> => {
+  const loc: Record<string, string> = {}
+  let section = ''
+  for (const f of ctx.facts) {
+    const s = sectionLabel(f.text)
+    if (s) section = s
+    loc[f.id] = section || `초안 ${draftLine(f.id)}행`
+  }
+  return loc
+}

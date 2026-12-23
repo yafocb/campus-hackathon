@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { UNKNOWN_MSG, verify, type Context, type Item } from '../src/ta/contract'
-import { clearTotal, draftFacts, parseCondition, reviewItems } from '../src/ta/review'
+import { clearTotal, draftFacts, parseCondition, reviewContext, reviewItems, reviewLocations, sectionLabel } from '../src/ta/review'
 import { rankToday, todayItems, waitingToday } from '../src/ta/today'
 import { askAiFacts, askItems, referencedTask } from '../src/ta/ask'
+import { obj } from '../src/ta/josa'
 import { scrub } from '../src/core/safety'
 import { answer } from '../src/ta/engine'
 import { revisionOf, type Snapshot, type TaTask } from '../src/ta/snapshot'
@@ -207,6 +208,52 @@ test('askAiFacts: 오늘은 M/D(요일)이라 가려지지 않고, 묻는 사람
   assert.equal(f.some((x) => x.id === 'me'), false)
   // 확인 차례 작업은 "결과물을 올렸고 {확인자}의 확인을 기다리는 중"으로 확인자를 밝힌다
   assert.match(text('task:B'), /결과물을 올렸고 지원님의 확인을 기다리는 중/)
+})
+
+test('askAiFacts: "지금 차례" 줄을 오늘 다음에 넣고, 할·확인 차례와 기다리는 사람을 나눈다', () => {
+  const s = snap({
+    userId: 'u',
+    members: [{ id: 'u', name: '김환' }, { id: 'c', name: '알라노' }],
+    tasks: [
+      task({ id: 'S', title: '설문 돌리고 모으기', doer: 'c', doerName: '알라노', status: 'submitted', turn: 'review', turnWho: ['u'], reviewers: ['u'] }),
+      task({ id: 'M', title: '일정·회의록 관리', doer: 'c', doerName: '알라노', turn: 'doer', turnWho: ['c'] }),
+      task({ id: 'B', title: '발표 원고', after: ['S'], turn: 'before', turnWho: ['u'], doer: 'u' }),
+    ],
+  })
+  const f = askAiFacts(s)
+  assert.equal(f[1].id, 'now') // today 바로 다음
+  assert.equal(f[1].text, `지금 차례: 나는 '설문 돌리고 모으기' 확인하기, 알라노님은 '일정·회의록 관리' 하기. 나머지는 앞 작업을 기다리는 중이에요.`)
+})
+
+test('askAiFacts: 앞 작업 담당이 묻는 사람이면 "담당 나"로, 조사는 작업 이름에 맞춘다', () => {
+  const s = snap({
+    userId: 'u',
+    members: [{ id: 'u', name: '김환' }],
+    tasks: [
+      task({ id: 'A', title: '보고서 초안', doer: 'u', doerName: '김환', turn: 'doer', turnWho: ['u'] }),
+      task({ id: 'B', title: '발표', after: ['A'], turn: 'before', turnWho: ['u'], doer: 'u', waitingOn: [{ id: 'A', title: '보고서 초안', doerName: '김환' }] }),
+    ],
+  })
+  const text = askAiFacts(s).find((x) => x.id === 'task:B')!.text
+  // 앞 작업 담당(A의 doer)이 나(u)라서 "담당 나", 그리고 "초안"에 맞춰 "을"
+  assert.match(text, /앞 작업인 보고서 초안\(담당 나\)을 기다리는 중/)
+})
+
+test('josa: 끝의 괄호를 빼고 그 앞 낱말 받침으로 조사를 고른다 (쉼표면 마지막 작업)', () => {
+  assert.equal(obj('보고서 초안(담당 김환님)'), '보고서 초안(담당 김환님)을')
+  assert.equal(obj('발표 원고(담당 알라노님)'), '발표 원고(담당 알라노님)를')
+  assert.equal(obj('보고서 초안(담당 가), 발표 원고(담당 나)'), '보고서 초안(담당 가), 발표 원고(담당 나)를')
+})
+
+test('review 위치: 파일 구획 표시를 따라 "슬라이드 4"·"2쪽"으로, 표시 전 줄은 "초안 N행"', () => {
+  assert.equal(sectionLabel('[슬라이드 4]'), '슬라이드 4')
+  assert.equal(sectionLabel('[2쪽]'), '2쪽')
+  assert.equal(sectionLabel('그냥 줄'), '')
+  const ctx = reviewContext(snap(), { kind: 'final' }, '앞 줄\n[슬라이드 4]\n발표 제목\n[2쪽]\n끝 줄')
+  const loc = reviewLocations(ctx)
+  assert.equal(loc['d1'], '초안 1행')
+  assert.equal(loc['d3'], '슬라이드 4')
+  assert.equal(loc['d5'], '2쪽')
 })
 
 test('askAiFacts: 마감에 남은 날을 붙이고, 늦은 작업을 한 줄로 모은다', () => {

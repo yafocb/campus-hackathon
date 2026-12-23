@@ -1,5 +1,5 @@
 import type { Context, Item } from './contract'
-import { obj } from './josa'
+import { obj, topic } from './josa'
 import { fmtDate, type Snapshot, type TaTask } from './snapshot'
 import { rankToday } from './today'
 
@@ -96,8 +96,12 @@ const turnPhrase = (s: Snapshot, t: TaTask): string => {
       return who.length ? `결과물을 올렸고 ${who.join('·')}의 확인을 기다리는 중` : '결과물을 올렸고 확인을 기다리는 중'
     }
     case 'before': {
-      // 앞 작업(아직 안 끝난 선행 작업)을 기다린다
-      const waits = t.waitingOn.map((w) => `${w.title}(담당 ${w.doerName ? `${w.doerName}님` : '없음'})`)
+      // 앞 작업(아직 안 끝난 선행 작업)을 기다린다. 그 앞 작업 담당이 묻는 사람이면 "담당 나"로 적는다
+      const waits = t.waitingOn.map((w) => {
+        const doerId = s.tasks.find((x) => x.id === w.id)?.doer
+        const who = doerId === s.userId ? '나' : w.doerName ? `${w.doerName}님` : '없음'
+        return `${w.title}(담당 ${who})`
+      })
       return waits.length ? `앞 작업인 ${obj(waits.join(', '))} 기다리는 중` : '앞 작업을 기다리는 중'
     }
     case 'open':
@@ -105,6 +109,29 @@ const turnPhrase = (s: Snapshot, t: TaTask): string => {
     case 'done':
       return '끝남'
   }
+}
+
+/**
+ * 지금 누구 차례인지 한 줄로 요약한다(프로젝트 카드의 "지금 차례"와 같은 내용).
+ * 할 차례(doer)·확인 차례(review)인 작업마다 "누가 'X' 하기/확인하기"를 적고,
+ * 앞 작업을 기다리는 작업이 있으면 "나머지는 앞 작업을 기다리는 중이에요."를 붙인다.
+ */
+const nowLine = (s: Snapshot): string => {
+  const name = (id: string) => {
+    if (id === s.userId) return '나'
+    const n = s.members.find((m) => m.id === id)?.name
+    return n ? `${n}님` : ''
+  }
+  const parts: string[] = []
+  for (const t of s.tasks) {
+    if (t.turn !== 'doer' && t.turn !== 'review') continue
+    const who = t.turnWho.map(name).filter(Boolean)
+    if (!who.length) continue
+    parts.push(`${topic(who.join('·'))} '${t.title}' ${t.turn === 'review' ? '확인하기' : '하기'}`)
+  }
+  const waiting = s.tasks.some((t) => t.turn === 'before')
+  if (!parts.length) return waiting ? '지금 차례: 지금 바로 움직일 사람이 없어요. 모두 앞 작업을 기다리는 중이에요.' : '지금 차례: 지금 움직일 작업이 없어요.'
+  return `지금 차례: ${parts.join(', ')}.${waiting ? ' 나머지는 앞 작업을 기다리는 중이에요.' : ''}`
 }
 
 /** AI에게 보낼 작업 한 줄: 이름, 담당, 차례, 목표일, 늦음, 먼저 끝나야 하는 작업, 완료 조건 */
@@ -126,7 +153,10 @@ const taskLine = (s: Snapshot, t: TaTask): string => {
  * nav:* 화면 안내는 넣지 않는다. 안내문 줄은 brief:N으로 둔다(긴 줄 나누기·8,000자 자르기는 transport가 한다).
  */
 export const askAiFacts = (s: Snapshot): { id: string; text: string }[] => {
-  const f: { id: string; text: string }[] = [{ id: 'today', text: `오늘은 ${dayKo(s.today)}이에요.` }]
+  const f: { id: string; text: string }[] = [
+    { id: 'today', text: `오늘은 ${dayKo(s.today)}이에요.` },
+    { id: 'now', text: nowLine(s) },
+  ]
   if (s.finalDue) f.push({ id: 'due', text: `최종 제출 마감은 ${fmtDate(s.finalDue)}이에요. ${remainKo(s.today, s.finalDue.day)}` })
   if (s.talk) f.push({ id: 'talk', text: `발표는 ${fmtDate(s.talk)}이에요. ${remainKo(s.today, s.talk.day)}` })
   if (s.mid) f.push({ id: 'mid', text: `중간 일정은 ${fmtDate(s.mid)}이에요. ${remainKo(s.today, s.mid.day)}` })
@@ -282,7 +312,7 @@ export const askItems = (s: Snapshot, question: string): Item[] => {
 
 export const askLocations = (s: Snapshot): Record<string, string> => {
   const loc: Record<string, string> = {
-    today: '오늘', due: '최종 제출 일정', talk: '발표 일정', mid: '중간 일정', late: '늦은 작업', progress: '전체 작업',
+    today: '오늘', now: '지금 차례', due: '최종 제출 일정', talk: '발표 일정', mid: '중간 일정', late: '늦은 작업', progress: '전체 작업',
     'nav:mine': '내 할 일', 'nav:all': '전체 작업', 'nav:vote': '투표 카드', 'nav:chat': '토론',
   }
   for (const t of s.tasks) loc[`task:${t.id}`] = `${t.topic} · ${t.title}`

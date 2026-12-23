@@ -387,14 +387,35 @@
     width: 46px;
     height: 46px;
   }
-  /* 창은 아래에서 올라오는 시트 */
+  /* 창은 아래에서 올라오는 시트. 글 칸 아래 "먼저 검수"까지 보이게 키우고 위쪽 여백을 줄인다 */
   .ta-window.window {
     top: auto;
     left: 8px;
     right: 8px;
     bottom: 0;
     width: auto;
-    height: min(76vh, 560px);
+    height: min(82vh, 640px);
     border-radius: 16px 16px 0 0;
+  }
+  /* 전신 그림 비율은 그대로 두고(머리 칸 크기 유지), 위아래 여백만 줄여 자리를 번다 */
+  .ta-window .ta-stage {
+    padding: 6px 12px 4px;
+  }
+  .ta-window .ta-bubble {
+    min-height: 40px;
+  }
+  .ta-window .ta-body {
+    padding-top: 8px;
+  }
+}
+
+/* 손가락 화면: touch.css의 .link 음수 여백(margin-block:-12px)이 조교 근거에도 걸려
+   여러 줄 인용끼리 겹친다. 조교 근거와 오늘 작업 이름만 음수 여백을 끈다 (touch.css는 그대로) */
+@media (pointer: coarse) {
+  .ta-quote.link,
+  .ta-quote.strong.link {
+    min-height: 0;
+    margin-block: 0;
+    padding-block: 4px;
   }
 }

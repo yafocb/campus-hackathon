@@ -43,7 +43,7 @@ export const closeTa = () => {
 export const toggleTa = () => (open ? closeTa() : openTa())
 
 /* ---- 인용을 누르면 조교 창을 닫고 그 자료 자리로 옮겨 잠깐 강조한다 (읽기 전용) ---- */
-export const navigateFromTa = (opt: { page: AppState['page']; taskId?: string; head?: boolean }) => {
+export const navigateFromTa = (opt: { page: AppState['page']; taskId?: string; head?: boolean; flash?: string }) => {
   if (state.screen === 'workspace') setPanel('tasks')
   else state.page = opt.page
   closeTa() // emit() → 다시 그린다. (창은 닫고 자료만 보여 준다)
@@ -51,9 +51,11 @@ export const navigateFromTa = (opt: { page: AppState['page']; taskId?: string; h
   const flash = () => {
     const el = opt.taskId
       ? document.querySelector<HTMLElement>(`[data-ta-task="${opt.taskId}"]`)
-      : opt.head
-        ? document.querySelector<HTMLElement>('.summary')
-        : document.querySelector<HTMLElement>('.page')
+      : opt.flash
+        ? document.querySelector<HTMLElement>(opt.flash)
+        : opt.head
+          ? document.querySelector<HTMLElement>('.summary')
+          : document.querySelector<HTMLElement>('.page')
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     el.classList.add('ta-flash')
