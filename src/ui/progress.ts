@@ -2,10 +2,11 @@ import { dayText, dday, esc, h, pct, shortDay } from './dom'
 import { portrait } from './portrait'
 import { taskRow } from './taskRow'
 import { DATE_NAMES } from '../core/dates'
+import { round1 } from '../core/fair'
 import type { Phase } from '../core/progress'
 import type { PlanTask } from '../core/types'
 import {
-  allDone, allTasks, daysLeft, dueDay, dueTime, emit, lateOf, locked, me, memberById, movers, overallProgress, phase, planned, quest, state,
+  allDone, allTasks, daysLeft, dueDay, dueTime, emit, goneOf, lateOf, locked, me, memberById, movers, overallProgress, phase, planned, quest, state,
   teamOf, turn,
 } from '../state/store'
 import type { Quest } from '../state/types'
@@ -43,11 +44,24 @@ const stagesOf = (q: Quest): { name: string; tasks: PlanTask[] }[] =>
 /** 아직 끝나지 않은 첫 단계. 앞 단계는 모두 끝났다는 뜻이다 */
 const stageNow = (q: Quest): string => stagesOf(q).find((s) => doneCount(q, s.tasks) < s.tasks.length)?.name ?? ''
 
-/** 게이지. 칸의 너비가 걸리는 시간이라서, 채워진 너비가 진척도와 같다 */
-export const gauge = (q: Quest = quest(), tasks: PlanTask[] = q.plan.tasks, small = true): string => {
+/** 사람끼리 견줄 때 쓰는 눈금 */
+interface Scale {
+  /** 막대를 끝까지 채우는 부담 점수 */
+  full: number
+  /** + 표시를 붙일 작업 (더 맡은 일, 새로 맡는 일) */
+  plus: (t: PlanTask) => boolean
+}
+
+/**
+ * 게이지. 칸의 너비가 걸리는 시간이라서, 채워진 너비가 진척도와 같다.
+ * scale을 넘기면 칸을 부담 점수로 재고, 막대의 길이도 full에 견준 만큼만 그린다.
+ */
+export const gauge = (q: Quest = quest(), tasks: PlanTask[] = q.plan.tasks, small = true, scale?: Scale): string => {
   const groups = byPhase(q, tasks)
-  return `<span class="gauge ${small ? 'small' : ''}" role="img" aria-label="${groups.map(([p, list]) => `${LOOKS[p][1]} ${list.length}개`).join(', ') || '작업 없음'}">${groups
-    .flatMap(([p, list]) => list.map((t) => `<i class="ph-${p}" style="--w:${t.hours}" title="${esc(t.title)} · ${LOOKS[p][1]}"></i>`)).join('')}</span>`
+  const size = (t: PlanTask) => (scale && q.plan.result?.points[t.id]) || t.hours
+  const length = scale ? ` style="--len:${(tasks.reduce((a, t) => a + size(t), 0) / scale.full).toFixed(4)}"` : ''
+  return `<span class="gauge ${small ? 'small' : ''}"${length} role="img" aria-label="${groups.map(([p, list]) => `${LOOKS[p][1]} ${list.length}개`).join(', ') || '작업 없음'}">${groups
+    .flatMap(([p, list]) => list.map((t) => `<i class="ph-${p}${scale?.plus(t) ? ' plus' : ''}" style="--w:${size(t)}" title="${esc(t.title)}${scale ? ` ${round1(size(t))}점` : ''} · ${LOOKS[p][1]}"></i>`)).join('')}</span>`
 }
 
 /* ---------------- 맨 위 요약 ---------------- */
@@ -133,9 +147,10 @@ const rowsOf = (q: Quest): Row[] => {
     return stagesOf(q).map(({ name, tasks: list }) => ({ tasks: list, label: `<span class="who"><b>${esc(name)}${name === now ? ' <i class="here">지금</i>' : ''}</b>${count(list)}</span>` }))
   }
   const order = (list: PlanTask[]) => [...list].sort((a, b) => PHASES.indexOf(phase(a.id, q)) - PHASES.indexOf(phase(b.id, q)))
-  const people = teamOf(q).map((m): Row => {
+  const gone = goneOf(q).filter((m) => tasks.some((t) => works[t.id].doer === m.id))
+  const people = [...teamOf(q), ...gone].map((m): Row => {
     const list = order(tasks.filter((t) => works[t.id].doer === m.id))
-    return { tasks: list, label: `${portrait(m)}<span class="who"><b>${esc(m.name)}</b>${count(list)}</span>` }
+    return { tasks: list, label: `${portrait(m)}<span class="who"><b>${esc(m.name)}</b>${gone.includes(m) ? `<small>나간 팀원 · ${list.length}개 끝</small>` : count(list)}</span>` }
   })
   const free = tasks.filter((t) => !works[t.id].doer)
   return free.length ? [...people, { tasks: free, label: `<span class="who"><b>맡을 사람 없음</b><small>${free.length}개</small></span>` }] : people

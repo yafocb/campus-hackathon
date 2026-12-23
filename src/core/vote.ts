@@ -6,6 +6,8 @@
 export type Change =
   | { kind: 'remove' | 'restore' | 'handover'; taskId: string }
   | { kind: 'day'; taskId: string; day: string }
+  /** 팀원이 빠지거나 들어와서 남은 일을 다시 나눈다. 이름은 기록에 그때 그대로 남긴다 */
+  | { kind: 'leave' | 'join'; who: string; name: string }
   /** 최종 제출일과 시각 */
   | { kind: 'due'; day: string; time: string }
   | { kind: 'scrap' }
@@ -31,6 +33,8 @@ export const changeText = (c: Change): string => {
     case 'restore': return '지운 작업 되살리기'
     case 'handover': return '다른 사람에게 넘기기'
     case 'day': return `목표일을 ${short(c.day)}로 바꾸기`
+    case 'leave': return `${c.name}님이 빠지고 남은 일 다시 나누기`
+    case 'join': return `${c.name}님이 들어오고 남은 일 다시 나누기`
     case 'due': return `최종 제출을 ${short(c.day)} ${c.time}으로 바꾸기`
     case 'scrap': return '프로젝트 지우기'
   }
@@ -44,9 +48,9 @@ export const WAIT_DAYS = 2
 export const daysSince = (at: number, now: number): number => Math.floor((now - at) / DAY)
 export const waitedOut = (at: number, now: number): boolean => daysSince(at, now) >= WAIT_DAYS
 
-/** 답이 없는 담당자의 작업을 넘기는 일은 그 담당자를 빼고 정한다 */
+/** 답이 없는 담당자의 작업을 넘기는 일은 그 담당자를 빼고 정한다. 팀에서 빠질 사람도 마찬가지다 */
 export const votersOf = (c: Change, team: string[], doerOf: (taskId: string) => string | undefined): string[] =>
-  c.kind === 'handover' ? team.filter((id) => id !== doerOf(c.taskId)) : team
+  c.kind === 'leave' ? team.filter((id) => id !== c.who) : c.kind === 'handover' ? team.filter((id) => id !== doerOf(c.taskId)) : team
 
 /** true 통과, false 부결, null 아직. 기한이 지나면 답하지 않은 사람은 기권으로 본다 */
 export const decide = (m: Pick<Motion, 'by' | 'at' | 'votes'>, voters: string[], now: number): boolean | null => {

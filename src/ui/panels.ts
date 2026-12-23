@@ -1,17 +1,20 @@
 import { ago, esc, h, timeText } from './dom'
+import { teamCompare } from './fair'
 import { portrait } from './portrait'
 import { gauge } from './progress'
 import { copyButton, reportText } from './share'
 import { bindFiles, outputText, taskRow } from './taskRow'
+import { teamChange, teamVotes } from './teamChange'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
 import { suggestRebalance } from '../ai/assign'
 import { round1 } from '../core/fair'
 import { canTake } from '../core/help'
 import { addSubTopic, addTask, addTopic, askHelp, say } from '../state/project'
 import {
-  allTasks, contribution, locked, me, memberById, memberProgress, quest, reviewers, state, waitingFor,
+  allDone, allTasks, contribution, goneOf, locked, me, memberById, memberProgress, quest, reviewers, state, waitingFor,
 } from '../state/store'
 import { ROLES, roleMeta } from '../state/roles'
+import { oneShare, sharesOf } from '../state/team'
 import type { RoleKey, Task } from '../state/types'
 
 /** 2D 프로젝트 화면의 탭과 3D 공간의 창이 함께 쓰는 내용 */
@@ -23,8 +26,9 @@ const skipped = new Set<string>()
 export const nudgeBox = (): HTMLElement | null => {
   if (locked()) return null
   const points = state.plan.result?.points ?? {}
+  const [share, usual] = [sharesOf(), oneShare()]
   const nudge = suggestRebalance(
-    state.members,
+    state.members.map((m) => ({ id: m.id, name: m.name, less: usual - share[m.id] })),
     allTasks().map((t) => ({ taskId: t.id, title: t.title, ownerId: t.ownerId ?? '', points: points[t.id] ?? t.hours, done: t.done })),
   )
   if (!nudge || nudge.fromId !== me().id || state.plan.works[nudge.taskId].help) return null
@@ -163,13 +167,20 @@ const removedList = (): HTMLElement | null => {
 let logOpen = false
 const LOG_SHORT = 8
 
+/** 맡은 점수와 끝낸 점수를 숫자로 */
+const recordText = (id: string): string => {
+  const c = contribution(id)
+  return `맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}`
+}
+
 export const teamPanel = (): HTMLElement => {
-  const wrap = h('div')
+  const wrap = h('div', {}, teamCompare())
+  const votes = teamVotes()
+  if (votes) wrap.prepend(votes)
 
   for (const m of state.members) {
     const meta = m.role ? roleMeta(m.role) : undefined
     const mp = memberProgress(m.id)
-    const c = contribution(m.id)
     wrap.appendChild(h('div', { class: 'member' }, `
       ${portrait(m)}
       <div>
@@ -179,14 +190,24 @@ export const teamPanel = (): HTMLElement => {
           <span class="frac">${mp.total ? `${mp.total}개 중 <b>${mp.done}개</b> 끝` : '맡은 일 없음'}</span>
         </div>
         <div class="muted now">${esc(m.status)}</div>
-        ${gauge(quest(), state.plan.tasks.filter((t) => state.plan.works[t.id].doer === m.id))}
-        <div class="muted nums">
-          맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}
-        </div>
+        <div class="muted nums">${recordText(m.id)}</div>
+      </div>`))
+  }
+  for (const m of goneOf(quest())) {
+    const did = allTasks().filter((t) => t.ownerId === m.id)
+    wrap.appendChild(h('div', { class: 'member gone' }, `
+      ${portrait(m)}
+      <div>
+        <div class="top"><b>${esc(m.name)}</b><span class="pill">나간 팀원</span><span class="frac">${did.length ? `<b>${did.length}개</b> 끝` : '끝낸 일 없음'}</span></div>
+        ${did.length ? `<div class="muted now">${did.map((t) => esc(t.title)).join(', ')}</div>` : ''}
+        <div class="muted nums">${recordText(m.id)}</div>
       </div>`))
   }
 
-  wrap.appendChild(copyButton('기여 기록 복사', () => reportText(quest())))
+  const tools = h('div', { class: 'team-tools' })
+  if (!locked() && !allDone()) tools.appendChild(teamChange())
+  tools.appendChild(copyButton('기여 기록 복사', () => reportText(quest())))
+  wrap.appendChild(tools)
 
   const { log } = quest()
   const shown = [...log].reverse().slice(0, logOpen ? undefined : LOG_SHORT)

@@ -24,9 +24,10 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
+import { toast } from './ui/toast'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
-import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
+import { firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -68,6 +69,12 @@ let last = ''
 const render = () => {
   // 홈 섬 화면의 애니메이션/입력 리스너는 다시 그리기 전에 먼저 정리한다
   cleanupCampus()
+  // 보고 있던 프로젝트에서 내가 빠지게 됐으면 대시보드로 돌아간다
+  if (!joined() && (state.screen === 'project' || (state.screen === 'workspace' && state.place === 'office'))) {
+    if (goneOf(quest()).includes(me())) toast(`‘${state.project.name}’ 팀에서 나갔어요. 끝낸 일과 경험치는 남아 있어요.`)
+    pickCurrent()
+    state.screen = 'home'
+  }
   const { screen } = state
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')

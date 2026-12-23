@@ -39,6 +39,9 @@ export const quest = (): Quest => state.quests.find((q) => q.id === state.curren
 
 export const teamOf = (q: Quest): Member[] => state.people.filter((p) => q.team.includes(p.id))
 
+/** 나간 팀원 */
+export const goneOf = (q: Quest): Member[] => state.people.filter((p) => q.gone?.some((g) => g.id === p.id))
+
 export const state: AppState = {
   screen: 'home',
   page: 'board',
