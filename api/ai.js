@@ -3,8 +3,9 @@ import prompt from '../src/core/prompt.json' with { type: 'json' }
 /**
  * AI에게 묻는 서버 함수 (Vercel). 열쇠를 브라우저에 두지 않으려고 서버를 거친다.
  *   GET   → { ready, by }    지금 AI를 쓸 수 있는지, 누구에게 먼저 묻는지(baze, claude, gemini, gateway)
- *   POST  → { ok, answer }   안내문에서 할 일 뽑기(brief), 결과물 먼저 살펴보기(check)
- * 아무나 AI를 공짜로 쓰는 통로가 되지 않게, 정해진 두 가지 일만 하고 요청문은 여기서 직접 만든다.
+ *   POST  → { ok, answer }   안내문에서 할 일 뽑기(brief), 결과물 먼저 살펴보기(check), 배정한 까닭 설명하기(why),
+ *                            큰 작업 나누기(split), 발표 예상 질문(questions), 토론에서 할 일 뽑기(chat)
+ * 아무나 AI를 공짜로 쓰는 통로가 되지 않게, 정해진 여섯 가지 일만 하고 요청문은 여기서 직접 만든다.
  */
 export const config = { maxDuration: 60 }
 
@@ -29,11 +30,11 @@ const LEAST = 8_000
 
 /** 여러 AI에게 묻는 시간을 모두 더해 이만큼 답이 없으면 멈춘다. maxDuration보다 짧아야 까닭을 알려 줄 수 있다 */
 const WAIT = 45_000
-/** 한 곳에서 10분에 물을 수 있는 횟수 */
-const LIMIT = 20
+/** 한 곳에서 10분에 물을 수 있는 횟수. 강의실에서는 여럿이 같은 와이파이를 쓰므로 넉넉하게 둔다 */
+const LIMIT = 60
 const WINDOW = 10 * 60_000
 /** 읽어 볼 것도 없이 큰 요청 */
-const MAX_BODY = 100_000
+const MAX_BODY = 200_000
 
 const { limits } = prompt
 
@@ -112,13 +113,21 @@ const PRIVATE = [
 
 /** 글을 가리고, 자료를 감싼 표시를 자료 안에서 닫지 못하게 한다 */
 const clean = (text) =>
-  PRIVATE.reduce((t, [find, to]) => t.replace(find, to), text).replace(/<\s*\/?\s*(?:안내문|작업|조건|결과물)\s*>/g, '')
+  PRIVATE.reduce((t, [find, to]) => t.replace(find, to), text)
+    .replace(/<\s*\/?\s*(?:안내문|작업|조건|결과물|계산결과|질문|과제|발표내용|이미있는일|토론)\s*>/g, '')
 
 /** 글이 아니면 400, 정한 길이를 넘으면 413 */
 const textIn = (value, max) => {
   if (typeof value !== 'string') throw new Refusal(400, 'bad-input')
   if (value.length > max) throw new Refusal(413, 'too-long')
   return clean(value).trim()
+}
+
+/** 비어 있으면 안 되는 글 */
+const needed = (value, max) => {
+  const text = textIn(value, max)
+  if (!text) throw new Refusal(400, 'bad-input')
+  return text
 }
 
 /** 지시는 system에, 자료는 user에 따로 담는다. 자료에 섞인 지시를 따르지 않게 하려는 것이다 */
@@ -141,10 +150,13 @@ const JOBS = {
     if (conditions.length > limits.conditions) throw new Refusal(413, 'too-long')
     const name = textIn(title, limits.line)
     const lines = conditions.map((c) => textIn(c, limits.line))
+    const inside = file ? textIn(file.text, limits.file) : ''
     const work = [
       ['메모: ', textIn(memo, limits.memo)],
       ['링크 주소: ', textIn(link, limits.line)],
-      [`파일(${file ? textIn(file.name, limits.line) : ''}) 내용:\n`, file ? textIn(file.text, limits.file) : ''],
+      // AI는 쪽수나 글자 수를 세면 자주 틀려서, 브라우저가 파일에서 정확히 센 것을 함께 준다
+      ['세어 둔 것: ', inside && textIn(file.facts ?? '', limits.line)],
+      [`파일(${file ? textIn(file.name, limits.line) : ''}) 내용${file?.cut ? ' (길어서 앞부분만 넣음)' : ''}:\n`, inside],
     ].filter(([, text]) => text)
     if (!name || lines.includes('') || !work.length) throw new Refusal(400, 'bad-input')
     return {
@@ -156,6 +168,19 @@ const JOBS = {
       }),
     }
   },
+  why: ({ question, facts }) => ({
+    max_tokens: 2_000,
+    messages: messagesOf(prompt.why, { question: needed(question, limits.line), facts: needed(facts, limits.facts) }),
+  }),
+  split: ({ task }) => ({ max_tokens: 2_000, messages: messagesOf(prompt.split, { task: needed(task, limits.memo) }) }),
+  questions: ({ task, brief = '', talk }) => ({
+    max_tokens: 4_000,
+    messages: messagesOf(prompt.questions, { task: needed(task, limits.line), brief: textIn(brief, limits.brief), talk: needed(talk, limits.talk) }),
+  }),
+  chat: ({ known = '', lines }) => ({
+    max_tokens: 4_000,
+    messages: messagesOf(prompt.chat, { known: textIn(known, limits.facts), lines: needed(lines, limits.talk) }),
+  }),
 }
 
 const readJob = async (request) => {

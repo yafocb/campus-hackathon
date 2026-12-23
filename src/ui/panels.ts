@@ -1,3 +1,4 @@
+import { addChatHelp } from './aiChat'
 import { ago, esc, h, timeText } from './dom'
 import { teamCompare } from './fair'
 import { portrait } from './portrait'
@@ -253,7 +254,9 @@ export const chatLog = (): HTMLElement => {
     `
     wrap.appendChild(el)
   }
-  queueMicrotask(() => wrap.parentElement?.scrollTo(0, wrap.parentElement.scrollHeight))
+  const toEnd = () => wrap.parentElement?.scrollTo(0, wrap.parentElement.scrollHeight)
+  addChatHelp(wrap, toEnd)
+  queueMicrotask(toEnd)
   return wrap
 }
 

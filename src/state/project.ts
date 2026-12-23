@@ -5,7 +5,7 @@ import { analyzeBrief, mergeAnswer, readAiAnswer } from '../core/brief'
 import { addDays, LAST_TIME, todayText } from '../core/dates'
 import { BASE_SUITS, FINISH_BONUS, SUITS, TITLE_MAX, TROPHY, trophyChecks, XP_PER_POINT } from '../core/growth'
 import * as help from '../core/help'
-import { assignPlan, countTasks, dropTask, planFrom, splitTask, type Piece } from '../core/plan'
+import { assignPlan, countTasks, dropTask, planFrom, splitTask, type Parts, type Piece } from '../core/plan'
 import { accept, askJudges, cancelBlock, extend, judgesFor, newWork, sendBack, startWorks, submit, unaccept, type Output, type Work } from '../core/progress'
 import { movedDays, pushDays, targetDays } from '../core/schedule'
 import { fileName, isScrapped } from '../core/shared'
@@ -544,22 +544,24 @@ export const addTask = (subId: string, title: string, hours: number) => {
   done()
 }
 
-/** 작업을 둘로 나눈다. 시작한 뒤에는 내 작업만 나눌 수 있고, 점수도 시간만큼 나뉜다 */
-export const splitWork = (taskId: string, first: string, rest: Piece) => {
+/** 작업을 둘로 나눈다. 시작한 뒤에는 내 작업만 나눌 수 있고, 점수도 시간만큼 나뉜다. parts는 AI가 나눠 준 완료 조건 */
+export const splitWork = (taskId: string, first: string, rest: Piece, parts?: Parts) => {
   const { plan } = state
   const title = hide(first)
   const second = { ...rest, title: hide(rest.title) }
   const id = uid('t')
   const task = planTask(taskId)!
-  if (!quest().startedAt) {
-    plan.tasks = splitTask(plan.tasks, taskId, title, second, id)
-    return
+  const cut = () => {
+    plan.tasks = splitTask(plan.tasks, taskId, title, second, id, parts && { first: parts.first.map(hide), second: parts.second.map(hide) })
+    // 분량이나 형식 같은 제출 조건은 다 만든 뒤에야 볼 수 있어서 나중 조각에서 확인한다
+    if (parts) for (const c of plan.terms) if (c.taskId === taskId) c.taskId = id
   }
+  if (!quest().startedAt) return cut()
   if (locked()) return
   const w = plan.works[taskId]
   if (w.doer !== me().id || w.status !== 'todo') throw new Error('아직 올리지 않은 내 작업만 나눌 수 있어요')
   if (editing(taskId)) throw new Error('이 작업을 고치자는 제안이 끝난 뒤에 나눌 수 있어요')
-  plan.tasks = splitTask(plan.tasks, taskId, title, second, id)
+  cut()
   const r = plan.result!
   r.points[id] = (r.points[taskId] * second.hours) / task.hours
   r.points[taskId] -= r.points[id]
@@ -584,6 +586,22 @@ export const addTopic = (title: string) => {
   state.project.topics.push({ id: uid('g'), title: hide(title.trim()), subs: [] })
   tell('대주제를 추가했어요')
   emit()
+}
+
+/** 토론에서 나온 일이 모이는 대주제. 그 안의 소주제는 분야마다 하나씩이다 */
+export const FROM_CHAT = '토론에서 나온 일'
+
+/** 토론에서 고른 일을 작업으로 넣는다. 직접 더한 작업처럼 담당자 없이 열리고, 나선 사람이 맡는다 */
+export const addFromChat = (items: { title: string; hours: number; role: RoleKey; sub: string }[]) => {
+  if (locked()) return
+  const topicOf = () => state.project.topics.find((t) => t.title === FROM_CHAT)
+  for (const { title, hours, role, sub } of items) {
+    if (!topicOf()) addTopic(FROM_CHAT)
+    const { id, subs } = topicOf()!
+    const subOf = () => subs.find((s) => s.title === sub)
+    if (!subOf()) addSubTopic(id, sub, role)
+    addTask(subOf()!.id, title, hours)
+  }
 }
 
 /* ---------------- 그 밖에 ---------------- */

@@ -1,3 +1,5 @@
+import { partsIn, splitHelp } from './aiSplit'
+import { bindWhy } from './aiWhy'
 import { beforeLeave, EXIT } from './route'
 import { esc, h } from './dom'
 import { planCompare } from './fair'
@@ -63,6 +65,7 @@ export const renderAssign = (): HTMLElement => {
             const mult = played.get(t.from ?? t.id)
             return `<li><b>${esc(t.title)}</b> <span class="mono">${round1(r.points[t.id])}점</span>
               ${mult ? `<span class="amber mono">×${mult.toFixed(1)}</span>` : ''}
+              ${m.isMe ? `<button class="btn sm" data-ask-why="${t.id}" aria-expanded="false" hidden>왜 제가 이 일이에요?</button>` : ''}
               ${mult || !canRefuse ? '' : `<button class="btn sm" data-refuse="${t.id}">이 일은 못 하겠어요</button>`}</li>`
           }).join('') || '<li>맡은 작업이 없어요</li>'}</ul>
           ${tasks.length ? `<details class="reasons" data-why="${m.id}" ${opened.has(m.id) ? 'open' : ''}><summary>왜 이렇게 나눴나요?</summary>
@@ -96,6 +99,7 @@ export const renderAssign = (): HTMLElement => {
           <button class="btn sm" id="split">둘로 나누기</button><div class="slot"></div></div>` : ''}
         <div class="assign-list">${members.map(card).join('')}</div>
         <p class="muted" style="font-size:13px;margin:-8px 0 22px">못 하겠다는 말은 팀 전체에서 ${MAX_REFUSALS}번까지 할 수 있어요. ${MAX_REFUSALS - plan.refusals.length}번 남았어요.</p>
+        <section id="why"></section>
 
         <h3 class="mini">적어 낸 시간대로 나눴다면?</h3>
         <table class="compare">
@@ -136,16 +140,16 @@ export const renderAssign = (): HTMLElement => {
       else demoRelief(members.find((m) => m.isMe)!.id)
       draw()
     })
-    click('#split', () => openIn(root.querySelector<HTMLElement>('.split .slot')!, 'split', () => miniForm(
+    click('#split', () => openIn(root.querySelector<HTMLElement>('.split .slot')!, 'split', () => splitHelp(big!, miniForm(
       `<div class="line"><input name="first" value="${esc(big!.title)} 1" aria-label="첫 번째 이름" /></div>
        <div class="line"><input name="second" value="${esc(big!.title)} 2" aria-label="두 번째 이름" />
          <label class="hours"><input type="number" name="hours" min="1" max="${big!.hours - 1}" value="${Math.floor(big!.hours / 2)}" aria-label="두 번째 시간" /> 시간</label>
          <button class="btn sm primary">나누고 다시 배정</button></div>`,
       (d) => {
-        splitWork(big!.id, String(d.get('first')), { title: String(d.get('second')), hours: Number(d.get('hours')) })
+        splitWork(big!.id, String(d.get('first')), { title: String(d.get('second')), hours: Number(d.get('hours')) }, partsIn(d))
         draw()
       },
-    )))
+    ))))
     click('#trial', () => {
       if (trial) endTrial()
       else {
@@ -163,6 +167,7 @@ export const renderAssign = (): HTMLElement => {
       assignAll()
       startProject()
     })
+    bindWhy(root)
   }
 
   draw()
