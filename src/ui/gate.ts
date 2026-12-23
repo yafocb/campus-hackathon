@@ -16,7 +16,7 @@ export const renderGate = (): HTMLElement => {
     <form class="gate-form">
       <label for="nick"><i class="ico house"></i>캠퍼스 로그인<small>GUEST</small></label>
       <input id="nick" aria-label="닉네임" autocomplete="nickname" maxlength="8" required placeholder="닉네임을 입력하세요">
-      <button class="btn primary">시작하기</button><small>실명 대신 닉네임을 적어 주세요 · 이 기기에만 저장</small>
+      <button class="btn primary">시작하기</button><small>실명은 적지 마세요 · 이 기기에만 저장</small>
     </form></div>
     <div class="friends" aria-hidden="true"><span>오늘도 같이 힘내자!</span><i></i><i></i><i></i></div>`,
   )

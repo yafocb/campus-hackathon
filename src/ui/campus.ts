@@ -89,6 +89,8 @@ export const renderCampus = (): HTMLElement => {
   traveller.querySelector('span')!.textContent = me().name
   sprite.style.backgroundImage = `url(${spriteOf(me().id)})`
 
+  /** 자판이 없는 기기에는 방향키와 E를 안내하지 않는다 */
+  const touch = matchMedia('(hover: none)').matches
   const stop = new AbortController()
   const keys = new Set<string>()
   // raf id, 직전 시각, 목표 거리, 바라보는 쪽, 직전 안내문, 지도 배율/이동량
@@ -208,8 +210,8 @@ export const renderCampus = (): HTMLElement => {
     atlas.classList.toggle('at-door', dist < 42 || dist > TOTAL - 42)
     if (label !== lastLabel) {
       lastLabel = label
-      visit.textContent = `${label}  [E]`
-      help.textContent = dist < 18 ? '홈 섬에 도착했어요' : dist > TOTAL - 18 ? state.project.name : '방향키로 이동하거나 목적지를 누르세요'
+      visit.textContent = touch ? label : `${label}  [E]`
+      help.textContent = dist < 18 ? '홈 섬에 도착했어요' : dist > TOTAL - 18 ? state.project.name : touch ? '가고 싶은 곳을 누르면 걸어가요' : '방향키로 이동하거나 목적지를 누르세요'
     }
     raf = requestAnimationFrame(frame)
   }
