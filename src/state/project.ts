@@ -1,6 +1,6 @@
 import type { Member, Quest, RoleKey } from './types'
 import { applyToMembers } from '../core/adapter'
-import { analyzeBrief, readAiAnswer } from '../core/brief'
+import { analyzeBrief, mergeAnswer, readAiAnswer } from '../core/brief'
 import { addDays, LAST_TIME, todayText } from '../core/dates'
 import { BASE_SUITS, FINISH_BONUS, SUITS, TITLE_MAX, TROPHY, trophyChecks, XP_PER_POINT } from '../core/growth'
 import * as help from '../core/help'
@@ -70,12 +70,12 @@ export const readBrief = (text: string) => {
   state.project.dates = a.dates
 }
 
-/** 다른 AI에게 받아 온 답변으로 바꾼다. 답변에 없는 날짜와 조건은 규칙으로 찾은 것을 남긴다 */
+/** AI의 답변으로 바꾼다. 답변에 없는 날짜와 조건은 규칙으로 찾은 것을 남긴다. 쓰던 목록은 건드리지 않아 되돌릴 수 있다 */
 export const applyAnswer = (answer: string) => {
-  const { brief, terms } = state.plan
+  const { brief } = state.plan
   const a = readAiAnswer(answer, brief)
-  state.plan = planFrom({ terms, ...a, safeText: brief })
-  if (a.dates) state.project.dates = a.dates
+  state.plan = { ...planFrom({ ...mergeAnswer(a, state.plan), safeText: brief }), reader: 'ai' }
+  state.project.dates = a.dates ?? structuredClone(state.project.dates)
 }
 
 /** 최종 제출일을 정한다. 이미 시작했으면 남은 작업의 목표일도 다시 잡는다 */
