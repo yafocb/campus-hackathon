@@ -22,7 +22,7 @@ export const mockMembers = (): Member[] => [
   },
   {
     id: 'm2',
-    name: '환',
+    name: '도윤',
     avatarColor: '#8ab4ff',
     skill: score({ planning: 4, backend: 4, pm: 3, deck: 2, present: 2, frontend: 2, design: 1 }),
     taste: score({ planning: 4, backend: 4, pm: 2, deck: 1, present: 1, frontend: 2, design: 1 }),
@@ -35,7 +35,7 @@ export const mockMembers = (): Member[] => [
   },
   {
     id: 'm3',
-    name: '지원',
+    name: '하린',
     avatarColor: '#c89bff',
     skill: score({ design: 5, deck: 4, planning: 3, frontend: 2, present: 3, backend: 1, pm: 2 }),
     taste: score({ design: 5, deck: 3, planning: 2, frontend: 2, present: 2, backend: 0, pm: 1 }),
@@ -48,7 +48,7 @@ export const mockMembers = (): Member[] => [
   },
   {
     id: 'm4',
-    name: '알라노',
+    name: '서우',
     avatarColor: '#ffb86b',
     skill: score({ pm: 5, present: 4, planning: 4, backend: 3, frontend: 3, deck: 3, design: 2 }),
     taste: score({ pm: 4, present: 3, planning: 4, backend: 3, frontend: 2, deck: 2, design: 1 }),
@@ -60,6 +60,13 @@ export const mockMembers = (): Member[] => [
     status: '진척도 점검 중',
   },
 ]
+
+/** 데모용 팀원의 예전 이름. 전에 저장한 기록이나 함께 쓰던 프로젝트를 열면 지금 이름으로 바꿔 준다 */
+const OLD_NAMES: Record<string, string> = { m2: '환', m3: '지원', m4: '알라노' }
+export const freshNames = (people: { id: string; name: string }[]): void => {
+  const now = mockMembers()
+  for (const p of people) if (OLD_NAMES[p.id] === p.name) p.name = now.find((m) => m.id === p.id)!.name
+}
 
 /** 데모용 팀원의 방. 놀러 갔을 때 비어 있지 않게 */
 export const mockProfiles = (): Record<string, Profile> => ({

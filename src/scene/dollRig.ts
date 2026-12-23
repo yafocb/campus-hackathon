@@ -15,6 +15,8 @@ export const CH = H * Q
 const COLS = 8
 const ROWS = 6
 
+import type { Breather } from './breathe'
+
 export type Ctx = CanvasRenderingContext2D
 export type Point = [x: number, y: number]
 /** [왼쪽, 오른쪽] (보는 사람 쪽에서) */
@@ -322,8 +324,9 @@ const IDLE = [0, -1, -1, -2, -2, -1, -1, 0]
 
 /* ---------------- 그리기 ---------------- */
 
-/** 동작 그림 한 장(가로 8칸, 세로 6줄)을 만든다 */
-export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement => {
+/** 동작 그림 한 장(가로 8칸, 세로 6줄)을 만든다.
+ * breathe는 일정 시간마다 브라우저에 차례를 돌려주는 숨 틈(없으면 쉬지 않고 한 번에 그린다 — 시험용) */
+export const animate = async (p: Pieces, star: HTMLImageElement, breathe: Breather = async () => {}): Promise<HTMLCanvasElement> => {
   const sheet = canvas(W * COLS, H * ROWS, false)
   const big = canvas(CW, CH, false)
   const half = canvas(CW / 2, CH / 2, false)
@@ -345,6 +348,7 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
   const hands = armOf(p.hands)
   const sleeves = armOf(p.sleeves)
   const legs = legOf(p.legs)
+  await breathe()
   const arm = (g: Ctx, h: Ctx, s: Ctx, at: Point, [upper, lower]: Arm, held?: Ctx) => {
     const b = { upper, lower, mid: ARM[0], end: ARM[0] + ARM[1] + slide }
     if (held) {
@@ -425,12 +429,28 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
     if (m.over) reach()
   }
 
-  /* 앞을 보고 걷고 뛰는 조각. 얼굴과 가슴이 가는 쪽으로 조금 쏠릴 뿐 폭은 그대로다 */
+  /* 앞을 보고 걷고 뛰는 조각. 얼굴과 가슴이 가는 쪽으로 조금 쏠릴 뿐 폭은 그대로다.
+   * 한 조각 돌릴 때마다(칸 너비만큼 가로로 훑어 그려 무겁다) 숨을 돌린다 */
+  await breathe()
   const face = turned(p.head[0], 2.5, 26)
+  await breathe()
   const chest = turned(p.torso, 1.5, 20)
+  await breathe()
   const seat = turned(p.hips, 1.05, 24)
+  await breathe()
   const cloak = hood && each(hood, (h) => turned(h, 1.5, 20))
   const upper = canvas(CW, CH, false)
+
+  // 조각마다 "그림이 있는 네모"를 미리 한 번 재어 둔다. 이 측정은 조각당 한 번뿐이라
+  // (lay·bend가 WeakMap에 저장해 다시 쓴다) 안 하면 첫 걷기 칸에 모두 몰려 그 칸만 길게 멈춘다.
+  // 여기서 미리, 조각 하나 잴 때마다 숨을 돌리면 어느 한 칸에도 몰리지 않는다. 총 일은 똑같다.
+  const warm = [
+    ...hands, ...sleeves, ...legs, face, chest, seat, ...(cloak ?? []),
+    p.pack, p.torso, p.hips, p.head[0], p.head[1], p.held,
+    ...p.palms, ...p.shoes, ...p.legs, ...p.sleeves, ...(p.cape ?? []), ...(p.hood ?? []),
+    ...p.still.map((l) => l.g),
+  ]
+  for (const g of warm) { area(g); await breathe() }
   const onward = (g: Ctx, m: Step, gait: Gait) => {
     /** 윗몸을 허리를 축으로 기울여 얹는다 */
     const leaning = (draw: (c: Ctx) => void) => {
@@ -469,23 +489,33 @@ export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement =>
     })
   }
 
-  IDLE.forEach((dy, c) =>
+  // 한 칸 그릴 때마다 (시간이 찼으면) 브라우저에 차례를 돌려준다. 칸 하나는 느린 기기에서도 짧다
+  for (let c = 0; c < IDLE.length; c++) {
+    const dy = IDLE[c]
     cell(c, 0, (g) => {
       p.still.forEach((l, i) => {
         const img = c === 3 && i === p.still.length - 1 ? p.head[1] : l.g
         lay(g, img, 0, l.legs ? 0 : dy * Q)
       })
-    }),
-  )
-  WALK.forEach((m, c) => cell(c, 1, (g) => onward(g, m, WALKING)))
-  RUN.forEach((m, c) => cell(c, 2, (g) => onward(g, m, RUNNING)))
-  WORK.forEach((m, c) => cell(c, 3, (g) => front(g, m)))
-  WAVE.forEach((m, c) => cell(c, 4, (g) => front(g, m)))
-  joy(Math.min(...p.still.map((l) => Math.floor((area(l.g)[1] + 2) / Q)))).forEach((m, c) => cell(c, 5, (g) => front(g, m), m.star ? star : undefined))
+    })
+    await breathe()
+  }
+  for (let c = 0; c < WALK.length; c++) { cell(c, 1, (g) => onward(g, WALK[c], WALKING)); await breathe() }
+  for (let c = 0; c < RUN.length; c++) { cell(c, 2, (g) => onward(g, RUN[c], RUNNING)); await breathe() }
+  for (let c = 0; c < WORK.length; c++) { cell(c, 3, (g) => front(g, WORK[c])); await breathe() }
+  for (let c = 0; c < WAVE.length; c++) { cell(c, 4, (g) => front(g, WAVE[c])); await breathe() }
+  const JOY = joy(Math.min(...p.still.map((l) => Math.floor((area(l.g)[1] + 2) / Q))))
+  for (let c = 0; c < JOY.length; c++) { const m = JOY[c]; cell(c, 5, (g) => front(g, m), m.star ? star : undefined); await breathe() }
 
-  // 원래 캐릭터처럼 가장자리를 반투명 없이 끊는다
+  // 원래 캐릭터처럼 가장자리를 반투명 없이 끊는다. 점이 많아(72만) 조각내어 지나가며 숨을 돌린다
   const img = sheet.getImageData(0, 0, W * COLS, H * ROWS)
-  for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] < 128 ? 0 : 255
+  const data = img.data
+  const CHUNK = 4 * W * H // 한 번에 한 줄(세로 1칸)만큼씩
+  for (let base = 3; base < data.length; base += CHUNK) {
+    const stop = Math.min(data.length, base + CHUNK)
+    for (let i = base; i < stop; i += 4) data[i] = data[i] < 128 ? 0 : 255
+    await breathe()
+  }
   sheet.putImageData(img, 0, 0)
   return sheet.canvas
 }
