@@ -1,4 +1,5 @@
 import { h } from './dom'
+import { scrubShort } from '../core/safety'
 import { goHome, state } from '../state/store'
 
 /**
@@ -16,7 +17,7 @@ export const renderGate = (): HTMLElement => {
     <form class="gate-form">
       <label for="nick"><i class="ico house"></i>캠퍼스 로그인<small>GUEST</small></label>
       <input id="nick" aria-label="닉네임" autocomplete="nickname" maxlength="10" required placeholder="닉네임을 입력하세요">
-      <button class="btn primary">시작하기</button><small>닉네임으로 체험하기 · 이 기기에 저장</small>
+      <button class="btn primary">시작하기</button><small>다른 사람에게 보여요 · 기기에 저장</small>
     </form></div>
     <div class="friends" aria-hidden="true"><span>오늘도 같이 힘내자!</span><i></i><i></i><i></i></div>`,
   )
@@ -31,8 +32,9 @@ export const renderGate = (): HTMLElement => {
     e.preventDefault()
     const nick = input.value.trim()
     const taken = state.people.some((m) => m !== first && m.name === nick)
-    if (!nick || taken) {
-      input.setCustomValidity(taken ? '같은 이름의 팀원이 있어요. 다른 닉네임을 적어 주세요.' : '닉네임을 입력해 주세요.')
+    const secret = scrubShort(nick).text !== nick
+    if (!nick || taken || secret) {
+      input.setCustomValidity(taken ? '같은 이름의 팀원이 있어요. 다른 닉네임을 적어 주세요.' : secret ? '학번이나 연락처 대신 닉네임을 적어 주세요.' : '닉네임을 입력해 주세요.')
       input.reportValidity()
       return
     }

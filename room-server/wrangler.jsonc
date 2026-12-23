@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mogak-room-server",
+  "main": "src/index.ts",
+  // 섬·팀 작업실의 WebSocket Hibernation과 자동 응답(ping/pong)이 켜지는 날짜
+  "compatibility_date": "2026-04-07",
+  // 사용 통계 전송 끄기 (CLI 환경변수 WRANGLER_SEND_METRICS=false도 scripts에서 함께 끈다)
+  "send_metrics": false,
+  // 로그·추적을 남기지 않는다 (닉네임·위치·IP를 저장소나 로그에 남기지 않기 위해)
+  "observability": { "enabled": false },
+  // 무료 요금제에서 쓸 수 있는 SQLite 기반 Durable Object
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+  "vars": {
+    // 연결을 받을 웹페이지 주소 (쉼표로 여러 개). localhost와 아래 프리뷰 정규식은 코드에서 따로 허용한다
+    "ALLOWED_ORIGINS": "https://campus-hackathon-wine.vercel.app",
+    // 이 프로젝트의 Vercel 프리뷰 주소만. 끝이 반드시 "-campus-hackathon.vercel.app"(이 팀의 고유 스코프).
+    // 스코프 이름은 Vercel 전체에서 유일하므로, 이름이 비슷한 남의 프로젝트(campus-hackathon-*.vercel.app)는 걸러진다.
+    // 실제 형태: campus-hackathon-<배포해시>-campus-hackathon.vercel.app
+    "PREVIEW_ORIGIN_RE": "^https://campus-hackathon-[a-z0-9-]+-campus-hackathon\\.vercel\\.app$",
+    // 섬 하나 정원, 팀 작업실 정원(책상 7개), 섬 번호 상한
+    "ISLAND_CAP": "30",
+    "TEAM_CAP": "7",
+    "MAX_ISLANDS": "50"
+  }
+}

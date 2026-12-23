@@ -1,3 +1,4 @@
+import { EXIT } from './route'
 import { esc, h } from './dom'
 import { portrait } from './portrait'
 import {
@@ -6,7 +7,7 @@ import {
 import { overShare } from '../core/plan'
 import type { PlanTask } from '../core/types'
 import { roleMeta } from '../state/roles'
-import { go, me, memberById, state } from '../state/store'
+import { canLookAs, go, me, memberById, state } from '../state/store'
 import type { Member } from '../state/types'
 
 /** 가산점이 한 칸 오르는 간격 */
@@ -28,7 +29,8 @@ const vetoOf = (m: Member, tasks: PlanTask[]): string => {
 export const renderGame = (): HTMLElement => {
   const root = h('div', { class: 'overlay' })
   const { plan, members } = state
-  const others = members.filter((m) => !m.isMe)
+  // 함께 쓰는 진짜 팀원의 카드와 손은 지어내지 않는다. 아무도 손들지 않으면 추첨에는 함께 들어간다
+  const others = members.filter((m) => !m.isMe && canLookAs(m))
   let mine = plan.vetoes[me().id] ?? ''
   let open = false
   /** 추첨에서 지금 불이 들어온 사람 */
@@ -43,8 +45,9 @@ export const renderGame = (): HTMLElement => {
   }
 
   const reveal = () => {
-    plan.vetoes = Object.fromEntries(others.map((m) => [m.id, vetoOf(m, plan.tasks)]))
-    if (mine) plan.vetoes[me().id] = mine
+    // 다른 기기에서 팀원이 고른 카드는 그대로 둔다
+    plan.vetoes = { ...plan.vetoes, ...Object.fromEntries(others.map((m) => [m.id, vetoOf(m, plan.tasks)])), [me().id]: mine }
+    if (!mine) delete plan.vetoes[me().id]
     plan.auctions = findDreaded(plan.vetoes).map(openAuction)
     plan.refusals = []
     open = true
@@ -111,7 +114,7 @@ export const renderGame = (): HTMLElement => {
     const t = a && taskOf(a.taskId)
 
     root.innerHTML = `
-      <section class="card sheet">
+      <section class="card sheet">${EXIT}
         <h2>${open ? '기피 업무 나누기' : '거부권 카드 1장'}</h2>
         <p class="lede">${
           !open

@@ -9,6 +9,8 @@ import type { Person, PlanTask } from './types'
 export interface Plan {
   /** 개인정보를 가린 안내문. 원문은 들고 있지 않는다 */
   brief: string
+  /** 할 일을 뽑은 쪽. 없으면 정해진 규칙이다 */
+  reader?: 'ai'
   notes: string[]
   tasks: PlanTask[]
   /** 안내문에 적힌 제출 조건 */
@@ -61,9 +63,13 @@ const multOf = (plan: Plan): Record<string, number> => {
   return Object.fromEntries(plan.tasks.map((t) => [t.id, byRoot.get(rootOf(t)) ?? 1]))
 }
 
+/** 맡길 수 없는 조합: 거부권과 이의. 나누기 전에 거부한 작업은 두 조각 모두에 걸린다 */
+export const refusedOf = (plan: Plan): { personId: string; taskId: string }[] =>
+  [...Object.entries(plan.vetoes).map(([personId, taskId]) => ({ personId, taskId })), ...plan.refusals]
+    .flatMap((b) => plan.tasks.filter((t) => rootOf(t) === b.taskId || t.id === b.taskId).map((t) => ({ personId: b.personId, taskId: t.id })))
+
 export const assignPlan = (plan: Plan, people: Person[]): AssignResult => {
   const piecesOf = (root: string) => plan.tasks.filter((t) => rootOf(t) === root).map((t) => t.id)
-  const blocked = [...Object.entries(plan.vetoes).map(([personId, taskId]) => ({ personId, taskId })), ...plan.refusals]
   return assignFairly({
     people,
     tasks: plan.tasks,
@@ -71,7 +77,7 @@ export const assignPlan = (plan: Plan, people: Person[]): AssignResult => {
     fixed: Object.fromEntries(
       plan.auctions.flatMap((a) => (a.winner && a.by ? piecesOf(a.taskId).map((id) => [id, { personId: a.winner!, by: a.by! }]) : [])),
     ),
-    blocked: blocked.flatMap((b) => piecesOf(b.taskId).map((taskId) => ({ ...b, taskId }))),
+    blocked: refusedOf(plan),
   })
 }
 
@@ -89,8 +95,17 @@ export interface Piece {
   hours: number
 }
 
-/** 작업을 둘로 나눈다. 시간을 합치면 원래와 같고, 앞뒤 순서는 두 조각 모두 이어받는다 */
-export const splitTask = (tasks: PlanTask[], id: string, first: string, second: Piece, newId: string): PlanTask[] => {
+/** 조각마다 확인할 완료 조건. 일하는 단계로 나눴을 때만 있다 */
+export interface Parts {
+  first: string[]
+  second: string[]
+}
+
+/**
+ * 작업을 둘로 나눈다. 시간을 합치면 원래와 같고, 앞뒤 순서는 두 조각 모두 이어받는다.
+ * parts가 있으면 단계로 나눈 것이라, 완료 조건을 나눠 갖고 두 번째는 첫 번째를 기다린다.
+ */
+export const splitTask = (tasks: PlanTask[], id: string, first: string, second: Piece, newId: string, parts?: Parts): PlanTask[] => {
   const t = tasks.find((x) => x.id === id)
   if (!t) throw new Error('나눌 작업이 없어요')
   if (!first.trim() || !second.title.trim()) throw new Error('두 조각의 이름을 모두 적어 주세요')
@@ -99,8 +114,11 @@ export const splitTask = (tasks: PlanTask[], id: string, first: string, second: 
   return tasks.flatMap((x) =>
     x.id === id
       ? [
-          { ...t, title: first.trim(), hours: t.hours - second.hours, from: root },
-          { ...t, id: newId, title: second.title.trim(), hours: second.hours, from: root },
+          { ...t, title: first.trim(), hours: t.hours - second.hours, from: root, ...(parts && { doneWhen: parts.first }) },
+          {
+            ...t, id: newId, title: second.title.trim(), hours: second.hours, from: root,
+            ...(parts && { doneWhen: parts.second, after: [...t.after, id] }),
+          },
         ]
       : [x.after.includes(id) ? { ...x, after: [...x.after, newId] } : x],
   )

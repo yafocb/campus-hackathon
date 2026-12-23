@@ -196,6 +196,14 @@ test('AI 답변: 표에서 시간을 정하고, 근거 없는 작업은 추정�
   assert.throws(() => readAiAnswer('[]', safeText), /할 일이 없어요/)
 })
 
+test('AI 답변: 자정은 규칙과 똑같이 그날 23:59로 본다', () => {
+  const at = (line: string, time: string) =>
+    readAiAnswer(JSON.stringify({ tasks: [{ kind: 'report_final', evidence: line }], dates: [{ kind: 'final', day: '2027-01-09', time, evidence: line }] }), line, TODAY).dates?.[0]?.time
+  assert.equal(at('보고서는 1월 9일 자정까지 올립니다.', '00:00'), '23:59')
+  assert.equal(at('보고서는 1월 9일 자정까지 올립니다.', '23:59'), '23:59')
+  assert.equal(at('보고서는 1월 9일 0시까지 올립니다.', '00:00'), '00:00')
+})
+
 test('배정: 예시 과제를 무작위 팀 300개로 나눠도 모두 몫 1점 안에 든다', () => {
   const rnd = seeded(7)
   const { tasks } = analyzeBrief(SAMPLE_BRIEF, TODAY)

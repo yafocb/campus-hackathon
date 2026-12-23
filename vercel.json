@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm ci",
+  "regions": ["icn1"],
   "cleanUrls": true,
   "rewrites": [{ "source": "/(.*)", "destination": "/" }],
   "headers": [

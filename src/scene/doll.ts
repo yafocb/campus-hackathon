@@ -1,4 +1,4 @@
-import type { Catalog, DollPart } from '../core/doll'
+import { known, type Catalog, type DollPart } from '../core/doll'
 import starSrc from '../assets/doll/star.webp'
 import { animate, canvas, CH, CW, Q, W, type Ctx, type Pair, type Pieces, type Point } from './dollRig'
 
@@ -550,6 +550,14 @@ export const dollSheet = async (ids: string[]): Promise<HTMLCanvasElement> => {
 const urls = memo<string>(24)
 /** 동작 그림의 주소 (홈 섬의 여행자) */
 export const dollSheetUrl = (ids: string[]): Promise<string> => urls(`sheet:${ids}`, async () => (await dollSheet(ids)).toDataURL())
+
+/** 몸(기본 옷·상의·하의·신발) 자리에 실제로 그릴 파츠가 하나라도 있는지.
+ * 다른 사람에게서 받은 겉모습이 이상한 값뿐이면 false → 투명한 사람 대신 기본 옷으로 그리게 한다 */
+const DRESSABLE = new Set(['body', 'top', 'bottom', 'shoes'])
+export const canDress = async (ids: string[]): Promise<boolean> => {
+  const c = await catalog()
+  return known(c, ids).some((id) => DRESSABLE.has(c.parts.find((p) => p.id === id)!.slot))
+}
 
 /** 정면 그림에서 [왼쪽, 위, 너비, 높이]만 잘라 낸 주소. 칸의 점으로 적는다 */
 const cut = async (ids: string[], x: number, y: number, w: number, h: number): Promise<string> => {
