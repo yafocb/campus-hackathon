@@ -95,8 +95,17 @@ export interface Piece {
   hours: number
 }
 
-/** 작업을 둘로 나눈다. 시간을 합치면 원래와 같고, 앞뒤 순서는 두 조각 모두 이어받는다 */
-export const splitTask = (tasks: PlanTask[], id: string, first: string, second: Piece, newId: string): PlanTask[] => {
+/** 조각마다 확인할 완료 조건. 일하는 단계로 나눴을 때만 있다 */
+export interface Parts {
+  first: string[]
+  second: string[]
+}
+
+/**
+ * 작업을 둘로 나눈다. 시간을 합치면 원래와 같고, 앞뒤 순서는 두 조각 모두 이어받는다.
+ * parts가 있으면 단계로 나눈 것이라, 완료 조건을 나눠 갖고 두 번째는 첫 번째를 기다린다.
+ */
+export const splitTask = (tasks: PlanTask[], id: string, first: string, second: Piece, newId: string, parts?: Parts): PlanTask[] => {
   const t = tasks.find((x) => x.id === id)
   if (!t) throw new Error('나눌 작업이 없어요')
   if (!first.trim() || !second.title.trim()) throw new Error('두 조각의 이름을 모두 적어 주세요')
@@ -105,8 +114,11 @@ export const splitTask = (tasks: PlanTask[], id: string, first: string, second: 
   return tasks.flatMap((x) =>
     x.id === id
       ? [
-          { ...t, title: first.trim(), hours: t.hours - second.hours, from: root },
-          { ...t, id: newId, title: second.title.trim(), hours: second.hours, from: root },
+          { ...t, title: first.trim(), hours: t.hours - second.hours, from: root, ...(parts && { doneWhen: parts.first }) },
+          {
+            ...t, id: newId, title: second.title.trim(), hours: second.hours, from: root,
+            ...(parts && { doneWhen: parts.second, after: [...t.after, id] }),
+          },
         ]
       : [x.after.includes(id) ? { ...x, after: [...x.after, newId] } : x],
   )

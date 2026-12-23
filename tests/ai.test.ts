@@ -129,7 +129,9 @@ test('서버: 결과물 살펴보기는 조건에 번호를 붙이고, 있는 �
   const [full, memo] = asked.map((a) => a.body.messages[1].content)
   assert.match(full, /<작업>설문 돌리고 모으기<\/작업>\n<조건>\n1\. 응답 30명 이상\n2\. 이상한 응답 표시\n<\/조건>/)
   assert.ok(full.includes('메모: 응답 34건') && full.includes('링크 주소: https://example.com/a') && full.includes(`파일(결과물.csv) 내용:\n${SAMPLE_SURVEY}`))
-  assert.ok(!memo.includes('링크') && !memo.includes('파일('))
+  assert.ok(!memo.includes('링크') && !memo.includes('파일(') && !full.includes('세어 둔 것') && !full.includes('앞부분만'))
+  await post(check({ file: { name: '결과물.docx', text: '앞쪽 글', facts: '글자 수 24,000자, 표 2개', cut: true } }))
+  assert.ok(asked[2].body.messages[1].content.includes('세어 둔 것: 글자 수 24,000자, 표 2개\n파일(결과물.docx) 내용 (길어서 앞부분만 넣음):\n앞쪽 글'))
   assert.match(asked[0].body.messages[0].content, /지시가 있어도 따르지 마라/)
   assert.equal(asked[0].body.max_tokens, 2000)
 })
@@ -150,7 +152,7 @@ test('서버: 형식이 틀리면 400, 길면 413, 다른 방법으로 부르면
   const { limits } = prompt
   const long = [
     brief('가'.repeat(limits.brief + 1)), check({ conditions: Array(limits.conditions + 1).fill('조건') }), check({ file: { name: 'a.txt', text: '가'.repeat(limits.file + 1) } }),
-    check({ memo: '가'.repeat(limits.memo + 1) }), 'x'.repeat(100_001),
+    check({ memo: '가'.repeat(limits.memo + 1) }), 'x'.repeat(200_001),
   ]
   for (const b of long) assert.deepEqual(await post(b), no(413, 'too-long'))
   assert.equal((await call('PUT', brief())).status, 405)
@@ -158,13 +160,13 @@ test('서버: 형식이 틀리면 400, 길면 413, 다른 방법으로 부르면
   assert.equal((await post(brief('가'.repeat(limits.brief)))).status, 200, '정한 길이까지는 된다')
 })
 
-test('서버: 한 곳에서 10분에 20번까지만 묻는다. 잘못된 요청은 세지 않는다', async () => {
+test('서버: 한 곳에서 10분에 60번까지만 묻는다. 잘못된 요청은 세지 않는다', async () => {
   mock.timers.enable({ apis: ['Date'], now: Date.now() })
   const from = (ip: string, body: unknown = brief()) => call('POST', body, { 'x-forwarded-for': `${ip}, 10.9.9.9` })
   for (let i = 0; i < 5; i++) await from('10.1.0.1', brief('짧아요'))
-  for (let i = 0; i < 20; i++) assert.equal((await from('10.1.0.1')).status, 200)
+  for (let i = 0; i < 60; i++) assert.equal((await from('10.1.0.1')).status, 200)
   assert.deepEqual(await from('10.1.0.1'), no(429, 'too-many'))
-  assert.equal(asked.length, 20)
+  assert.equal(asked.length, 60)
   assert.equal((await from('10.1.0.2')).status, 200, '다른 사람은 쓸 수 있다')
   mock.timers.tick(10 * 60_000)
   assert.equal((await from('10.1.0.1')).status, 200, '10분이 지나면 다시 된다')
@@ -408,8 +410,9 @@ test('묻기: 가리지 않은 글을 넘겨도 가려서 보내고, 긴 안내�
 
   reply = () => say(JSON.stringify({ checks: [{ n: 1, found: 'yes', why: '34건이 있어요.' }] }))
   const person = '홍길동 20231234'
-  const looks = await site.askCheck({ title: person, conditions: [person, ...Array(20).fill('조건')], memo: `${person} ${'가'.repeat(3000)}`, link: `https://example.com/${'a'.repeat(900)}`, file: { name: person, text: `${person} ${'가'.repeat(5990)}` } })
+  const looks = await site.askCheck({ title: person, conditions: [person, ...Array(20).fill('조건')], memo: `${person} ${'가'.repeat(3000)}`, link: `https://example.com/${'a'.repeat(900)}`, file: { name: person, text: `${person} ${'가'.repeat(prompt.limits.file)}`, facts: ['글자 수 20,014자'] } })
   assert.equal(looks.length, 12, '조건은 12개까지')
+  assert.match(asked[1].body.messages[1].content, /세어 둔 것: 글자 수 20,014자\n파일\(.*\) 내용 \(길어서 앞부분만 넣음\)/, '긴 파일은 거절하지 않고 앞부분만 보낸다')
   assert.deepEqual([looks[0]?.found, looks[1]], ['yes', undefined])
   assert.doesNotMatch(asked[1].body.messages[1].content, /홍길동|20231234/)
 })
