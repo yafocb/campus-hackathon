@@ -32,7 +32,7 @@ const call = async (method: string, body?: unknown, headers: Record<string, stri
   const res = await handler.fetch(new Request(`${SITE}/api/ai`, { method, headers, ...(body !== undefined && { body: typeof body === 'string' ? body : JSON.stringify(body) }) }))
   const text = await res.text()
   shown.push(text, JSON.stringify([...res.headers]))
-  return { status: res.status, ...(JSON.parse(text) as { ready?: boolean; ok?: boolean; answer?: string; reason?: string }) }
+  return { status: res.status, ...(JSON.parse(text) as { ready?: boolean; by?: string; ok?: boolean; answer?: string; reason?: string }) }
 }
 /** 횟수 제한이 시험끼리 섞이지 않게, 부를 때마다 다른 곳에서 온 것으로 한다 */
 let place = 0
@@ -54,7 +54,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   mock.reset()
-  for (const k of ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'AI_MODEL', 'AI_BASE_URL']) delete process.env[k]
+  for (const k of ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'AI_MODEL', 'AI_BASE_URL', 'BAZE_API_KEY', 'BAZE_HOST', 'BAZE_MODEL']) delete process.env[k]
   assert.doesNotMatch(shown.join('\n'), /fake-key|fake-oidc/, '열쇠는 돌려주지도 기록하지도 않는다')
   assert.doesNotMatch(JSON.stringify(asked.map((a) => a.body)), /0000-0000|fake@|000000-3|fake-key|fake-oidc/, '연락처와 열쇠는 AI에게 보내지 않는다')
 })
@@ -174,6 +174,53 @@ test('서버: AI Gateway가 거절하면 팀이 까닭을 알 수 있게 나눠�
     assert.deepEqual(await post(brief()), expected, type)
     assert.ok(shown.some((s) => s.includes(`${status} ${type}`)), '서버 기록에 상태와 까닭이 남는다')
   }
+})
+
+test('베이즈: 열쇠가 있으면 베이즈에 묻는다. 주소는 어디까지 적었든 같은 곳으로 간다', async () => {
+  Object.assign(process.env, { BAZE_API_KEY: ` ${KEY}-baze\n`, BAZE_MODEL: 'claude-sonnet-5' })
+  const aws = 'https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/'
+  const hosts: [host: string | undefined, url: string][] = [
+    [undefined, aws], ['', aws], ['aws', aws], ['factchat-cloud.mindlogic.ai', aws], ['https://factchat-cloud.mindlogic.ai/', aws],
+    ['https://factchat-cloud.mindlogic.ai/v1/gateway', aws], ['https://factchat-cloud.mindlogic.ai/v1/gateway/claude', aws], [aws, aws],
+    ['NCP', 'https://api.baze.co/v1/gateway/chat/completions/'], [' https://ai.school.test/baze/v1 ', 'https://ai.school.test/baze/v1/gateway/chat/completions/'],
+  ]
+  for (const [host, url] of hosts) {
+    if (host === undefined) delete process.env.BAZE_HOST
+    else process.env.BAZE_HOST = host
+    assert.equal((await post(brief())).status, 200)
+    assert.equal(asked.at(-1)!.url, url, String(host))
+  }
+  assert.deepEqual([asked[0].auth, asked[0].body.model, asked[0].body.max_tokens], [`Bearer ${KEY}-baze`, 'claude-sonnet-5', 8000])
+  await post(check())
+  assert.equal(asked.at(-1)!.body.max_tokens, 8000, '생각하는 모델이 빈 답을 보내지 않게 넉넉히 잡는다')
+
+  delete process.env.BAZE_MODEL
+  await post(brief())
+  assert.equal(asked.at(-1)!.body.model, 'claude-haiku-5-5')
+  assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'baze' })
+  delete process.env.BAZE_API_KEY
+  assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'gateway' })
+})
+
+test('베이즈: 거절한 까닭을 나눠서 알리고, 답이 조각으로 와도 읽는다', async () => {
+  Object.assign(process.env, { BAZE_API_KEY: KEY, BAZE_HOST: 'aws' })
+  const cases: [status: number, body: object, expected: ReturnType<typeof no>, logged: string][] = [
+    [401, { detail: `Invalid API key. ${KEY}` }, no(503, 'not-ready'), 'Invalid API key. [열쇠]'],
+    [402, { detail: { code: 6004, message: '크레딧이 없습니다' } }, no(503, 'no-credit'), '6004 크레딧이 없습니다'],
+    [403, { detail: { code: 8016, message: 'not allowed', data: { ip: '10.0.0.1' } } }, no(503, 'not-ready'), '8016 not allowed 10.0.0.1'],
+    [404, { detail: "Model 'x' not found" }, no(502, 'failed'), "Model 'x' not found"],
+    [429, { detail: { code: 6005 } }, no(429, 'too-many'), '6005'],
+  ]
+  for (const [status, body, expected, logged] of cases) {
+    reply = () => Response.json(body, { status })
+    assert.deepEqual(await post(brief()), expected)
+    assert.ok(shown.at(-3)?.includes(`${status} ${logged}`), `${status}: ${shown.at(-3)}`)
+  }
+  process.env.BAZE_HOST = 'https:// 잘못 적은 주소'
+  reply = () => Promise.reject(new TypeError('Invalid URL'))
+  assert.deepEqual(await post(brief()), no(502, 'failed'), '주소를 잘못 적어도 멈추지 않고 까닭을 남긴다')
+  reply = () => say([{ type: 'text', text: '앞' }, { type: 'text', text: '뒤' }])
+  assert.equal((await post(brief())).answer, '앞뒤')
 })
 
 test('서버: AI가 엉뚱하게 답하면 502, 늦으면 504', async () => {
