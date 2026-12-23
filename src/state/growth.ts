@@ -103,6 +103,7 @@ export const emote = (text: string) => {
 }
 
 export const renameTrophy = (id: string, title: string) => {
+  if (title.trim()) tell('트로피 제목을 바꿨어요')
   const t = profileOf(me().id).trophies.find((x) => x.id === id)
   if (t && title.trim()) {
     t.title = hide(title.trim()).slice(0, TITLE_MAX)

@@ -22,6 +22,8 @@ export const watchNews = () => {
     const said = takeTold()
     const was = rates[state.current]
     rates = ratesNow()
-    if (said) autoToast(newsText(said, was, rates[state.current]))
+    const now = rates[state.current]
+    // 화면을 다 그린 뒤에 띄운다. 새 화면의 버튼을 보고 비켜 갈 자리를 정한다
+    if (said) queueMicrotask(() => autoToast(newsText(said, was, now)))
   })
 }

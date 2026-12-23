@@ -140,8 +140,8 @@ if (firstVisit) seedDemo()
 else settle()
 // 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
 if (!startRoute()) state.screen = 'login'
-subscribe(render)
-watchNews()
 watchFocus(app)
+watchNews()
+subscribe(render)
 watchNotices()
 render()
