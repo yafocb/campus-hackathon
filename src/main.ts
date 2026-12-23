@@ -30,7 +30,7 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
-import { toast } from './ui/toast'
+import { placeToasts, toast } from './ui/toast'
 import { paintTheme } from './ui/theme'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
@@ -89,7 +89,8 @@ const render = () => {
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')
   const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? '' : state.panel].join()
-  const scroll = view === last ? (scroller()?.scrollTop ?? 0) : takeHeight()
+  const moved = view !== last
+  const scroll = moved ? takeHeight() : (scroller()?.scrollTop ?? 0)
   last = view
   markHeight()
   app.innerHTML = ''
@@ -115,6 +116,7 @@ const render = () => {
   dressTabs(app)
   syncRoute()
   land({ screen, quest: state.current, page: state.page, panel: state.panel })
+  if (moved) placeToasts()
 }
 
 /**

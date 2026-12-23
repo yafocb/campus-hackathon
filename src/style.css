@@ -217,7 +217,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .member .top { display: flex; align-items: center; gap: 6px; }
 .member .top b { font-size: 14px; }
 
-.chat-log { display: flex; flex-direction: column; gap: 10px; }
+.chat-log { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 .msg { font-size: 13px; line-height: 1.55; }
 .msg .who { font-weight: 700; margin-right: 6px; }
 .msg .time { font-size: 13px; color: var(--muted); margin-left: 6px; }

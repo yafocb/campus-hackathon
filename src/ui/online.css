@@ -23,7 +23,7 @@
 .join:empty { display: none; }
 .join label, .join > b { color: var(--cream); font-weight: 600; }
 .join > span { flex: 1 1 200px; min-width: 0; }
-.join input { flex: 0 1 150px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: rgba(0, 0, 0, 0.3); font: 16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.join input { flex: 0 1 150px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--field); font: 16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .join input::placeholder { font-family: var(--sans); letter-spacing: 0; }
 .join .form-error { flex: 1 1 100%; margin: 0; padding: 8px 12px; }
 
@@ -38,7 +38,7 @@
 .join-sheet .option:disabled { opacity: 0.5; cursor: progress; }
 
 /* 적는 중이라 아직 보여 주지 못한 것이 있을 때 */
-.news { position: fixed; left: 50%; top: 14px; z-index: 20; transform: translateX(-50%); border-color: var(--mint); background: #172a33; font-size: 14px; }
+.news { position: fixed; left: 50%; top: 14px; z-index: 20; transform: translateX(-50%); border-color: var(--mint); background: var(--panel-solid); font-size: 14px; }
 
 @media (max-width: 860px) {
   /* 휴대폰에서는 프로젝트 카드 바로 아래에 온다 */
@@ -47,5 +47,5 @@
   .join input { flex: 1 1 120px; }
   .share .btn.sm { min-height: 40px; }
 }
-/* 만드는 중에는 초대할 수 없다는 말보다 칸을 빼는 쪽이 덜 헷갈린다 */
-.field:has(> .share > .alone) { display: none; }
+/* 초대할 수 없으면 초대 코드 칸도 두지 않는다 */
+.field:has(> .share:empty) { display: none; }

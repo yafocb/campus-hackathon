@@ -121,6 +121,11 @@ const place = () => {
   el.style.marginLeft = `${shift}px`
 }
 
+/** 알림이 떠 있는 채로 다른 화면에 갔으면, 새 화면의 버튼을 덮지 않는 자리로 옮긴다 */
+export const placeToasts = (): void => {
+  if (rows.length) place()
+}
+
 /* ---------------- 띄우기 ---------------- */
 
 const show = (text: string, undo?: () => void, about?: string): Row => {

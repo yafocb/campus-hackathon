@@ -1,6 +1,6 @@
 import { esc, h, shortDay } from './dom'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
-import { shareBox } from './online'
+import { aloneNote, shareBox } from './online'
 import { bindOverview, boardPanel, overview } from './progress'
 import { copyButton, noticeText } from './share'
 import { miniForm, openIn, proposeForm } from './votes'
@@ -179,6 +179,7 @@ const demoTools = (): HTMLElement => {
   box.innerHTML = `
     <summary>시연 도구</summary>
     <p class="muted">가상 팀원은 스스로 일하지 않아서 이 버튼으로 움직여요. 실제 서비스에서는 뺄 부분이에요.</p>
+    ${aloneNote()}
     <div class="row">
       <button class="btn sm" id="day" ${off}>가상 팀원 한 걸음 진행</button>
       <button class="btn sm" id="all" ${off}>남은 작업 모두 끝내기</button>

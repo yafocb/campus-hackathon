@@ -8,7 +8,6 @@ import { go, openProject, quest, state } from '../state/store'
 
 /** 초대 코드로 함께 쓰는 화면: 함께 쓰기 시작하기, 코드로 들어가기, 지금 이어져 있는지 */
 
-const ALONE = '아직 서버가 연결되지 않아 이 기기에서만 쓸 수 있어요'
 const OPEN_TO_ALL = '초대 코드를 아는 사람은 누구나 볼 수 있어요. 실명과 연락처는 적지 마세요.'
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : '다시 시도해 주세요')
@@ -54,9 +53,13 @@ export const shareBox = (): HTMLElement => {
         paintOnline()
       }
     }
-  } else if (online.ready === false) box.innerHTML = `<p class="muted small alone">${ALONE}</p>`
+  }
   return box
 }
+
+/** 서버가 없을 때 시연 도구에 적는 말. 쓰는 사람에게는 필요 없는 말이라 프로젝트 화면에는 띄우지 않는다 */
+export const aloneNote = (): string =>
+  online.ready ? '' : '<p class="muted">지금은 이 기기에만 저장돼요. 서버에 저장소를 연결하면 초대 코드로 팀원과 함께 쓸 수 있어요.</p>'
 
 /* ---------------- 대시보드: 초대 코드로 들어가기 ---------------- */
 
@@ -122,7 +125,7 @@ const find = async (code: string): Promise<void> => {
 
 const joinRow = (): HTMLElement => {
   // 서버가 없으면 넣어도 소용없는 칸을 보여 주지 않는다. 초대 링크로 온 사람에게만 까닭을 알린다
-  if (!online.ready) return h('p', { class: 'join muted', 'data-online': 'join', ...(online.ready === false && wanted ? {} : { hidden: '' }) }, `<b>초대 코드로 들어가기</b> ${ALONE}`)
+  if (!online.ready) return h('p', { class: 'join muted', 'data-online': 'join', ...(online.ready === false && wanted ? {} : { hidden: '' }) }, '<b>초대 코드로 들어가기</b> 지금은 서버에 연결할 수 없어요. 잠시 뒤에 링크를 다시 열어 주세요.')
   const form = h('form', { class: 'join', 'data-online': 'join' }, `
     <label for="joinCode">초대 코드로 들어가기</label>
     <input id="joinCode" value="${esc(typed)}" placeholder="${CODE_LENGTH}글자" autocomplete="off" autocapitalize="characters" spellcheck="false" />

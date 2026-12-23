@@ -1,7 +1,7 @@
 import type { Auction } from '../core/auction'
 import { addDays, todayText } from '../core/dates'
 import { canTake } from '../core/help'
-import { SAMPLE_BRIEF, SAMPLE_SURVEY } from '../core/sample'
+import { SAMPLE_BRIEF, sampleResult } from '../core/sample'
 import type { WorldId } from '../core/worlds'
 import { growthOf, placeItem } from './growth'
 import {
@@ -42,7 +42,7 @@ const ago = <T>(days: number, act: () => T): T => {
 const sample = (title: string): Upload =>
   title === '발표하기'
     ? { memo: '수업에서 발표를 마쳤어요' }
-    : { file: new File([title === '설문 돌리고 모으기' ? SAMPLE_SURVEY : `시연용 결과물입니다: ${title}`], `${title}.txt`, { type: 'text/plain' }) }
+    : { file: new File([sampleResult(title)], `${title}.txt`, { type: 'text/plain' }) }
 
 /* ---------------- 가상 팀원 움직이기 ---------------- */
 

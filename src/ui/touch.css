@@ -30,6 +30,8 @@
   .btn, .chip, .tabs button, .cell, .cell.ph-done, .cells button, .checklist label { min-height: 44px; }
   :where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) { min-height: 44px; }
   .btn.sm, .chip { font-size: 14px; }
+  /* 버튼이 아닌 칩(뺄 수 없는 나)도 글이 가운데에 오게 한다 */
+  .chip { display: inline-flex; align-items: center; justify-content: center; }
   /* 정사각형을 지키면 키운 높이만큼 너비도 늘어 옆 칸을 덮는다 */
   .cells.big button { aspect-ratio: auto; }
 
