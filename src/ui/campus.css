@@ -67,6 +67,13 @@
 .traveller i { background-size: 512px 576px; position: absolute; left: -32px; top: -95px; width: 64px; height: 96px; image-rendering: pixelated; filter: drop-shadow(0 3px 2px #14102377); }
 .traveller span { position: absolute; bottom: 82px; left: 0; transform: translate(-50%) scale(var(--label-size, 1)); transform-origin: 50% 100%; white-space: nowrap; padding: 4px 9px; border: 1px solid var(--mint); background: #101629ef; color: var(--mint); border-radius: 7px; font-size: 13px; font-weight: 700; }
 .traveller:before { content: ""; position: absolute; width: 46px; height: 10px; left: -25px; top: -7px; border: 2px solid var(--mint); border-radius: 50%; background: #10162945; box-shadow: 0 0 7px var(--mint); }
+/* 머리 위에 잠깐 뜨는 감정표현(다른 사람). 비어 있으면 안 보인다 */
+.traveller .emo { position: absolute; bottom: 112px; left: 0; transform: translate(-50%); font-size: 22px; line-height: 1; pointer-events: none; }
+.traveller .emo:empty { display: none; }
+/* 누가 나인지 한눈에: 민트색 이름표와 발밑 고리는 나만 갖는다.
+   다른 사람(진짜 접속자, .peer)은 고리를 빼고 이름표를 위쪽 버튼(.frame)과 같은 크림색 글자·테두리로 둔다(그림·크기는 그대로) */
+.traveller.peer span { border-color: var(--frame); color: var(--cream); }
+.traveller.peer::before { display: none; }
 
 .isle-top, .map-choice { position: absolute; display: flex; gap: 8px; left: 18px; top: 18px; }
 .map-choice { left: auto; right: 18px; }
@@ -79,6 +86,8 @@
 /* ── 반응형 ── */
 @media (max-width: 800px) {
   .isle-top span, .frame kbd, .home-top .pill .wide { display: none; }
+  /* 좁은 화면에서도 몇 번 섬·몇 명인지는 보여 준다. 다만 버튼 줄 아래로 내려 ← 메인·소리·내 방 버튼과 겹치지 않게 한다 */
+  .isle-top .isle-count:not([hidden]) { display: inline-flex; align-items: center; position: absolute; top: calc(100% + 5px); left: 0; }
   .map-choice, .isle-top { top: 10px; gap: 5px; }
   .map-choice { right: 10px; }
   .isle-top { left: 10px; }
@@ -86,6 +95,11 @@
   .home-top .pill { padding: 5px; }
   .home-top .btn.sm { padding: 8px; }
   .home-top .btn#space { font-size: 14px; padding: 8px; }
+}
+@media (max-width: 380px) {
+  /* 아주 좁은 화면(360 등): 위쪽 왼쪽 줄(← 메인·소리)과 오른쪽 줄(내 방·팀 작업실)이 가운데서 맞닿지 않게 칸을 조금 줄인다 */
+  .isle-top .frame, .map-choice .frame { padding: 0 8px; }
+  .isle-top, .map-choice { gap: 4px; }
 }
 @media (max-aspect-ratio: 1/1) {
   .gate { background: linear-gradient(#11152c33, transparent, #10133180), url('/campus/gate.webp') center/cover; }

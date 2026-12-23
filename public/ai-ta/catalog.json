@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "atlas": "atlas.png",
   "format": "RGBA",
   "pose": "idle-front",
   "frameSize": [

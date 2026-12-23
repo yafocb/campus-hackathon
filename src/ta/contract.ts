@@ -34,7 +34,7 @@ export interface Context {
   facts: { id: string; text: string }[]
 }
 
-/* ---------------- 브라우저 → 서버 요청 (section 5) ---------------- */
+/* ---------------- 브라우저 → 서버 요청 ---------------- */
 
 export interface BaseReq {
   v: 1
@@ -65,7 +65,7 @@ export interface Envelope {
   error?: { code: string; retryable: boolean }
 }
 
-/* ---------------- 검증 (section 6) ---------------- */
+/* ---------------- 검증 ---------------- */
 
 const Ref = z.strictObject({ id: z.string(), quote: z.string() })
 const Output = z.strictObject({
@@ -98,7 +98,6 @@ export const UNKNOWN_MSG = '확인 불가 · 해당 근거 자료를 추가해 �
 
 /**
  * 모델이 만든 items를 요청 맥락과 맞춰 본다. 어긋나면 던지고, 근거가 약하면 unknown으로 낮춘다.
- * 명세 6절의 verify를 그대로 따른다.
  */
 export function verify(ctx: Context, raw: unknown): Item[] {
   const { items } = Output.parse(raw)

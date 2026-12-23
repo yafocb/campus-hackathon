@@ -1,5 +1,6 @@
 import { esc, h } from './dom'
 import { aiReady, askCheck } from '../ai/client'
+import { readFile, whyUnread } from '../ai/readFile'
 import type { Look } from '../core/check'
 import type { Round } from '../core/progress'
 import prompt from '../core/prompt.json'
@@ -34,31 +35,17 @@ interface Check {
 /** 결과물(프로젝트/작업/몇 번째)마다 하나. 화면을 다시 그려도 남고, 새로 올리면 새로 묻는다 */
 const checked = new Map<string, Check>()
 
-const TEXT_FILE = /\.(txt|md|csv|json)$/i
-
-const TOO_LONG = `${limits.file.toLocaleString()}자가 넘는 글`
-
-/** 열어 보지 않아도 아는, 파일을 읽을 수 없는 까닭. 한글은 한 글자가 3바이트다 */
-const cannotRead = (file: NonNullable<Round['file']>): string =>
-  !TEXT_FILE.test(file.name) ? 'AI가 읽을 수 없는 형식' : file.size > limits.file * 3 ? TOO_LONG : ''
-
-/** 한글 엑셀에서 저장한 csv는 UTF-8이 아닐 수 있다 */
-const textIn = async (file: File): Promise<string> => {
-  const bytes = await file.arrayBuffer()
+/** 올린 파일에서 꺼낸 글과 센 것. 읽지 못했으면 no에 그 까닭을 담는다 */
+const readRound = async (taskId: string, round: number, file: Round['file']): Promise<{ text: string; facts: string[]; no: string }> => {
+  const nothing = { text: '', facts: [], no: '' }
+  if (!file) return nothing
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return new TextDecoder('euc-kr').decode(bytes)
+    const stored = await fileOf(taskId, round)
+    if (!stored) throw new Error('이 브라우저에 없는 파일이에요.')
+    return { ...(await readFile(stored)), no: '' }
+  } catch (e) {
+    return { ...nothing, no: (e as Error).message }
   }
-}
-
-/** 올린 파일의 글. 읽지 못했으면 no에 그 까닭을 담는다 */
-const readFile = async (taskId: string, round: number, file: Round['file']): Promise<{ text: string; no: string }> => {
-  if (!file) return { text: '', no: '' }
-  const stored = cannotRead(file) ? undefined : await fileOf(taskId, round)
-  const text = stored ? await textIn(stored) : ''
-  const no = cannotRead(file) || (!stored ? '이 브라우저에 없는 파일' : !text.trim() ? '내용이 없는 파일' : text.length > limits.file ? TOO_LONG : '')
-  return { text: no ? '' : text, no }
 }
 
 const askAbout = async (taskId: string, key: string) => {
@@ -71,15 +58,16 @@ const askAbout = async (taskId: string, key: string) => {
   checked.set(key, c)
   redraw(key)
   try {
-    const { text, no } = await readFile(taskId, rounds.length - 1, file)
-    if (!memo && !link && !text) throw new Error(`파일을 읽지 못했어요 (${no}).`)
+    const { text, facts, no } = await readRound(taskId, rounds.length - 1, file)
+    if (!memo && !link && !text) throw new Error(no)
     // 파일 이름에는 사람 이름이 자주 들어가서, 종류만 알려 준다
-    const looks = await askCheck({ title, conditions, memo, link, ...(text && { file: { name: `결과물.${file!.name.split('.').at(-1)!.toLowerCase()}`, text } }) })
+    const looks = await askCheck({ title, conditions, memo, link, ...(text && { file: { name: `결과물.${file!.name.split('.').at(-1)!.toLowerCase()}`, text, facts } }) })
     c.list = conditions.map((name, i) => [name, looks[i]])
     c.seen = [
       `AI가 읽은 것: ${[memo && '메모', text && '파일 내용', link && '링크 주소'].filter((x) => !!x).join(', ')}.`,
       link && '링크 안의 내용은 열어 보지 않았어요.',
-      no && `파일은 읽지 못했어요 (${no}).`,
+      text.length > limits.file && `파일이 길어서 앞의 ${limits.file.toLocaleString()}자만 읽었어요.`,
+      no && `파일은 읽지 못했어요. ${no}`,
       all.length > conditions.length && `조건이 많아서 앞의 ${conditions.length}개만 살펴봤어요.`,
     ].filter((x) => !!x).join(' ')
   } catch (e) {
@@ -110,15 +98,15 @@ const resultOf = (c: Check): string => `
 const draw = (box: HTMLElement, taskId: string, key: string) => {
   const c = checked.get(key)
   const { memo, link, file } = state.plan.works[taskId].rounds.at(-1)!
-  const no = file && !memo && !link ? cannotRead(file) : ''
+  const no = file && !memo && !link ? whyUnread(file.name) : ''
   box.innerHTML = c?.asking
     ? '<i class="ai-busy"></i><span class="grow">AI가 결과물을 살펴보고 있어요. 기다리지 않고 먼저 확인해도 돼요.</span>'
     : c?.list.length
       ? resultOf(c)
       : no
-        ? `<span class="muted">이 파일은 AI가 미리 살펴보지 못해요 (${no}). 메모나 짧은 글 파일(txt, md, csv, json)이 있으면 할 수 있어요.</span>`
+        ? `<span class="muted">${esc(no)}</span>`
         : `${c?.off ? '' : `<button class="btn sm" data-ask>AI에게 ${c?.error ? '다시 물어보기' : '먼저 살펴보게 하기'}</button>`}
-           <span class="${c?.error ? 'amber' : 'muted'}">${c?.error ? `${esc(c.error)} 직접 확인해 주세요.` : '메모와 짧은 글 파일을 읽어요. 이름과 연락처는 가리고 보내요.'}</span>`
+           <span class="${c?.error ? 'amber' : 'muted'}">${c?.error ? `${esc(c.error)} 직접 확인해 주세요.` : '메모와 문서(PDF, 워드, PPT, 엑셀, 한글 hwpx)를 읽어요. 연락처와 학번은 가리고 보내요.'}</span>`
   box.querySelector<HTMLButtonElement>('[data-ask]')?.addEventListener('click', () => {
     void askAbout(taskId, key)
     box.focus({ preventScroll: true })

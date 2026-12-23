@@ -13,7 +13,7 @@ import { previewTa, runTa } from '../src/ta/transport'
 
 /* ---------------- 공통 데이터 ---------------- */
 
-/** 명세 5절의 고정 입력 (시험용) */
+/** 고정 입력 (시험용) */
 const REVIEW_CTX: Context = {
   mode: 'review',
   targets: [
@@ -48,7 +48,7 @@ const snap = (o: Partial<Snapshot> = {}): Snapshot => ({
   members: [{ id: 'u', name: '나' }, { id: 'x', name: '환' }], ...o,
 })
 
-/* ---------------- verify (명세 7절 1행) ---------------- */
+/* ---------------- verify ---------------- */
 
 test('예제 원본 → gap+unknown', () => {
   const items = verify(REVIEW_CTX, MODEL_OUT)

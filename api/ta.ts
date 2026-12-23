@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { askAi, clean, fromElsewhere, json, Refusal, sourceOf } from './ai.js'
+import { askAi, clean, fromElsewhere, json, Refusal, sourcesOf } from './ai.js'
 import { system as BASE_SYSTEM, verify, type Context, type Item } from '../src/ta/contract.js'
 
 /**
@@ -24,7 +24,7 @@ const DAY = 86_400_000
 const id80 = z.string().min(1).max(80)
 const Entry = (max: number) => z.strictObject({ id: id80, text: z.string().min(1).max(max) })
 
-/** 명세 5절과 달리, 자료를 서버가 못 만들어서 요청이 targets·facts를 직접 담는다 */
+/** 자료를 서버가 다시 만들 수 없어서, 요청이 targets·facts를 직접 담는다 */
 const RequestSchema = z.strictObject({
   v: z.literal(1),
   requestId: z.string().uuid(),
@@ -35,7 +35,7 @@ const RequestSchema = z.strictObject({
   facts: z.array(Entry(500)).max(200),
 })
 
-/* ---------------- 지시문(system). 명세 6절에 출력 모양과 말투를 더한다 ---------------- */
+/* ---------------- 지시문(system). 기본 지시에 출력 모양과 말투를 더한다 ---------------- */
 const TA_SYSTEM = [
   BASE_SYSTEM,
   '출력은 {"items":[{"id","status","message","refs":[{"id","quote"}]}]} 꼴의 JSON 하나만 적는다. 다른 말은 쓰지 않는다.',
@@ -129,8 +129,9 @@ const itemsFrom = (answer: string, ctx: Context): Item[] => {
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    const source = sourceOf(request)
-    if (request.method === 'GET') return json(200, { ready: !!source })
+    // 여러 AI를 차례대로 쓴다(앞의 것이 막히면 다음 것). 열쇠가 하나도 없으면 빈 목록이다
+    const sources = sourcesOf(request)
+    if (request.method === 'GET') return json(200, { ready: sources.length > 0 })
     const started = Date.now()
     let code = 'ok'
     let reqId = '-'
@@ -138,7 +139,7 @@ export default {
     try {
       if (request.method !== 'POST') throw new Refusal(405, 'bad-input')
       if (fromElsewhere(request)) throw new Refusal(403, 'other-site')
-      if (!source) throw new Refusal(503, 'not-ready')
+      if (!sources.length) throw new Refusal(503, 'not-ready')
       const { v, requestId, projectId, revision, mode, targets, facts } = await readRequest(request)
       reqId = requestId
       kind = mode
@@ -156,7 +157,7 @@ export default {
           { role: 'user', content: JSON.stringify({ mode, targets: ctx.targets, facts: ctx.facts }) },
         ],
       }
-      const items = itemsFrom(await askAi(source, job), ctx)
+      const items = itemsFrom(await askAi(sources, job), ctx)
       return json(200, { v, requestId, projectId, revision, mode, items })
     } catch (e) {
       if (!(e instanceof Refusal)) throw e
@@ -164,7 +165,7 @@ export default {
       return json(e.status, { ok: false, reason: e.message })
     } finally {
       // 요청 번호·종류·걸린 시간·어디로·모델·오류 코드만 남긴다. 보낸 글·답·열쇠는 남기지 않는다
-      console.log(`ta ${request.method} ${reqId} ${kind} ${Date.now() - started}ms ${source?.by ?? '-'} ${source?.model ?? '-'} ${code}`)
+      console.log(`ta ${request.method} ${reqId} ${kind} ${Date.now() - started}ms ${sources[0]?.by ?? '-'} ${sources[0]?.model ?? '-'} ${code}`)
     }
   },
 }

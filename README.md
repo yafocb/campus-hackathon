@@ -50,10 +50,29 @@ npm run build    # 타입체크 + 프로덕션 빌드
 
 ## AI 연결하기
 
-AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조건을 뽑고, 확인하기 전에 결과물을 먼저 살펴본다. **정하는 것은 늘 사람이다.** AI는 체크를 대신하지 않고, 누가 무엇을 맡을지는 AI가 아니라 계산으로 정한다.
-연결하지 않았거나 AI가 답하지 못하면 정해진 규칙으로 뽑고, 누가 뽑은 목록인지 화면에 적는다. `npm run dev`와 파일 하나로 묶은 시연판에는 서버 함수가 없어서 늘 규칙으로 뽑는다.
+AI는 여섯 가지를 돕는다. **정하는 것은 늘 사람이다.** AI는 체크를 대신하지 않고, 누가 무엇을 맡을지는 AI가 아니라 계산으로 정한다.
 
-브라우저 → `api/ai.js`(서버 함수) → AI 순서로 묻는다. 베이즈 열쇠가 있으면 [베이즈(BAZE) API Gateway](https://docs.mindlogic.ai/docs/general/api-gateway/getting-started/overview)에, 없으면 [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)에 묻는다.
+| 하는 일 | 어디서 | 답을 그대로 믿지 않게 하는 것 |
+| --- | --- | --- |
+| 안내문에서 할 일 · 날짜 · 제출 조건 뽑기 | 새 프로젝트 | 안내문에 없는 근거는 추정으로 표시하고, 규칙으로 뽑은 것과 견줘 본다 |
+| “왜 제가 이 일이에요?”에 답하기 | 배정 결과 | 계산한 값만 보내고, 계산에 없는 숫자가 나온 답은 버린다 |
+| 큰 작업을 일하는 단계로 둘로 나누기 | 배정 결과, 내 할 일 | 시간의 합이 맞아야 받고, 빠뜨린 완료 조건은 되살린다. 나누는 것은 사람이 누른다 |
+| 확인하기 전에 결과물 먼저 살펴보기 | 확인할 작업 | 참고만 한다. 분량은 프로그램이 센 숫자로 본다 |
+| 발표 예상 질문과 대답의 실마리 | 내 발표 작업 | 자료에 없는 문장을 근거로 들면 지운다 |
+| 토론에서 할 일과 정한 것 뽑기 | 토론 | 대화에 없는 말을 근거로 들면 버리고, 사람이 고른 것만 넣는다 |
+
+연결하지 않았으면 안내문은 정해진 규칙으로 뽑고, 나머지 AI 칸은 보이지 않는다. 누가 뽑은 목록인지는 늘 화면에 적는다. `npm run dev`와 파일 하나로 묶은 시연판에는 서버 함수가 없어서 AI가 연결되지 않은 것과 같다.
+
+브라우저 → `api/ai.js`(서버 함수) → AI 순서로 묻는다. 물을 수 있는 AI는 넷이고, **열쇠가 있는 것만 위에서부터 차례로** 묻는다. 앞의 AI가 거절하거나 연결되지 않으면 다음 AI에게 묻는다. 베이즈가 글의 내용 때문에 거절한 글(개인정보, 금칙어)은 다른 AI에게도 보내지 않는다.
+
+| 차례 | AI | 넣을 환경 변수 | 열쇠를 받는 곳 |
+| --- | --- | --- | --- |
+| 1 | [베이즈(BAZE)](https://docs.mindlogic.ai/docs/general/api-gateway/getting-started/overview) | `BAZE_API_KEY` | 베이즈의 API Gateway 화면 |
+| 2 | Claude | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com). 크레딧을 사야 한다 |
+| 3 | Gemini | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey). 카드 없이 받는 무료 열쇠가 있다. 무료로 쓰면 보낸 글이 Google의 제품 개선에 쓰일 수 있다 |
+| 4 | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) | 없음 | 배포한 프로젝트의 신분증(OIDC)으로 묻는다. 크레딧을 사야 Claude가 답한다 |
+
+환경 변수는 **다시 배포해야** 반영된다. 하나만 넣어도 되고, 여럿 넣으면 앞의 것이 막혔을 때 뒤의 것이 대신한다.
 
 **베이즈로 켜기**
 
@@ -65,30 +84,31 @@ AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조�
 | --- | --- |
 | `BAZE_API_KEY` | 베이즈의 API Gateway 화면에서 만든 열쇠. 크레딧은 열쇠를 만든 계정에서 나간다 |
 | `BAZE_HOST` | 그 화면에 적힌 주소. `aws`나 `ncp`로 적어도 되고, 비우면 `aws`(factchat-cloud.mindlogic.ai) |
-| `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `BAZE_MODEL` |
+| `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `CLAUDE_MODEL` |
 
 우리 열쇠에는 접속 IP 규칙이 걸려 있다. 미국 서버(`iad1`)에서 물으면 `8016`으로 막히고, 서울 서버(`icn1`)에서 물으면 답이 온다(2026-12-24 확인). 그래서 `vercel.json`의 `regions`를 `icn1`로 정해 두었다. 서울에서도 막히기 시작하면 열쇠를 준 기관의 관리자에게 IP 규칙을 물어본다.
 
-**Vercel AI Gateway로 켜기** — 프로젝트의 신분증(OIDC)으로 묻기 때문에 따로 넣을 열쇠가 없다. 대신 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. `/api/ai`에는 `"by":"gateway"`로 나온다.
+**다른 AI로 켜기** — 위 표의 환경 변수를 넣고 다시 배포한다. `/api/ai`의 `by`에 맨 먼저 묻는 AI가 나온다(`baze`, `claude`, `gemini`, `gateway`).
 
 | 환경 변수 (모두 안 넣어도 된다) | 쓰임 |
 | --- | --- |
-| `AI_MODEL` | 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `GATEWAY_MODEL` |
+| `ANTHROPIC_MODEL`, `GEMINI_MODEL` | Claude나 Gemini의 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `CLAUDE_MODEL`, `GEMINI_MODEL` |
+| `AI_MODEL` | AI Gateway의 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `GATEWAY_MODEL` |
 | `AI_GATEWAY_API_KEY` | OIDC 대신 열쇠로 물을 때 |
 | `AI_BASE_URL` | 시험할 때 가짜 AI의 주소 |
 
 열쇠는 Vercel의 환경 변수에만 넣는다. 저장소에도, `VITE_`로 시작하는 변수에도 넣지 않는다.
 
-AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
+AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다. `reason`은 맨 먼저 물은 AI의 까닭이고, 거절한 AI마다 기록이 한 줄씩 남는다.
 
 | `reason` | 까닭 |
 | --- | --- |
 | `not-ready` | 열쇠가 틀렸거나 꺼져 있음, 베이즈 쪽 접속 IP 규칙에 막힘(기록에 `8016`과 막힌 IP가 남는다), OIDC가 꺼져 있음 |
 | `no-credit` | 크레딧을 다 썼거나 결제 수단을 등록하지 않음 |
-| `too-many` | 한 곳에서 10분에 20번을 넘게 물었거나 AI Gateway의 한도에 걸림 |
+| `too-many` | 한 곳에서 10분에 60번을 넘게 물었거나 AI의 한도에 걸림 |
 | `too-slow`, `failed` | 45초 안에 답이 없음, 모델 이름이 틀렸거나 AI가 잘못 답함 |
 
-이름 · 학번 · 연락처는 브라우저에서 가리고, 연락처는 서버에서 한 번 더 가린다. 안내문은 8,000자, 글 파일(txt · md · csv · json)은 6,000자까지만 보내고, 파일 이름은 보내지 않는다. 링크 안이나 PDF · PPT · 한글 파일은 AI가 보지 못하고, 화면에도 그렇게 적는다.
+이름 · 학번 · 연락처는 브라우저에서 가리고, 연락처는 서버에서 한 번 더 가린다. 팀원은 “팀원 1”처럼 바꿔 보내고 답에서 별명으로 되돌린다. 파일은 통째로 보내지 않는다. 브라우저 안에서 PDF · 워드(docx) · PPT(pptx) · 엑셀(xlsx) · 한글(hwpx) · 글 파일의 글을 꺼내, 가린 글 20,000자까지만 보내고 파일 이름은 보내지 않는다. 안내문은 8,000자까지 보낸다. 링크 안, 그림 속 글자, 스캔한 PDF, 예전 형식(hwp · doc · ppt)은 AI가 보지 못하고, 화면에도 그렇게 적는다.
 
 **조교(AI TA)** — 사전 검수와 질문에 답하는 조교도 같은 열쇠로 켜진다. 위 `BAZE_*`(또는 Vercel AI Gateway)가 있으면 조교가 `api/ta.ts`(서버 함수)를 거쳐 AI에게 묻고, 하나도 없으면 늘 규칙으로 답하며 "규칙으로 만든 답이에요"라고 화면에 적는다. `오늘 할 일`은 AI를 쓰지 않고 늘 규칙이다. 배포한 주소의 `/api/ta`를 열어 `{"ready":true}`가 나오면 켜진 것이다. 조교에게 보내기 전에도 팀원 이름을 `팀원1`처럼 가리고 연락처를 지우며, 보낼 내용을 "보낼 내용 보기"로 먼저 보여 준다. 한 곳(IP)에서 1분에 20번, 전체 하루 300번까지 묻는다(서버가 새로 뜨면 0으로 돌아간다).
 
@@ -136,6 +156,8 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 상황 선택형 역량 테스트 (한 문제씩, 건너뛰기 가능) | `src/core/quiz.ts`, `src/ui/survey.ts` |
 | 거부권 1장과 기피 업무 가산점 게임 | `src/core/auction.ts`, `src/ui/game.ts` |
 | 똑같은 몫으로 배정, 이유, 못 하겠다는 말 2번, 몫 감면 신청, 큰 작업 둘로 나누기 | `src/core/fair.ts`, `src/ui/assignView.ts` |
+| 배정이 궁금하면 AI에게 묻기. 못 하겠다고 하면 누가 대신 맡는지도 미리 계산해서 알려 준다 | `src/ai/why.ts`, `src/ui/aiWhy.ts` |
+| 큰 작업을 어떻게 나눌지 AI에게 묻기 | `src/ai/split.ts`, `src/ui/aiSplit.ts` |
 | 누가 얼마나 맡고 끝냈는지 한 눈금으로 견줘 보는 막대 (배정 결과, 팀 탭) | `src/ui/fair.ts`, `src/ui/fair.css` |
 | 팀원이 빠지거나 들어오면 남은 일 다시 나누기: 미리 보기 → 팀 동의 → 반영 | `src/core/reshare.ts`, `src/state/team.ts`, `src/ui/teamChange.ts` |
 
@@ -147,6 +169,9 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 프로젝트 하나 관리: 날짜, 안내문 다시 보기, 제출 확인, 마치기 | `src/ui/project.ts` |
 | 파일 · 링크 · 메모로 내기 → 이어받는 사람이 조건을 하나씩 체크 → 진척도 | `src/core/progress.ts`, `src/ui/taskRow.ts` |
 | 확인하기 전에 AI가 결과물을 먼저 살펴보기 (참고만 하고, 체크는 사람이 한다) | `src/core/check.ts`, `src/ui/aiCheck.ts` |
+| 올린 문서에서 AI에게 보여 줄 글 꺼내기 (PDF · 워드 · PPT · 엑셀 · 한글) | `src/ai/readFile.ts`, `public/pdf/` |
+| 앞 작업의 결과물과 대본으로 발표 예상 질문 받기 | `src/ai/questions.ts`, `src/ui/aiQuestions.ts` |
+| 토론에서 할 일과 정한 것을 뽑아, 고른 것만 작업으로 넣기 | `src/ai/chat.ts`, `src/ui/aiChat.ts` |
 | 결과물을 앱 안에서 열어 보기 (그림 · 글 · PDF), 열어 본 뒤에만 확인하기, 잘못 누른 확인 되돌리기 | `src/ui/viewer.ts`, `src/ui/review.css` |
 | 시작한 뒤에 작업의 이름 · 시간 · 완료 조건 고치기 | `src/ui/taskEdit.ts` |
 | 진척도 요약, 단계별·사람별로 보는 칸, 대시보드 카드의 게이지 | `src/ui/progress.ts`, `src/ui/progress.css` |
@@ -271,7 +296,8 @@ src/
 │  ├─ room.ts         초대 코드로 다른 기기와 맞추기 (remote.ts는 서버와 주고받는 말)
 │  └─ mock.ts         데모용 팀원
 ├─ ai/assign.ts       일이 몰렸는지 보기
-├─ ai/client.ts       서버 함수에 묻기 · ai/reading.ts  규칙과 AI가 뽑은 두 목록
+├─ ai/client.ts       서버 함수에 묻기 · ai/reading.ts  규칙과 AI가 뽑은 두 목록 · ai/answer.ts  답에서 값 꺼내기
+├─ ai/why.ts          배정 설명 · split(나누기) · questions(예상 질문) · chat(토론) · names(이름 바꾸기) · readFile(문서 읽기)
 ├─ scene/
 │  ├─ space.ts        3D 공간 전체: 장소 전환, 캐릭터, 카메라
 │  ├─ world.ts        three.js 씬·조명·렌더 루프
@@ -290,6 +316,7 @@ src/
 │  └─ controls.ts     키보드 + 모바일 조이스틱
 └─ ui/                gate(닉네임) · campus(지도) · campusLand(걸을 수 있는 땅) · campusSea(바다) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글) · online(초대 코드) · live(다른 곳에서 온 변경)
                       aiRead(AI가 안내문 읽기) · aiCheck(AI가 먼저 살펴보기) · ai.css
+                      aiBox(AI가 답하는 칸) · aiWhy(배정 설명) · aiSplit(나누기) · aiQuestions(예상 질문) · aiChat(토론) · aiHelp.css
                       fair(몫을 견줘 보는 막대) · teamChange(팀원이 바뀌었을 때)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       route(주소와 뒤로 가기) · focus(초점) · tabs(탭) · toast · news(누른 결과 알림)
@@ -302,7 +329,7 @@ tests/                npx tsx --test tests/*.test.ts
 
 ## 아직 안 된 것
 
-- [ ] AI가 PDF · PPT · 한글 파일과 링크 안을 읽기 — 지금은 메모와 짧은 글 파일만 읽는다
+- [ ] AI가 링크 안, 그림 속 글자, 스캔한 PDF, 옛 한글 파일(.hwp)을 읽기
 - [ ] 계정 — 자리는 기기에 묶여 있어서, 한 사람이 PC와 휴대폰으로 같은 자리를 함께 쓸 수는 없다. 쓰던 자리를 비워 다른 사람에게 물려주는 기능도 아직 없다
 - [ ] 시작 전 거부권 게임을 여러 기기에서 동시에 하기 — 지금은 한 사람이 진행하고, 다른 기기의 팀원은 거부권을 쓰지 않은 것으로 본다
 - [ ] `design-reference/`에만 있는 것 — 음악 감상 방은 아직 앱에 연결하지 않았다
@@ -324,4 +351,5 @@ tests/                npx tsx --test tests/*.test.ts
 - 그림: 팀 디자인 (`design-reference/`, [파일별 정리](src/assets/README.md))
 - 3D: [three.js](https://threejs.org) (MIT)
 - 음악과 효과음: [audio-credits](docs/audio-credits.md)
+- PDF 읽기: [pdf.js](https://github.com/mozilla/pdf.js) 6.2.108 (Apache License 2.0, `public/pdf/LICENSE`). `public/pdf/`에 필요한 파일만 옮겨 두었다
 - 안내문, 팀원, 시연용 프로젝트는 모두 만들어 낸 가상 데이터다

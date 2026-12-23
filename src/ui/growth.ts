@@ -330,11 +330,13 @@ export const trophyPanel = (): HTMLElement => {
     ${trophies.map((t) => `<form class="sub trophy-row" data-trophy="${t.id}">
       <img class="trophy-pic" alt="${esc(trophyAlt(t.parts))}" />
       <div class="trophy-body">
-        <span class="trophy-meta">🏆 ${esc(t.project)} · ${new Date(t.at).toLocaleDateString('ko-KR')}</span>
-        <input class="trophy-title" value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" />
+        <label class="field">
+          <span>🏆 ${esc(t.project)} · <span class="trophy-date">${new Date(t.at).toLocaleDateString('ko-KR')}</span></span>
+          <input value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" />
+        </label>
         <div class="trophy-acts">
           <button class="btn sm">제목 바꾸기</button>
-          <button type="button" class="btn sm place" data-place="${t.id}">${isPlaced(t.id) ? '방에서 옮기기' : '방에 놓기'}</button>
+          <button type="button" class="btn sm place" data-place="${t.id}" ${isPlaced(t.id) ? 'aria-label="방에서 옮기기"' : ''}>${isPlaced(t.id) ? '옮기기' : '방에 놓기'}</button>
         </div>
       </div>
     </form>`).join('')}`

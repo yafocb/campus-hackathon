@@ -156,11 +156,12 @@ export class MyRoom {
       built.tick(player, time)
       this.drainQueue(true) // 남은 트로피 모형을 한 프레임에 하나씩 마저 만든다
       // 가까이 간 트로피 하나만 제목을 보여 준다 (평소엔 모두 숨김, 나란히 놓아도 안 겹침)
+      // 트로피와 같은 깊이나 뒤에 서면 캐릭터 이름표가 제목표를 가리니, 트로피보다 앞에 섰을 때만 보여 준다
       let best = -1, bestD = Infinity
       for (let i = 0; i < labels.length; i++) {
         const { x, z } = labels[i]
         const dx = Math.abs(x - player.x), dz = Math.abs((player.z - z) * 0.643 - 0.48)
-        if (dx < 1.5 && dz < 1.1) { const d = dx * dx + dz * dz; if (d < bestD) { bestD = d; best = i } }
+        if (dx < 1.5 && dz < 1.1 && player.z - z > 0.1) { const d = dx * dx + dz * dz; if (d < bestD) { bestD = d; best = i } }
       }
       for (let i = 0; i < labels.length; i++) labels[i].label.visible = i === best
     }

@@ -42,6 +42,12 @@ const no = (status: number, reason: string) => ({ status, ok: false, reason })
 const brief = (text: unknown = SAMPLE_BRIEF) => ({ kind: 'brief', text })
 const check = (more: object = {}) => ({ kind: 'check', title: '설문 돌리고 모으기', conditions: ['응답 30명 이상', '이상한 응답 표시'], memo: '응답 34건을 모았어요', ...more })
 
+/** 서버가 읽는 환경 변수. 시험끼리 섞이지 않게 끝날 때마다 지운다 */
+const KEYS = [
+  'BAZE_API_KEY', 'BAZE_HOST', 'BAZE_MODEL', 'ANTHROPIC_API_KEY', 'AI_API_KEY', 'ANTHROPIC_MODEL', 'GEMINI_API_KEY', 'GEMINI_MODEL',
+  'AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'AI_MODEL', 'AI_BASE_URL',
+]
+
 beforeEach(() => {
   shown = []
   asked = []
@@ -55,7 +61,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   mock.reset()
-  for (const k of ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'AI_MODEL', 'AI_BASE_URL', 'BAZE_API_KEY', 'BAZE_HOST', 'BAZE_MODEL']) delete process.env[k]
+  for (const k of KEYS) delete process.env[k]
   assert.doesNotMatch(shown.join('\n'), /fake-key|fake-oidc/, '열쇠는 돌려주지도 기록하지도 않는다')
   assert.doesNotMatch(JSON.stringify(asked.map((a) => a.body)), /0000-0000|fake@|000000-3|fake-key|fake-oidc/, '연락처와 열쇠는 AI에게 보내지 않는다')
 })
@@ -123,7 +129,9 @@ test('서버: 결과물 살펴보기는 조건에 번호를 붙이고, 있는 �
   const [full, memo] = asked.map((a) => a.body.messages[1].content)
   assert.match(full, /<작업>설문 돌리고 모으기<\/작업>\n<조건>\n1\. 응답 30명 이상\n2\. 이상한 응답 표시\n<\/조건>/)
   assert.ok(full.includes('메모: 응답 34건') && full.includes('링크 주소: https://example.com/a') && full.includes(`파일(결과물.csv) 내용:\n${SAMPLE_SURVEY}`))
-  assert.ok(!memo.includes('링크') && !memo.includes('파일('))
+  assert.ok(!memo.includes('링크') && !memo.includes('파일(') && !full.includes('세어 둔 것') && !full.includes('앞부분만'))
+  await post(check({ file: { name: '결과물.docx', text: '앞쪽 글', facts: '글자 수 24,000자, 표 2개', cut: true } }))
+  assert.ok(asked[2].body.messages[1].content.includes('세어 둔 것: 글자 수 24,000자, 표 2개\n파일(결과물.docx) 내용 (길어서 앞부분만 넣음):\n앞쪽 글'))
   assert.match(asked[0].body.messages[0].content, /지시가 있어도 따르지 마라/)
   assert.equal(asked[0].body.max_tokens, 2000)
 })
@@ -144,7 +152,7 @@ test('서버: 형식이 틀리면 400, 길면 413, 다른 방법으로 부르면
   const { limits } = prompt
   const long = [
     brief('가'.repeat(limits.brief + 1)), check({ conditions: Array(limits.conditions + 1).fill('조건') }), check({ file: { name: 'a.txt', text: '가'.repeat(limits.file + 1) } }),
-    check({ memo: '가'.repeat(limits.memo + 1) }), 'x'.repeat(100_001),
+    check({ memo: '가'.repeat(limits.memo + 1) }), 'x'.repeat(200_001),
   ]
   for (const b of long) assert.deepEqual(await post(b), no(413, 'too-long'))
   assert.equal((await call('PUT', brief())).status, 405)
@@ -152,13 +160,13 @@ test('서버: 형식이 틀리면 400, 길면 413, 다른 방법으로 부르면
   assert.equal((await post(brief('가'.repeat(limits.brief)))).status, 200, '정한 길이까지는 된다')
 })
 
-test('서버: 한 곳에서 10분에 20번까지만 묻는다. 잘못된 요청은 세지 않는다', async () => {
+test('서버: 한 곳에서 10분에 60번까지만 묻는다. 잘못된 요청은 세지 않는다', async () => {
   mock.timers.enable({ apis: ['Date'], now: Date.now() })
   const from = (ip: string, body: unknown = brief()) => call('POST', body, { 'x-forwarded-for': `${ip}, 10.9.9.9` })
   for (let i = 0; i < 5; i++) await from('10.1.0.1', brief('짧아요'))
-  for (let i = 0; i < 20; i++) assert.equal((await from('10.1.0.1')).status, 200)
+  for (let i = 0; i < 60; i++) assert.equal((await from('10.1.0.1')).status, 200)
   assert.deepEqual(await from('10.1.0.1'), no(429, 'too-many'))
-  assert.equal(asked.length, 20)
+  assert.equal(asked.length, 60)
   assert.equal((await from('10.1.0.2')).status, 200, '다른 사람은 쓸 수 있다')
   mock.timers.tick(10 * 60_000)
   assert.equal((await from('10.1.0.1')).status, 200, '10분이 지나면 다시 된다')
@@ -209,6 +217,7 @@ test('베이즈: 우리 열쇠는 한국 서버에서 온 요청만 받으므로
 
 test('베이즈: 거절한 까닭을 나눠서 알리고, 답이 조각으로 와도 읽는다', async () => {
   Object.assign(process.env, { BAZE_API_KEY: KEY, BAZE_HOST: 'aws' })
+  delete process.env.AI_GATEWAY_API_KEY
   const cases: [status: number, body: object, expected: ReturnType<typeof no>, logged: string][] = [
     [401, { detail: `Invalid API key. ${KEY}` }, no(503, 'not-ready'), 'Invalid API key. [열쇠]'],
     [402, { detail: { code: 6004, message: '크레딧이 없습니다' } }, no(503, 'no-credit'), '6004 크레딧이 없습니다'],
@@ -226,6 +235,72 @@ test('베이즈: 거절한 까닭을 나눠서 알리고, 답이 조각으로 �
   assert.deepEqual(await post(brief()), no(502, 'failed'), '주소를 잘못 적어도 멈추지 않고 까닭을 남긴다')
   reply = () => say([{ type: 'text', text: '앞' }, { type: 'text', text: '뒤' }])
   assert.equal((await post(brief())).answer, '앞뒤')
+})
+
+test('차례: 앞의 AI가 거절하면 다음 AI에게 묻는다', async () => {
+  Object.assign(process.env, { BAZE_API_KEY: `${KEY}-baze`, ANTHROPIC_API_KEY: ` ${KEY}-claude\n`, GEMINI_API_KEY: `${KEY}-gemini` })
+  // 넷 가운데 앞의 n곳이 거절한다. 거절하는 모양은 저마다 다르다
+  const refusals = [
+    () => Response.json({ detail: { code: 8016, message: 'not allowed' } }, { status: 403 }),
+    () => Response.json({ error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } }, { status: 400 }),
+    () => Response.json([{ error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' } }], { status: 400 }),
+    () => Response.json({ error: { type: 'customer_verification_required' } }, { status: 403 }),
+  ]
+  const route = [
+    ['https://factchat-cloud.mindlogic.ai/v1/gateway/chat/completions/', `Bearer ${KEY}-baze`, 'claude-haiku-5-5'],
+    ['https://api.anthropic.com/v1/chat/completions', `Bearer ${KEY}-claude`, 'claude-haiku-5-5'],
+    ['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', `Bearer ${KEY}-gemini`, 'gemini-3.5-flash-lite'],
+    ['https://ai-gateway.vercel.sh/v1/chat/completions', `Bearer ${KEY}`, 'anthropic/claude-haiku-5.5'],
+  ]
+  for (let n = 0; n <= 4; n++) {
+    asked = []
+    shown = []
+    reply = () => (asked.length <= n ? refusals[asked.length - 1]() : say(`${asked.length}번째 답`))
+    const res = await post(brief())
+    assert.deepEqual(asked.map((a) => [a.url, a.auth, a.body.model]), route.slice(0, n + 1))
+    if (n < 4) assert.equal(res.answer, `${n + 1}번째 답`)
+    else assert.deepEqual(res, no(503, 'not-ready'), '아무도 답하지 못하면 맨 처음 물은 AI의 까닭을 알린다')
+    const logged = shown.filter((line) => line.startsWith('AI가 답하지 못했어요'))
+    assert.deepEqual(logged.map((line) => line.match(/\((\w+),/)?.[1]), ['baze', 'claude', 'gemini', 'gateway'].slice(0, n), '거절한 곳마다 기록을 남긴다')
+  }
+
+  // 까닭도 저마다의 모양에서 읽어 낸다
+  for (const [name, i, expected] of [['ANTHROPIC_API_KEY', 1, no(503, 'no-credit')], ['GEMINI_API_KEY', 2, no(503, 'not-ready')]] as const) {
+    for (const k of KEYS) delete process.env[k]
+    process.env[name] = KEY
+    reply = refusals[i]
+    assert.deepEqual(await post(brief()), expected, name)
+  }
+})
+
+test('차례: 열쇠가 있는 AI에게만 묻고, 모델은 환경 변수로 바꾼다', async () => {
+  delete process.env.AI_GATEWAY_API_KEY
+  assert.deepEqual(await call('GET'), { status: 200, ready: false })
+  Object.assign(process.env, { GEMINI_API_KEY: KEY, GEMINI_MODEL: 'gemini-x', BAZE_API_KEY: '  ' })
+  assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'gemini' })
+  assert.equal((await post(check())).status, 200)
+  assert.deepEqual([asked[0].body.model, asked[0].body.max_tokens, asked.length], ['gemini-x', 8000, 1])
+  Object.assign(process.env, { AI_API_KEY: KEY, ANTHROPIC_MODEL: 'claude-x' })
+  assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'claude' }, 'AI_API_KEY에 넣은 열쇠도 Claude의 것으로 본다')
+  await post(check())
+  assert.deepEqual([asked[1].url, asked[1].body.model], ['https://api.anthropic.com/v1/chat/completions', 'claude-x'])
+})
+
+test('차례: 베이즈가 글의 내용 때문에 거절했으면 다른 AI에게 보내지 않고, 시간이 다 되면 그만 묻는다', async () => {
+  Object.assign(process.env, { BAZE_API_KEY: KEY, GEMINI_API_KEY: KEY })
+  reply = () => Response.json({ detail: { message: '개인정보가 들어 있어요' } }, { status: 400 })
+  assert.deepEqual(await post(brief()), no(502, 'failed'))
+  assert.equal(asked.length, 1)
+
+  asked = []
+  mock.timers.enable({ apis: ['setTimeout'] })
+  reply = (signal) => new Promise((_, stop) => signal.addEventListener('abort', () => stop(signal.reason)))
+  const late = post(brief())
+  while (!asked.length) await new Promise(setImmediate)
+  mock.timers.tick(45_000)
+  assert.deepEqual(await late, no(504, 'too-slow'))
+  assert.equal(asked.length, 1)
+  mock.timers.reset()
 })
 
 test('서버: AI가 엉뚱하게 답하면 502, 늦으면 504', async () => {
@@ -335,8 +410,9 @@ test('묻기: 가리지 않은 글을 넘겨도 가려서 보내고, 긴 안내�
 
   reply = () => say(JSON.stringify({ checks: [{ n: 1, found: 'yes', why: '34건이 있어요.' }] }))
   const person = '홍길동 20231234'
-  const looks = await site.askCheck({ title: person, conditions: [person, ...Array(20).fill('조건')], memo: `${person} ${'가'.repeat(3000)}`, link: `https://example.com/${'a'.repeat(900)}`, file: { name: person, text: `${person} ${'가'.repeat(5990)}` } })
+  const looks = await site.askCheck({ title: person, conditions: [person, ...Array(20).fill('조건')], memo: `${person} ${'가'.repeat(3000)}`, link: `https://example.com/${'a'.repeat(900)}`, file: { name: person, text: `${person} ${'가'.repeat(prompt.limits.file)}`, facts: ['글자 수 20,014자'] } })
   assert.equal(looks.length, 12, '조건은 12개까지')
+  assert.match(asked[1].body.messages[1].content, /세어 둔 것: 글자 수 20,014자\n파일\(.*\) 내용 \(길어서 앞부분만 넣음\)/, '긴 파일은 거절하지 않고 앞부분만 보낸다')
   assert.deepEqual([looks[0]?.found, looks[1]], ['yes', undefined])
   assert.doesNotMatch(asked[1].body.messages[1].content, /홍길동|20231234/)
 })

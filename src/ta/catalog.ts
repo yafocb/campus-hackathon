@@ -34,14 +34,13 @@ export interface Character {
 
 export interface Catalog {
   version: number
-  atlas: string
   format: string
   frameSize: [number, number]
   anchorPx: [number, number]
   characters: Character[]
 }
 
-/** 장소(세계관)마다 다른 조교와 첫 안내 (명세 3절) */
+/** 장소(세계관)마다 다른 조교와 첫 안내 */
 export const TA_BY_WORLD: Record<WorldId, { charId: string; greet: string }> = {
   fantasy: { charId: 'ta-fantasy', greet: '기록에서 조건을 찾아볼까요?' },
   modern: { charId: 'ta-modern', greet: '오늘 할 일을 같이 볼까요?' },
