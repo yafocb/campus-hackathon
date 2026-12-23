@@ -90,6 +90,8 @@ src/
 │  ├─ world.ts        three.js 씬·카메라·조명·렌더 루프
 │  ├─ room.ts         작업실 지오메트리 + 역할별 책상
 │  ├─ avatar.ts       캐릭터 + 이동 보간
+│  ├─ doll.ts         카탈로그 파츠로 꾸민 차림의 동작 그림(2D 동작 시트)
+│  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
 └─ ui/                landing · survey · assignView · workspace · tags · dom
 ```

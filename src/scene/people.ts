@@ -55,7 +55,7 @@ const suitSheet = (id: string): Promise<THREE.Texture> => {
   return t
 }
 
-/** 파츠로 꾸민 차림은 부를 때마다 새로 그리므로(60~75ms) 최근 여섯 벌만 기억하고 오래된 텍스처는 버린다 */
+/** 파츠로 꾸민 차림은 부를 때마다 새로 그리므로(한 장에 0.1초쯤, 처음 한 번은 0.3초쯤) 최근 여섯 벌만 기억하고 오래된 텍스처는 버린다 */
 const DOLL_KEEP = 6
 const dolls = new Map<string, Promise<THREE.Texture>>()
 const dollTex = (look: string, ids: string[]): Promise<THREE.Texture> => {
