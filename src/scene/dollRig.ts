@@ -92,9 +92,6 @@ const RAD = Math.PI / 180
 const SHOULDER: Pair<Point> = [[34.3, 88.7], [65.7, 88.7]]
 const HIP: Pair<Point> = [[39, 114.3], [61, 114.3]]
 const ANKLE: Pair<Point> = [[39.4, 131.7], [60.6, 131.7]]
-const NECK: Point = [50, 80]
-/** 몸이 기우는 중심 */
-const WAIST: Point = [50, 114]
 /** 서 있을 때 팔이 벌어진 각도 */
 const ARM_REST: Pair<number> = [-17.8, 17.8]
 /** 어깨에서 팔꿈치, 팔꿈치에서 손끝. 골반에서 무릎, 무릎에서 발목 */
@@ -112,30 +109,6 @@ const upright = (img: Ctx, [x, y]: Point, angle: number): Ctx => {
   g.drawImage(img.canvas, -x * Q, -y * Q)
   return g
 }
-/** 멀리 있는 팔다리는 조금 어둡다 */
-const shade = (g: Ctx): Ctx => {
-  g.save()
-  g.resetTransform()
-  g.globalCompositeOperation = 'source-atop'
-  g.fillStyle = 'rgba(58, 26, 48, .2)'
-  g.fillRect(0, 0, g.canvas.width, g.canvas.height)
-  g.restore()
-  return g
-}
-
-/** 옆을 보는 그림. 가운데 무늬와 얼굴이 가는 쪽으로 쏠리고 폭이 줄어든다 */
-const turned = (img: Ctx, push: number, radius: number, narrow = 1): Ctx => {
-  const g = canvas(CW, CH)
-  const c = CW / 2
-  const to = (x: number) => c + (x - c) * narrow + push * Q * Math.cos((Math.PI / 2) * Math.max(-1, Math.min(1, (x - c) / (radius * Q))))
-  for (let x = 0; x < CW; x++) {
-    const a = to(x)
-    const b = to(x + 1)
-    g.drawImage(img.canvas, x, 0, 1, CH, a, 0, b - a + 0.6, CH)
-  }
-  return g
-}
-
 /* ---------------- 팔다리 ---------------- */
 
 /** 굽는 곳이 꺾이지 않고 둥글게 이어지는 길이의 절반 */
@@ -211,20 +184,6 @@ const place = (g: Ctx, img: Ctx, from: Point, to: Point, turn = 0, sx = 1, sy = 
 type Arm = [upper: number, lower: number]
 type Leg = [thigh: number, shin: number, foot: number]
 
-/** 옆을 보고 걷고 뛰는 자세. 앞은 가까운 쪽, 뒤는 먼 쪽 */
-interface Side {
-  /** 골반이 놓이는 자리 */
-  at: Point
-  lean: number
-  /** 머리를 더 옮기는 점과 기울기 */
-  head?: [dx: number, dy: number, tilt: number]
-  arms: Pair<Arm>
-  legs: Pair<Leg>
-  /** 어깨가 앞뒤로 도는 점 */
-  twist: number
-  stretch?: number
-}
-
 /** 앞을 보는 자세. 팔은 [왼쪽, 오른쪽] */
 interface Front {
   /** 몸과 머리를 옮기는 점 */
@@ -242,29 +201,47 @@ interface Front {
   over?: boolean
   shut?: boolean
   star?: boolean
+  /** 걷기·뛰기에서 발을 축으로 몸 전체를 가는 쪽(오른쪽)으로 기울이는 각도 */
+  tilt?: number
 }
 
-/** 앞 네 칸에서 가까운 쪽과 먼 쪽을 바꾸면 뒤 네 칸이 된다 */
-const swap = (list: Side[]): Side[] => [...list, ...list.map((s): Side => ({ ...s, arms: [s.arms[1], s.arms[0]], legs: [s.legs[1], s.legs[0]], twist: -s.twist }))]
+/**
+ * 앞을 보고 걷고 뛰는 자세를 여덟 칸으로 만든다. 머리와 몸이 같은 정면을 본 채로, 두 다리가
+ * 번갈아 내딛고(한쪽이 앞으로 디디면 반대쪽은 무릎을 접어 발을 든다) 두 팔은 다리와 반대로
+ * 어깨에서 흔든다. 몸은 디딜 때 가장 낮고 지날 때 1~2px 떠오르며, 가는 쪽(오른쪽)으로 몇 도
+ * 기운다. 왼발 네 칸·오른발 네 칸이 대칭이고 여덟 칸이 매끄럽게 이어진다. 방향은 avatar가 통째로 뒤집는다.
+ *
+ * @param lift  드는 발의 무릎을 접는 정도(정강이 각도)
+ * @param reach 디디는 발이 앞뒤로 벌어지는 정도(허벅지 각도)
+ * @param swing 팔이 흔들리는 정도(어깨 각도)
+ * @param bob   지날 때 몸이 떠오르는 높이(px)
+ * @param tilt  가는 쪽으로 기우는 각도
+ */
+const strideCycle = (lift: number, reach: number, swing: number, bob: number, tilt: number): Front[] =>
+  Array.from({ length: 8 }, (_, i): Front => {
+    const t = (i / 8) * Math.PI * 2
+    const phase = Math.sin(t)
+    // 왼 다리는 +, 오른 다리는 - 위상. sin>0인 쪽이 앞으로 나가며 반대쪽이 발을 든다
+    const legAt = (dir: number): Leg => {
+      const fwd = dir * phase
+      const up = Math.max(0, -fwd) // 뒤로 간(드는) 발을 든다
+      return [Math.round(fwd * reach), Math.round(up * lift), Math.round(up * lift * 0.28)]
+    }
+    const armAt = (dir: number): Arm => {
+      const base = dir < 0 ? ARM_REST[0] : ARM_REST[1]
+      return [Math.round(base + dir * phase * swing), Math.round(dir * phase * swing * 0.3)]
+    }
+    // 디딜 때(|phase|≈1) 낮고, 지날 때(phase≈0) 떠오른다
+    const dy = -Math.round(bob * (1 - Math.abs(phase)))
+    return { body: [0, dy], arms: [armAt(-1), armAt(1)], legs: [legAt(1), legAt(-1)], tilt }
+  })
 
-const RUN: Side[] = swap([
-  { at: [47, 113], lean: 17, arms: [[-84, -40], [36, 124]], legs: [[56, 60, -36], [-60, -112, 96]], twist: -3, stretch: 1.18 },
-  { at: [47, 118], lean: 19, arms: [[-58, -14], [26, 108]], legs: [[44, -14, 0], [-34, -88, 84]], twist: -2 },
-  { at: [46, 110], lean: 17, arms: [[-92, -48], [34, 118]], legs: [[84, 8, -8], [-38, -48, 70]], twist: -3, stretch: 1.12 },
-  { at: [46, 112], lean: 16, arms: [[-68, -24], [30, 114]], legs: [[58, 62, -38], [-58, -110, 98]], twist: -3, stretch: 1.18 },
-])
+const WALK: Front[] = strideCycle(34, 7, 15, 2, 3)
+const RUN: Front[] = strideCycle(66, 15, 34, 4, 7)
 
-const WALK: Side[] = swap([
-  { at: [49, 114.5], lean: 5, arms: [[-40, -16], [30, 58]], legs: [[34, 22, -16], [-30, -44, 34]], twist: -2 },
-  { at: [49, 115], lean: 5, arms: [[-30, -8], [22, 46]], legs: [[26, 4, 0], [-32, -62, 44]], twist: -1 },
-  { at: [49, 113.5], lean: 4, arms: [[-8, 8], [4, 22]], legs: [[4, -2, 0], [12, -42, 24]], twist: 0 },
-  { at: [49, 113.5], lean: 5, arms: [[18, 38], [-18, 0]], legs: [[-16, -14, 6], [34, -4, -8]], twist: 1 },
-])
-
-/** 원래 캐릭터의 책상 작업은 몸이 오른쪽으로 비켜선다 */
-const DESK: Point = [7, 2]
+/** 책상 작업(앉기)은 몸을 가운데에 두고 다리를 접는다 */
 const type = (left: Arm, right: Arm, dy = 0, shut = false): Front => ({
-  body: [DESK[0], DESK[1] + dy], arms: [left, right], legs: [[-44, -32, 3], [-50, -38, 3]], shut,
+  body: [0, 1 + dy], arms: [left, right], legs: [[-44, -32, 3], [-50, -38, 3]], shut,
 })
 const TAP: Arm = [-30, 44]
 const LIFT: Arm = [-36, 92]
@@ -316,7 +293,7 @@ const IDLE = [0, -1, -1, -2, -2, -1, -1, 0]
 /* ---------------- 그리기 ---------------- */
 
 /** 동작 그림 한 장(가로 8칸, 세로 6줄)을 만든다 */
-export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElement): HTMLCanvasElement => {
+export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement => {
   const sheet = canvas(W * COLS, H * ROWS, false)
   const big = canvas(CW, CH, false)
   const half = canvas(CW / 2, CH / 2, false)
@@ -405,34 +382,21 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
     if (m.over) reach()
   }
 
-  /* 옆을 보는 조각. 가까운 쪽이 0, 먼 쪽이 1 */
-  const face = turned(p.head[0], 5, 30)
-  const chest = turned(p.torso, 3, 18, 0.82)
-  const wrap = cape && turned(cape[0], 3, 18, 0.82)
-  const seat = turned(p.hips, 2, 24, 0.84)
-  const bag = turned(p.pack, -2, 40, 0.95)
-  const handsS = [hands[0], shade(upright(p.hands[1], SHOULDER[1], ARM_REST[1]))] as const
-  const sleevesS = [sleeves[0], shade(upright(p.sleeves[1], SHOULDER[1], ARM_REST[1]))] as const
-  const legsS = [legs[0], shade(upright(p.legs[1], HIP[1], 0))] as const
-  const farShoe = canvas(CW, CH)
-  lay(farShoe, p.shoes[1])
-  const shoesS = [p.shoes[1], shade(farShoe)] as const
-  const side = (g: Ctx, m: Side) => {
-    const [x, y] = m.at
-    const sin = Math.sin(m.lean * RAD)
-    const cos = Math.cos(m.lean * RAD)
-    /** 기운 몸 위의 한 점 */
-    const on = (dx: number, dy: number): Point => [x + dx * cos - dy * sin, y + dx * sin + dy * cos]
-    const swing = (i: 0 | 1, g: Ctx) => arm(g, handsS[i], sleevesS[i], on(i ? 7 - m.twist : -7 + m.twist, SHOULDER[0][1] - WAIST[1] + 0.5), m.arms[i], i ? p.held : undefined)
-    swing(1, g)
-    place(g, bag, WAIST, m.at, m.lean)
-    for (const i of [1, 0] as const) leg(g, legsS[i], shoesS[i], ANKLE[1], [x + (i ? 2.5 : -1.5), y], m.legs[i], m.stretch)
-    place(g, seat, WAIST, m.at, m.lean * 0.6)
-    place(g, chest, WAIST, m.at, m.lean)
-    under(g, wrap && ((c) => place(c, wrap, WAIST, m.at, m.lean)), (c) => swing(0, c))
-    const [dx, dy, tilt] = m.head ?? [0, 0, 0]
-    const [nx, ny] = on(0, NECK[1] - WAIST[1])
-    place(g, face, NECK, [nx + dx, ny + dy], tilt)
+  /* 걷기·뛰기: 앞을 보는 조각을 그대로 쓰되, 두 발 사이 바닥을 축으로 가는 쪽으로 살짝 기울인다 */
+  const spin = canvas(CW, CH, false)
+  const PIVOT_X = 50 * Q
+  const PIVOT_Y = 138 * Q
+  const tilted = (g: Ctx, m: Front) => {
+    const t = m.tilt ?? 0
+    if (!t) return front(g, m)
+    spin.clearRect(0, 0, CW, CH)
+    front(spin, m)
+    g.save()
+    g.translate(PIVOT_X, PIVOT_Y)
+    g.rotate(t * RAD)
+    g.translate(-PIVOT_X, -PIVOT_Y)
+    g.drawImage(spin.canvas, 0, 0)
+    g.restore()
   }
 
   IDLE.forEach((dy, c) =>
@@ -443,9 +407,9 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
       })
     }),
   )
-  WALK.forEach((m, c) => cell(c, 1, (g) => side(g, m)))
-  RUN.forEach((m, c) => cell(c, 2, (g) => side(g, m)))
-  WORK.forEach((m, c) => cell(c, 3, (g) => front(g, m), desk))
+  WALK.forEach((m, c) => cell(c, 1, (g) => tilted(g, m)))
+  RUN.forEach((m, c) => cell(c, 2, (g) => tilted(g, m)))
+  WORK.forEach((m, c) => cell(c, 3, (g) => front(g, m)))
   WAVE.forEach((m, c) => cell(c, 4, (g) => front(g, m)))
   joy(Math.min(...p.still.map((l) => Math.floor((area(l.g)[1] + 2) / Q)))).forEach((m, c) => cell(c, 5, (g) => front(g, m), m.star ? star : undefined))
 

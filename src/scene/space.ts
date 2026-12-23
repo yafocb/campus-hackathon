@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { roleMeta } from '../state/roles'
 import { canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, roomSizeOf, suitOf } from '../state/growth'
 import { setStatus } from '../state/project'
-import { allTasks, me, profileOf, quest, state, subProgress, worldHere } from '../state/store'
+import { allTasks, emit, me, profileOf, quest, setPanel, state, subProgress, worldHere } from '../state/store'
 import type { Member } from '../state/types'
 import { pct } from '../ui/dom'
 import { TagLayer } from '../ui/tags'
@@ -57,6 +57,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   let office: THREE.Group = new THREE.Group()
   let desks: Desk[] = []
   let officeTick: ((player: THREE.Vector3, time: number) => void) | undefined
+  let officeSit: ((pos: THREE.Vector3 | null) => void) | undefined
+  let officeSitLift: ((pos: THREE.Vector3) => number) | undefined
   let officeBlocks: Block[] = []
   let officeExit = new THREE.Vector3()
   let built = ''
@@ -92,6 +94,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
 
   /** 팀원마다 쓰는 책상. 역할이 같은 사람이 있으면 빈 책상을 쓴다 */
   const seats = new Map<string, Desk>()
+  /** 내가 지금 앉아 있는 책상 (일어나기·책상 안 가림에 쓴다) */
+  let myDesk: Desk | undefined
   const giveSeats = () => {
     seats.clear()
     for (const m of state.members) {
@@ -127,6 +131,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         const m = here[i]
         const desk = seats.get(m.id)
         av.busy = !!desk && hasWork(m)
+        av.sitLift = desk ? (officeSitLift?.(desk.seat) ?? 1.4) : 1.4
         rest.set(m.id, 6 + Math.random() * 12)
         const a = ((i + 0.5) / here.length) * Math.PI * 2
         av.warp(m.isMe ? new THREE.Vector3(4.9, 0, 7.4) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
@@ -153,6 +158,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       office = o.group
       desks = o.desks
       officeTick = o.tick
+      officeSit = o.sitAt
+      officeSitLift = o.sitLiftAt
       officeBlocks = o.blocks
       officeExit = o.exit
       world.scene.add(office)
@@ -209,16 +216,41 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       .sort((a, b) => a.dist - b.dist)[0]?.d
   }
 
-  /** 가까운 책상에 앉아 일을 시작한다. 책상이 멀면 쉬는 중이 된다 */
+  /** 내가 맡은, 아직 끝나지 않은 할 일 하나 (없으면 undefined) */
+  const myTask = () => allTasks().find((t) => !t.done && t.ownerId === me().id)
+
+  /** 가까운 책상에 앉는다. 앉으면 이미 있는 "내 할 일" 화면에서 그 작업을 연다. 책상이 멀면 쉬는 중 */
   const sit = () => {
     const av = avatars.get(me().id)
     const desk = nearDesk()
     if (!av || av.busy) return
     if (!desk) return setStatus('잠깐 쉬는 중 ☕')
     av.busy = true
+    myDesk = desk
+    av.sitLift = officeSitLift?.(desk.seat) ?? 1.4
     av.moveTo(desk.seat)
-    const task = allTasks().find((t) => !t.done && t.ownerId === me().id)
+    officeSit?.(desk.seat)
+    const task = myTask()
     setStatus(task ? `${task.title} 하는 중` : `${roleMeta(desk.role).label} 자리에서 작업 중`)
+    // 팀 규칙에서는 앉기만으로 진행이 오르지 않는다. 대신 이미 있는 "내 할 일" 화면을 그 작업에 맞춰 연다
+    state.page = 'mine'
+    setPanel('tasks')
+  }
+
+  /** 책상에서 일어나 옆 빈자리에 선다. 네 방향 모두로 걸어 나갈 수 있다 */
+  const stand = () => {
+    const av = avatars.get(me().id)
+    if (!av || !myDesk) return
+    const seat = myDesk.seat
+    const dir = seat.clone().setY(0)
+    if (dir.lengthSq() > 0.001) dir.normalize()
+    else dir.set(0, 0, -1)
+    av.busy = false
+    myDesk = undefined
+    officeSit?.(null)
+    av.warp(seat.clone().addScaledVector(dir, -2))
+    setStatus('잠깐 쉬는 중 ☕')
+    emit()
   }
   /** 섬으로 나가는 포탈 바로 앞인지 */
   const atExit = (): THREE.Vector3 | undefined => {
@@ -227,9 +259,10 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     return av && av.group.position.distanceTo(exit) < (state.place === 'office' ? 2.6 : 2.3) ? exit : undefined
   }
 
-  /** E 키나 버튼: 포탈 앞이면 섬으로 나가고, 아니면 책상에 앉는다 */
+  /** E 키나 버튼: 앉아 있으면 일어나고, 포탈 앞이면 섬으로 나가고, 아니면 책상에 앉는다 */
   const act = () => {
-    if (atExit()) onExit()
+    if (myDesk) stand()
+    else if (atExit()) onExit()
     else if (state.place === 'office' && !quest().finishedAt) sit()
   }
   tagLayer.onAct = act
@@ -250,6 +283,11 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       const speed = (running ? 11 : 6) / Math.max(1, Math.hypot(input.x, input.z))
       if (input.x || input.z) {
         myAvatar.busy = false
+        // 움직이면 책상에서 일어난다 (앉은 책상 가림·일어나기 안내를 끈다)
+        if (myDesk) {
+          myDesk = undefined
+          officeSit?.(null)
+        }
         if (state.place === 'room') {
           const at = myAvatar.group.position
           const step = (dt * myAvatar.speed) / Math.max(1, Math.hypot(input.x, input.z))
@@ -306,13 +344,25 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     for (const [id, av] of avatars) {
       const mood = emotes.get(id)
       av.mood = mood && mood.until > Date.now() ? MOODS[mood.text] : cheering && id === me().id ? 'joy' : undefined
+      // 앉아 있으면 그 자리 책상 높이에 맞춰 띄울 높이를 맞춘다 (책상 그림이 늦게 읽혀도 맞게)
+      if (av.busy) {
+        const deskSeat = id === me().id ? myDesk?.seat : seats.get(id)?.seat
+        if (deskSeat) av.sitLift = officeSitLift?.(deskSeat) ?? av.sitLift
+      }
       av.update(dt, lean)
       anchors.set(id, av.anchor)
     }
 
     const near = nearDesk()
     const exit = atExit()
-    if (exit) {
+    if (myDesk) {
+      // 앉아 있는 동안: 머리 위에 "○○ 하는 중 · E 일어나기"
+      const role = roleMeta(myDesk.role)
+      const task = myTask()
+      // 앉아 띄운 만큼 안내도 올려, 캐릭터 머리를 가리지 않고 그 위에 뜨게 한다
+      tagPos.set(myDesk.seat.x, (2.6 + (myAvatar?.sitLift ?? 0) * 0.45) * lean, myDesk.seat.z)
+      tagLayer.offer(tagPos, task ? `${task.title} 하는 중` : `${role.emoji} ${role.label} 작업 중`, '일어나기')
+    } else if (exit) {
       tagPos.set(exit.x, (state.place === 'office' ? 4.6 : 3.6) * lean, exit.z)
       tagLayer.offer(tagPos, '섬으로 가는 포탈', '나가기')
     } else if (near) {
