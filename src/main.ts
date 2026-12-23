@@ -2,6 +2,7 @@ import './style.css'
 import './ui/features.css'
 import './ui/theme.css'
 import './ui/campus.css'
+import './ui/weather.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
@@ -18,6 +19,7 @@ import { hydratePortraits } from './ui/portrait'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
+import { syncAmbience } from './ambience'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -85,6 +87,8 @@ const render = () => {
   if (scroll) scroller()?.scrollTo(0, scroll)
   // 꾸민 차림의 얼굴은 그림이 준비되면 배경만 바꿔 끼운다
   hydratePortraits(app)
+  // 지금 화면에 맞춰 날씨·배경음악을 켜고 끈다
+  syncAmbience()
 }
 
 /**

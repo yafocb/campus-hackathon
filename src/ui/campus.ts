@@ -1,4 +1,5 @@
 import { h } from './dom'
+import { soundButton } from './soundButton'
 import { startCampusMotion } from './campusMotion'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
@@ -82,6 +83,9 @@ export const renderCampus = (): HTMLElement => {
     </aside>
     <div class="route"><div class="route-help"></div><button class="btn primary visit"></button></div>`,
   )
+
+  // 위쪽 버튼 줄에 소리 버튼 하나 (기존 버튼과 같은 모양)
+  main.querySelector<HTMLElement>('.isle-top')!.appendChild(soundButton())
 
   const atlas = main.querySelector<HTMLElement>('.atlas')!
   const stopMotion = startCampusMotion(atlas)

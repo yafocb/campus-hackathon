@@ -2,6 +2,7 @@ import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
+import { soundButton } from './soundButton'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
@@ -71,6 +72,8 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
   click(hud, '#here', () => setPanel('space'))
   hud.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   hud.querySelector<HTMLSelectElement>('#quest')?.addEventListener('change', (e) => switchOffice((e.target as HTMLSelectElement).value))
+  // 위쪽 버튼 줄에 소리 버튼 하나 (기존 버튼과 같은 모양)
+  hud.querySelector<HTMLElement>('.hud-r')!.appendChild(soundButton())
   root.appendChild(hud)
 
   if (canUse('emote')) {
