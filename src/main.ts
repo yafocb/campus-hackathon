@@ -9,6 +9,8 @@ import './ui/online.css'
 import './ui/ai.css'
 import './ui/toast.css'
 import './ui/campus.css'
+import './ui/weather.css'
+import './ui/trophy.css'
 import './ui/touch.css'
 import './ui/light.css'
 
@@ -34,7 +36,10 @@ import { placeToasts, toast } from './ui/toast'
 import { paintTheme } from './ui/theme'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
+import { normalizeTrophies } from './state/trophy'
 import { firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
+import { syncReveal } from './ui/trophyReveal'
+import { syncAmbience } from './ambience'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -49,7 +54,7 @@ let failed = false
 const openSpace = () => {
   if (space || failed) return
   try {
-    space = createSpace(stage, tagsEl)
+    space = createSpace(stage, tagsEl, backToCampus)
   } catch (e) {
     console.warn('3D 공간을 열지 못했습니다', e)
     failed = true
@@ -117,6 +122,10 @@ const render = () => {
   syncRoute()
   land({ screen, quest: state.current, page: state.page, panel: state.panel })
   if (moved) placeToasts()
+  // 지금 화면에 맞춰 날씨·배경음악을 켜고 끈다
+  syncAmbience()
+  // 아직 안 보여 준 새 트로피가 있으면 획득 장면을 띄운다 (어느 화면에서든)
+  syncReveal()
 }
 
 /**
@@ -143,6 +152,8 @@ addEventListener('keydown', (e) => {
 
 if (firstVisit) seedDemo()
 else settle()
+// 예전·예시 저장 데이터의 트로피에 조합이 없거나 깨졌으면 메운다 (기존 기록은 그대로 둔다)
+normalizeTrophies()
 // 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
 if (!startRoute()) state.screen = 'login'
 watchFocus(app)

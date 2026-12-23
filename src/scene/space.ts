@@ -10,11 +10,13 @@ import { Avatar } from './avatar'
 import { createInput } from './controls'
 import { dispose } from './kit'
 import type { Pose } from './people'
-import { CELL, MyRoom } from './myRoom'
+import { CELL, HALL, roomShape } from './layouts'
+import { MyRoom, slide } from './myRoom'
 import { buildOffice, type Desk } from './room'
 import { COLORS } from './shapes'
 import { createWorld } from './world'
-import { moodOf, ROOM_HALF } from './worlds'
+import type { Block } from './tiles'
+import { moodOf } from './worlds'
 
 export interface Space {
   /** 보이게 하고 지금 상태(장소, 옷, 방 배치)를 맞춘다 */
@@ -34,12 +36,8 @@ const MOODS: Record<string, Pose> = { '👋': 'wave', '👏': 'joy', '❤️': '
  * 전체 시점은 방이 다 들어오게, 기본/가까이는 캐릭터 주변을 적당히 본다.
  */
 const zoomFor = (aspect: number, h: number, isRoom: boolean, roomW: number, roomD: number, view: number): number => {
-  if (view === 2) {
-    const needW = isRoom ? roomW + 6.4 : 33
-    const needD = isRoom ? roomD + 4 : 27
-    return (Math.max((needW + 2.5) / aspect, needD * Math.sin(ISO) + 7.5) * h) / Math.max(140, h - 208)
-  }
-  const base = isRoom ? (view === 1 ? 9.4 : 13.4 + (roomD - 6.4) * 0.81) : view === 1 ? 12.2 : 19.7
+  if (view === 2) return (Math.max((roomW + 2) / aspect, roomD * Math.sin(ISO) + (isRoom ? 5.5 : 7.5)) * h) / Math.max(140, h - (isRoom ? 208 : 150))
+  const base = isRoom ? (view === 1 ? 9.4 : 14 + (roomD - 13) * 0.6) : view === 1 ? 12.2 : 26
   const tall = Math.max(h * 0.38, h - 265)
   return Math.max(base, (isRoom ? (view === 1 ? 6.7 : 9.1) : 7.5) / aspect, (isRoom ? 4 : 5) * h / tall)
 }
@@ -50,15 +48,17 @@ const lookFor = (x: number, z: number, aspect: number, h: number, roomD: number,
   if (view === 1) return [x, 1.27, z]
   const fx = Math.min(1, Math.max(0.13, 1.42 - aspect))
   const fy = h < 525 ? 0.84 : 1.16
-  return [x * fx, fy, z * (roomD > 7 ? 0.24 : 0.16)]
+  return [x * fx, fy, z * (roomD > 14 ? 0.36 : 0.3) - 0.4]
 }
 
-/** 3D 공간 전체: 팀 작업실과 내 방, 캐릭터, 카메라. [3D 공간 입장]을 처음 누를 때 한 번 만든다 */
-export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
+/** 3D 공간 전체: 팀 작업실과 내 방, 캐릭터, 카메라. [3D 공간 입장]을 처음 누를 때 한 번 만든다. onExit은 포탈로 나갈 때 부른다 */
+export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () => void): Space => {
   const world = createWorld(stage)
   let office: THREE.Group = new THREE.Group()
   let desks: Desk[] = []
   let officeTick: ((player: THREE.Vector3, time: number) => void) | undefined
+  let officeBlocks: Block[] = []
+  let officeExit = new THREE.Vector3()
   let built = ''
   const myRoom = new MyRoom()
   world.scene.add(myRoom.group)
@@ -120,7 +120,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       av.group.visible = i >= 0
       if (i < 0) continue
       if (inOffice) {
-        av.bounds = { x: ROOM_HALF - 1.65, z: ROOM_HALF - 3.7 }
+        av.bounds = { x: HALL.w / 2 - 1.2, z: HALL.d / 2 - 1.3, flat: HALL.w / 2 - HALL.back[0], slope: HALL.back[1] / HALL.back[0] }
         av.block = 3.3
         av.group.scale.setScalar(0.79)
         // 나는 앞쪽 가운데에서 시작하고, 할 일이 남은 팀원은 자기 자리에서 일하고 있다
@@ -129,13 +129,14 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
         av.busy = !!desk && hasWork(m)
         rest.set(m.id, 6 + Math.random() * 12)
         const a = ((i + 0.5) / here.length) * Math.PI * 2
-        av.warp(m.isMe ? new THREE.Vector3(1.75, 0, 4.65) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
+        av.warp(m.isMe ? new THREE.Vector3(4.9, 0, 7.4) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
       } else {
         av.block = 0
         av.busy = false
         av.group.scale.setScalar(0.59)
-        av.bounds = { x: (size.w * CELL) / 2 - 0.94, z: (size.d * CELL) / 2 - 0.94 }
-        av.warp(new THREE.Vector3(i * 1.72 - 0.72, 0, (size.d * CELL) / 2 - 1.22))
+        const shape = roomShape(size)
+        av.bounds = { x: shape.w / 2 - 0.9, z: shape.d / 2 - 0.9, flat: shape.w / 2 - shape.back[0], slope: shape.back[1] / shape.back[0] }
+        av.warp(new THREE.Vector3(i * 1.72 - 0.72, 0, (size.d * CELL) / 2 - 0.9))
       }
     }
   }
@@ -152,6 +153,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       office = o.group
       desks = o.desks
       officeTick = o.tick
+      officeBlocks = o.blocks
+      officeExit = o.exit
       world.scene.add(office)
       built = land.id
       giveSeats()
@@ -183,7 +186,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       const desk = seats.get(m.id)
       av.busy = !av.busy && !!desk && hasWork(m)
       const a = Math.random() * Math.PI * 2
-      const r = 5 + Math.random() * 3.5
+      const r = 4.8 + Math.random() * 2
       av.moveTo(av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r))
       rest.set(m.id, (av.busy ? 14 : 5) + Math.random() * 8)
     }
@@ -217,7 +220,19 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
     const task = allTasks().find((t) => !t.done && t.ownerId === me().id)
     setStatus(task ? `${task.title} 하는 중` : `${roleMeta(desk.role).label} 자리에서 작업 중`)
   }
-  tagLayer.onSit = sit
+  /** 섬으로 나가는 포탈 바로 앞인지 */
+  const atExit = (): THREE.Vector3 | undefined => {
+    const av = avatars.get(me().id)
+    const exit = state.place === 'office' ? officeExit : myRoom.exit
+    return av && av.group.position.distanceTo(exit) < (state.place === 'office' ? 2.6 : 2.3) ? exit : undefined
+  }
+
+  /** E 키나 버튼: 포탈 앞이면 섬으로 나가고, 아니면 책상에 앉는다 */
+  const act = () => {
+    if (atExit()) onExit()
+    else if (state.place === 'office' && !quest().finishedAt) sit()
+  }
+  tagLayer.onAct = act
 
   const tagPos = new THREE.Vector3()
   /** 카메라 위치(이즈), 바라보는 지점(이즈/원본), 아이소메트릭 오프셋 */
@@ -241,10 +256,12 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
           const to = myRoom.move(at.x, at.z, input.x * step, input.z * step)
           myAvatar.moveBy(to.x - at.x, to.z - at.z)
         } else {
-          myAvatar.moveBy(input.x * speed * dt * 2.2, input.z * speed * dt * 2.2)
+          const at = myAvatar.group.position
+          const to = slide(at.x, at.z, input.x * speed * dt * 2.2, input.z * speed * dt * 2.2, officeBlocks)
+          myAvatar.moveBy(to.x - at.x, to.z - at.z)
         }
       }
-      if (input.consumeInteract() && state.place === 'office' && !quest().finishedAt) sit()
+      if (input.consumeInteract()) return act()
     }
 
     if (myAvatar) {
@@ -256,7 +273,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       const wide = state.view === 2
       const inRoom = state.place === 'room'
       const size = roomSizeOf(state.host)
-      const zoom = zoomFor(aspect, h, inRoom, size.w * CELL, size.d * CELL, state.view)
+      const shape = inRoom ? roomShape(size) : HALL
+      const zoom = zoomFor(aspect, h, inRoom, shape.w, shape.d, state.view)
       if (cam.top !== zoom / 2 || cam.right !== (zoom * aspect) / 2) {
         cam.top = zoom / 2
         cam.bottom = -cam.top
@@ -266,10 +284,11 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       }
       const near = state.view === 0
       if (inRoom) {
-        lookRaw.set(...lookFor(at.x, at.z, aspect, h, size.d * CELL, state.view))
+        lookRaw.set(...lookFor(at.x, at.z, aspect, h, shape.d, state.view))
       } else {
-        const fx = near ? Math.min(1, 0.75 / aspect) : 1
-        const fz = near ? Math.max(-6, at.z * 0.61 - 3.8) : at.z
+        // 방이 화면보다 넓을 때만, 방 밖이 보이지 않을 만큼 따라간다
+        const fx = near ? Math.min(1, Math.max(0, 1 - (zoom * aspect - 3) / HALL.w)) : 1
+        const fz = near ? at.z * 0.4 - 2.2 : at.z
         lookRaw.set(wide ? 0 : at.x * fx, 1.85, wide ? 0 : fz)
       }
       const tick = inRoom ? myRoom.tick : officeTick
@@ -292,11 +311,15 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
     }
 
     const near = nearDesk()
-    if (near) {
+    const exit = atExit()
+    if (exit) {
+      tagPos.set(exit.x, (state.place === 'office' ? 4.6 : 3.6) * lean, exit.z)
+      tagLayer.offer(tagPos, '섬으로 가는 포탈', '나가기')
+    } else if (near) {
       const role = roleMeta(near.role)
       const done = progressOf(near)
       tagPos.set(near.seat.x, 2.3 * lean, near.seat.z)
-      tagLayer.offer(tagPos, `${role.emoji} ${role.label}${done === null ? '' : ` ${pct(done)}`}`)
+      tagLayer.offer(tagPos, `${role.emoji} ${role.label}${done === null ? '' : ` ${pct(done)}`}`, '작업 시작')
     } else tagLayer.offer(null)
 
     tagLayer.update(here, anchors)

@@ -180,7 +180,7 @@ button.frame:hover { border-color: var(--mint); }
 .frame option { background: var(--panel-solid); }
 .frame .bar { width: 60px; }
 .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--mint); }
-.caret { width: 9px; height: 9px; margin: -5px 2px 0; border: solid var(--cream); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.caret { flex: 0 0 auto; width: 9px; height: 9px; margin: -5px 2px 0; border: solid var(--cream); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 
 .hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; justify-items: stretch; gap: 10px; }
 .hud > div { pointer-events: none; }
@@ -254,6 +254,10 @@ button.frame:hover { border-color: var(--mint); }
   .frame .ico { width: 22px; height: 22px; }
   .frame select { flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; }
   .frame .dday { font: 800 16px/1 var(--sans); }
+  /* 소리 버튼은 첫 줄 끝에 하나만 둔다. 감정 표현 줄에도 두면 줄이 하나 더 늘어 장면을 가린다 */
+  .hud :is(#leave, #toMain, #here) { order: -2; }
+  .hud-r .sound-btn { order: -1; }
+  .hud .snd-m, .hud .snd-row { display: none; }
   .hud > .nudge { flex: 1 1 100%; }
   .dock { left: 8px; right: 8px; bottom: 8px; transform: none; gap: 0; padding: 4px; }
   .dock button { flex: 1 1 0; width: auto; padding: 5px 0 7px; font-size: 13px; letter-spacing: -0.02em; }
@@ -266,6 +270,14 @@ button.frame:hover { border-color: var(--mint); }
 @media (max-width: 400px) {
   /* 작은 휴대폰에서는 프로젝트 이름이 보이도록, 그림만으로 아는 말과 말만으로 아는 그림을 뺀다 */
   .due .word, #level .ico { display: none; }
+}
+@media (max-width: 560px) {
+  /* 공간 이름은 남는 너비만 쓰고, 모자라면 줄인다. 그래야 소리 버튼까지 한 줄에 들어간다 */
+  .hud #here { flex: 1 1 130px; min-width: 0; }
+  .hud #here span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 380px) {
+  .hud #here .ico { display: none; }
 }
 @media (max-width: 560px) {
   .assign .head { --s: 36px; }

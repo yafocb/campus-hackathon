@@ -3,6 +3,7 @@ import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
 import { basis, gauge } from './progress'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
+import { soundButton } from './soundButton'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
@@ -52,7 +53,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
     <div class="hud-l">
       <button class="frame" id="leave">← 나가기 <kbd>Esc</kbd></button>
       <button class="frame" id="toMain">메인 <kbd>H</kbd></button>
-      <button class="frame" id="here" aria-label="${esc(land.place)}, 공간 바꾸기"><i class="ico cup"></i>${esc(land.place)}<i class="caret"></i></button>
+      <button class="frame" id="here" aria-label="${esc(land.place)}, 공간 바꾸기"><i class="ico cup"></i><span>${esc(land.place)}</span><i class="caret"></i></button>
       ${started && office ? `<label class="frame"><i class="dot"></i><select id="quest" aria-label="프로젝트">${startedQuests()
         .map((q) => `<option value="${q.id}" ${q.id === state.current ? 'selected' : ''}>${esc(q.project.name)}</option>`)
         .join('')}</select></label>` : ''}
@@ -73,12 +74,24 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
   click(hud, '#here', () => setPanel('space'))
   hud.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   hud.querySelector<HTMLSelectElement>('#quest')?.addEventListener('change', (e) => switchOffice((e.target as HTMLSelectElement).value))
+  // 위쪽 버튼 줄에 소리 버튼 하나 (기존 버튼과 같은 모양). PC는 여기(.hud-r)에 보인다.
+  hud.querySelector<HTMLElement>('.hud-r')!.appendChild(soundButton())
   root.appendChild(hud)
 
+  // 휴대폰에선 .hud-r가 통째로 숨겨져 위 소리 버튼이 사라진다 → 방 음악을 끌 수가 없다.
+  // 감정 표현 줄 오른쪽 끝에 소리 버튼을 하나 더 둬서 좁은 화면에서도 끄고 켤 수 있게 한다
+  // (PC에선 .snd-m을 숨겨 중복을 피한다). 감정 표현을 못 쓰면 전용 줄로 띄운다.
+  const mobileSnd = soundButton()
+  mobileSnd.classList.add('snd-m')
   if (canUse('emote')) {
     const row = h('div', { class: 'emotes' })
     row.innerHTML = EMOTES.map((t, i) => `<button class="frame" data-emote="${t}" title="숫자 ${i + 1}">${t}</button>`).join('')
     row.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => emote(b.dataset.emote!)))
+    row.appendChild(mobileSnd)
+    hud.appendChild(row)
+  } else {
+    const row = h('div', { class: 'snd-row' })
+    row.appendChild(mobileSnd)
     hud.appendChild(row)
   }
   const pop = levelCard() ?? (office ? nudgeBox() : null)
@@ -107,6 +120,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
       canUse('run') ? '<b>Shift</b> 달리기' : '',
       canUse('emote') ? '<b>1~4</b> 감정 표현' : '',
       office ? '책상 앞에서 <b>E</b> 눌러 작업 시작' : '',
+      '포탈 앞에서 <b>E</b> 눌러 나가기',
     ]
     root.appendChild(h('div', { class: 'hint' }, keys.filter(Boolean).join(' · ')))
   }

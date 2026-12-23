@@ -3,18 +3,8 @@ import type { Profile } from '../core/growth'
 import type { Size } from '../core/room'
 import type { World } from '../core/worlds'
 import { dispose } from './kit'
-import { buildItem, buildRoom } from './tiles'
-
-/** 한 칸의 크기 */
-export const CELL = 1.6
-
-/** 막는 타원 하나 (가구가 차지하는 자리) */
-interface Block {
-  x: number
-  z: number
-  rx: number
-  rz: number
-}
+import { CELL, roomShape } from './layouts'
+import { buildItem, buildRoom, type Block } from './tiles'
 
 /** 칸 좌표를 방 한가운데를 원점으로 하는 월드 좌표로 */
 const cellToWorld = (p: { x: number; z: number }, size: Size) => ({
@@ -33,18 +23,28 @@ const blocksFrom = (room: Profile['room'], size: Size): Block[] =>
       return { ...cellToWorld(t, size), rx: turned ? 0.59 : r, rz: turned ? r : big ? 0.59 : 0.48 }
     })
 
-/** (x,z)에서 (dx,dz)만큼 가되 가구에 막히면 그 축만 멈춘다. 작은 걸음으로 나눠 검사한다 */
-const slide = (x: number, z: number, dx: number, dz: number, blocks: Block[]) => {
-  const free = (fromX: number, fromZ: number, toX: number, toZ: number) =>
-    blocks.every((b) => {
+/** (x,z)에서 (dx,dz)만큼 간다. 가구에 닿으면 그 둘레를 따라 미끄러진다. 작은 걸음으로 나눠 검사한다 */
+export const slide = (x: number, z: number, dx: number, dz: number, blocks: Block[]) => {
+  /** 이 걸음을 막는 가구. 이미 안에 있으면 바깥으로 나가는 걸음은 막지 않는다 */
+  const wallAt = (toX: number, toZ: number) =>
+    blocks.find((b) => {
       const at = (px: number, pz: number) => ((px - b.x) / b.rx) ** 2 + ((pz - b.z) / b.rz) ** 2
       const d = at(toX, toZ)
-      return d >= 1 || d > at(fromX, fromZ)
+      return d < 1 && d <= at(x, z)
     })
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12))
   for (let i = 0; i < steps; i++) {
-    if (free(x, z, x + dx / steps, z)) x += dx / steps
-    if (free(x, z, x, z + dz / steps)) z += dz / steps
+    let [sx, sz] = [dx / steps, dz / steps]
+    const b = wallAt(x + sx, z + sz)
+    if (b) {
+      const [nx, nz] = [(x - b.x) / b.rx ** 2, (z - b.z) / b.rz ** 2]
+      const push = (sx * nx + sz * nz) / (nx * nx + nz * nz || 1)
+      sx -= push * nx
+      sz -= push * nz
+      if (wallAt(x + sx, z + sz)) break
+    }
+    x += sx
+    z += sz
   }
   return { x, z }
 }
@@ -77,6 +77,8 @@ export class MyRoom {
   group = new THREE.Group()
   tick?: (player: THREE.Vector3, time: number) => void
   private sig = ''
+  /** 섬으로 나가는 포탈 자리 */
+  exit = new THREE.Vector3()
   private blocks: Block[] = []
 
   /** 가구에 막히는 이동 */
@@ -90,13 +92,12 @@ export class MyRoom {
     const sig = JSON.stringify([room, size, [...titles], world.id])
     if (sig === this.sig) return
     this.sig = sig
-    this.blocks = blocksFrom(room, size)
     dispose(this.group)
     this.group.clear()
 
-    const w = size.w * CELL
-    const d = size.d * CELL
-    const built = buildRoom(world.id, w + 6.4, d + 2.8, true)
+    const built = buildRoom(world.id, roomShape(size), false)
+    this.exit = built.exit
+    this.blocks = [...blocksFrom(room, size), ...built.blocks]
     const labels: { x: number; z: number; label: THREE.Sprite }[] = []
     this.tick = (player, time) => {
       built.tick(player, time)

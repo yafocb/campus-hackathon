@@ -16,6 +16,7 @@ import {
 import type { AppState } from '../state/types'
 import { topBar } from './dashboard'
 import { paint, worldPicker } from './worlds'
+import { trophyAlt, trophyUrl } from './trophyArt'
 
 export const PAGES: [AppState['page'], string][] = [
   ['board', '진척도'],
@@ -163,11 +164,17 @@ const finishedNote = (): HTMLElement => {
   const q = quest()
   const trophy = profileOf(me().id).trophies.find((t) => t.id === q.id)
   const day = new Date(q.finishedAt!).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })
-  return h('section', { class: 'card pad finish' }, `
+  const box = h('section', { class: 'card pad finish' }, `
     <h2>${day}에 마친 프로젝트예요</h2>
     ${trophy
-      ? `<p>🏆 <b>${esc(trophy.title)}</b> 트로피를 받았어요. 3D 공간의 내 방에 놓을 수 있어요.</p>`
+      ? `<div class="trophy-won"><img class="trophy-pic" alt="${esc(trophyAlt(trophy.parts))}" />
+          <p>🏆 <b>${esc(trophy.title)}</b> 트로피를 받았어요. 3D 공간의 내 방에 놓을 수 있어요.</p></div>`
       : `<p>${esc(me().name)}님은 트로피 조건을 채우지 못했어요.</p>${checkList()}`}`)
+  if (trophy) {
+    const img = box.querySelector<HTMLImageElement>('.trophy-pic')
+    if (img) void trophyUrl(trophy.parts).then((u) => (img.src = u)).catch(() => {})
+  }
+  return box
 }
 
 /* ---------------- 시연용 ---------------- */

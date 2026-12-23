@@ -1,0 +1,72 @@
+/*
+ * 섬 날씨 그림 층과 소리 버튼의 스타일.
+ * 날씨 층은 캐릭터 위, 버튼·이름표 아래. 클릭·터치를 막지 않는다.
+ */
+
+/* 날씨 층은 .atlas(지도) 안에 들어가 지도와 함께 움직이고 커진다. 지도 전체를 덮으며
+   캐릭터보다 위(.atlas의 마지막 자식), 섬 버튼·이름표보다 아래에 놓인다. 클릭·터치를 막지 않는다. */
+.atlas > .weather-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* z-index를 주지 않는다. 주면 쌓임 맥락이 격리돼 mix-blend-mode가 지도와 안 섞인다.
+     .atlas의 마지막 자식(위치 지정)이라 DOM 순서상 캐릭터보다 위에 그려진다. */
+}
+.weather-layer .wx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated; /* 낮은 해상도 버퍼를 정수배로 늘려 픽셀아트로 */
+}
+/* 어둡게 하는 층은 곱하기, 빛 번짐·반짝임은 더하기(screen)로 뒤 그림과 섞는다 */
+.weather-layer .wx-dark { mix-blend-mode: multiply; opacity: 0; }
+.weather-layer .wx-glow { mix-blend-mode: screen; opacity: 0; }
+.weather-layer .wx-add { mix-blend-mode: screen; }
+
+/* 지도(.atlas) 밖까지 화면 전체를 덮는 어두운 바탕. .isles 맨 아래(지도보다 먼저) 깔려
+   바다 바탕색에 곱해진다. z-index 없음 → DOM 순서상 지도 아래. 지도는 이 위에 그려져
+   두 번 어두워지지 않는다. 색·투명도는 engine이 날씨에 맞춰 바꾼다. */
+.isles > .wx-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: multiply;
+}
+
+/* 섬의 버튼·이름표는 날씨 층보다 위에 둔다 (글자가 어떤 날씨에서도 읽히도록) */
+.isles .isle-top,
+.isles .map-choice,
+.isles .route { z-index: 2; }
+
+/* ── 소리 버튼 ── */
+.sound-btn { padding: 0 12px; }
+/* 감정 표현 줄(또는 전용 줄) 오른쪽 끝에 붙는 휴대폰용 소리 버튼. PC에선 .hud-r의 것을
+   쓰므로 숨겨 중복을 피한다. 휴대폰에선 .hud-r가 숨겨져 이 버튼이 유일하게 보인다. */
+.snd-m { margin-left: auto; }
+.snd-row { display: flex; justify-content: flex-end; }
+@media (min-width: 861px) { .snd-m, .snd-row { display: none; } }
+.ico-sound {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: center / 22px 22px no-repeat var(--snd-on);
+  mask: center / 22px 22px no-repeat var(--snd-on);
+}
+/* 켜짐: 소리 물결 있는 스피커 / 꺼짐: 물결 대신 가로줄 */
+.ico-sound {
+  --snd-on: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><g fill='black'><rect x='2' y='6' width='3' height='4'/><rect x='5' y='5' width='1' height='6'/><rect x='6' y='4' width='1' height='8'/><rect x='7' y='3' width='1' height='10'/><rect x='10' y='6' width='1' height='4'/><rect x='12' y='4' width='1' height='8'/></g></svg>");
+  --snd-off: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><g fill='black'><rect x='2' y='6' width='3' height='4'/><rect x='5' y='5' width='1' height='6'/><rect x='6' y='4' width='1' height='8'/><rect x='7' y='3' width='1' height='10'/><rect x='10' y='7' width='4' height='2'/></g></svg>");
+}
+.sound-btn[aria-pressed='true'] { color: var(--mint); border-color: var(--mint); }
+.sound-btn[aria-pressed='true'] .ico-sound {
+  -webkit-mask-image: var(--snd-on);
+  mask-image: var(--snd-on);
+}
+.sound-btn[aria-pressed='false'] { color: var(--frame); }
+.sound-btn[aria-pressed='false'] .ico-sound {
+  -webkit-mask-image: var(--snd-off);
+  mask-image: var(--snd-off);
+}

@@ -1,0 +1,76 @@
+/* 트로피 그림과 획득 장면. 그림은 언제나 96px의 정수배로, 또렷하게(픽셀 보간 끔) 보여 준다 */
+
+.trophy-pic {
+  display: block;
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  flex: none;
+}
+
+/* 받은 트로피 목록: 그림 + 제목 바꾸기 */
+.trophy-row { display: flex; gap: 12px; align-items: center; }
+.trophy-row .field { flex: 1; margin-bottom: 0; }
+
+/* 마친 프로젝트 안내에 보여 주는 트로피 */
+.trophy-won { display: flex; gap: 14px; align-items: center; }
+.trophy-won .trophy-pic { width: 96px; height: 96px; }
+.trophy-won p { margin: 0; }
+
+/* 획득 장면: 화면 전체를 덮는 창 하나 (기존 .overlay/.card 느낌을 그대로 쓴다) */
+.trophy-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: radial-gradient(1100px 620px at 50% -10%, rgba(255, 184, 107, 0.16), transparent 60%), rgba(7, 10, 18, 0.74);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+}
+
+.trophy-reveal-card {
+  width: min(360px, 100%);
+  text-align: center;
+  animation: trophy-pop 0.22s ease-out;
+}
+
+.trophy-reveal-card h2 { margin: 6px 0 14px; font-size: 20px; }
+
+.trophy-reveal-tag {
+  color: var(--amber);
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+.trophy-stage {
+  display: grid;
+  place-items: center;
+  margin: 4px auto 12px;
+  cursor: pointer;
+}
+
+.trophy-stage canvas {
+  width: 288px;
+  height: 288px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 6px rgba(20, 16, 36, 0.5));
+}
+
+.trophy-reveal-parts {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+
+@keyframes trophy-pop {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trophy-reveal-card { animation: none; }
+}

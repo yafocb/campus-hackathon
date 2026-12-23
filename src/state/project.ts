@@ -14,6 +14,7 @@ import { changeText, decide, editText, WAIT_DAYS, type Change, type Edit, type M
 import type { WorldId } from '../core/worlds'
 import { DONE_TEXT, emotes, suitOf } from './growth'
 import { hide } from './hide'
+import { drawTrophyParts } from './trophy'
 import { mockMembers, mockProfiles, newMember } from './mock'
 import { FILE_MAX, fetchFile } from './remote'
 import { dropFiles, getFile, putFile, wipe } from './save'
@@ -658,7 +659,9 @@ export const finishProject = (title: string) => {
     const got = contribution(m.id, q).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
     p.xp += got
     p.earned = { ...p.earned, [q.id]: got }
-    if (won.includes(m)) p.trophies.push({ id: q.id, title: name, project: q.project.name, at: Date.now() })
+    // 획득하는 그 시점에 파츠 5부위를 무작위로 조합해 넣는다. 아직 안 본 상태로 두면
+    // 그 트로피의 주인이 화면을 볼 때 획득 장면이 한 번 뜬다 (state/trophy.ts의 pendingReveal)
+    if (won.includes(m)) p.trophies.push({ id: q.id, title: name, project: q.project.name, at: Date.now(), ...drawTrophyParts(), revealed: false })
   }
   note('제출을 확인하고 프로젝트를 마쳤어요')
   q.finishedAt = Date.now()

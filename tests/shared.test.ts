@@ -15,6 +15,7 @@ import {
   splitWork, startProject, submitTask, takeTask, vote,
 } from '../src/state/project'
 import { leaveOf } from '../src/state/team'
+import { drawTrophyParts } from '../src/state/trophy'
 import { allTasks, lookAs, overallProgress, planTask, quest, reviewers, state, tasksOf, turn } from '../src/state/store'
 
 const DAY = 86_400_000
@@ -468,4 +469,18 @@ test('함께 쓰기: 중간에 나간 사람의 이름과 끝낸 일은 새로 �
   const now = snap()
   const later = device(now, state.people[0].id, () => say('이어서 해요'))
   assert.equal(mergePack(pack(now), pack(later), pack(now)).people[gone.id].name, gone.name)
+})
+
+test('함께 쓰기: 트로피의 부위와 봤다는 표시도 그대로 오간다', () => {
+  const p = copy(pack(base))
+  const trophy = { id: 'q9', title: '첫 완주', project: '축제', at: 5, ...drawTrophyParts(), revealed: false }
+  p.profiles.m1.trophies.push(trophy)
+  assert.deepEqual(readPack(copy(p))!.profiles.m1.trophies.at(-1), trophy)
+  // 한 기기에서 획득 장면을 봤으면, 그사이 다른 기기에서 고친 것과 합쳐도 다시 뜨지 않는다
+  const seen = copy(p)
+  seen.profiles.m1.trophies.at(-1)!.revealed = true
+  const other = copy(p)
+  other.profiles.m1.xp += 10
+  const out = mergePack(p, seen, other).profiles.m1
+  assert.deepEqual(out.trophies.at(-1), { ...trophy, revealed: true })
 })
