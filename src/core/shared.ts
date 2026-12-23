@@ -184,7 +184,8 @@ const settleWork = (w: Work, base: Work | undefined, mine: Work, theirs: Work): 
   // 맡을 사람을 찾는 작업에 둘이 함께 나섰으면 먼저 나선 사람이 맡는다
   if (moved(mine) && moved(theirs)) w.doer = theirs.doer || mine.doer
   const last = w.rounds.at(-1)
-  if (last) {
+  // 어느 쪽도 상태를 바꾸지 않았으면 그대로 둔다. 결과물이 있어도 다른 사람이 이어받아 다시 하는 중일 수 있다
+  if (last && !(mine.status === base?.status && theirs.status === base?.status)) {
     /** 다른 팀원에게 판단을 맡기기 전에 나온 의견 */
     const old = (at: number) => !!w.judges && at <= w.judges.at
     // 한 사람은 확인하고 한 사람은 되돌렸으면 먼저 답한 쪽을 따른다

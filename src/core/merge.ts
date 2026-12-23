@@ -15,6 +15,8 @@ export const same = (a: unknown, b: unknown): boolean => {
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => same(a[k], b[k]))
 }
 
+const timeOf = (x: unknown): number | undefined => (isDict(x) && typeof x.at === 'number' ? x.at : undefined)
+
 /** 닫거나 거둔 요청. 그사이 다른 쪽이 거기에 답했더라도 닫힌 것이다 */
 const CLOSED = new Set(['help', 'relief', 'handed'])
 
@@ -25,6 +27,9 @@ export const merge3 = <T>(base: T | undefined, mine: T, theirs: T, key = ''): T 
   // 경험치는 서로 다른 일로 번 것이라 양쪽에서 늘어난 만큼을 모두 더한다
   if (key === 'xp' && typeof base === 'number' && typeof mine === 'number' && typeof theirs === 'number') return (mine + theirs - base) as T
   if (mine === undefined || theirs === undefined) return CLOSED.has(key) ? (undefined as T) : (mine ?? theirs)
+  // 누가 언제 했는지 적은 것을 양쪽에서 새로 만들었으면, 섞지 않고 먼저 한 쪽을 통째로 남긴다
+  const [x, y] = [timeOf(mine), timeOf(theirs)]
+  if (base === undefined && x !== undefined && y !== undefined && x !== y) return x < y ? mine : theirs
   if (isDict(mine) && isDict(theirs)) return mergeDict(isDict(base) ? base : {}, mine, theirs) as T
   if (Array.isArray(mine) && Array.isArray(theirs)) return mergeList(Array.isArray(base) ? base : [], mine, theirs) as T
   return mine
@@ -40,8 +45,6 @@ const mergeDict = (base: Dict, mine: Dict, theirs: Dict): Dict => {
 }
 
 /* ---------------- 목록 ---------------- */
-
-const timeOf = (x: unknown): number | undefined => (isDict(x) && typeof x.at === 'number' ? x.at : undefined)
 
 /** 목록에서 같은 항목을 알아보는 이름표. 활동 기록처럼 id가 없는 것은 언제 누가 무엇을 했는지로 알아본다 */
 const tagOf = (x: unknown): string | undefined => {

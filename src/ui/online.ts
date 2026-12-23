@@ -69,15 +69,20 @@ let looking = false
 let found: { code: string; pack: Pack } | null = null
 let nick = ''
 
-/** 들어갔거나 그만두면 새로고침해도 다시 묻지 않게 주소에서 코드를 뺀다 */
+/** 새로고침하거나 뒤로 가도 다시 묻지 않게 주소에서 코드를 뺀다. 화면이 바뀌기 전에 불러야 지난 기록에도 남지 않는다 */
+const forgetLink = () => {
+  if (location.search.includes('join=')) history.replaceState(history.state, '', location.pathname + location.hash)
+}
+
 const close = () => {
+  forgetLink()
   found = null
   wanted = typed = problem = nick = ''
-  if (location.search.includes('join=')) history.replaceState(null, '', location.pathname)
 }
 
 const enter = async (code: string, seat: string): Promise<void> => {
   const { pack } = found!
+  forgetLink()
   try {
     await join(code, seat, nick)
     close()
