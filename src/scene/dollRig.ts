@@ -1,6 +1,7 @@
 /*
  * 꾸민 캐릭터의 관절. 조각으로 나눈 그림(머리, 몸통, 팔, 다리, 신발)을 자세표대로 돌려서 겹친다.
- * 자세는 야구 점퍼 캐릭터(assets/people/varsity.webp)의 동작 그림에서 잰 값이다. 3D는 쓰지 않는다.
+ * 손 흔들기와 축하는 야구 점퍼 캐릭터(assets/people/varsity.webp)의 동작 그림에서 잰 값이고,
+ * 걷기, 뛰기, 앉아서 일하기는 나머지 아홉 캐릭터 그림과 같은 값이다. 3D는 쓰지 않는다.
  *
  * 각도는 모두 도(°)다. 팔다리는 0이 아래, +가 오른쪽(가는 방향), 발과 몸 기울기는 +가 시계 방향.
  */
@@ -78,6 +79,8 @@ export interface Pieces {
   slide: number
   /** 망토에 가려 소매 위쪽이 없으면, 어깨까지 늘여 그릴 줄 */
   from: number
+  /** 기계 팔처럼 잘 굽지 않는 오른팔이 걷고 뛰고 앉을 때 팔꿈치에서 굽는 가장 큰 각도 */
+  stiff?: number
   /** 팔 위로 덮이는 어깨 망토와, 거기에 망토 윗부분까지 채운 것 */
   cape?: Pair<Ctx>
   hood?: Pair<Ctx>
@@ -92,7 +95,6 @@ const RAD = Math.PI / 180
 const SHOULDER: Pair<Point> = [[34.3, 88.7], [65.7, 88.7]]
 const HIP: Pair<Point> = [[39, 114.3], [61, 114.3]]
 const ANKLE: Pair<Point> = [[39.4, 131.7], [60.6, 131.7]]
-const NECK: Point = [50, 80]
 /** 몸이 기우는 중심 */
 const WAIST: Point = [50, 114]
 /** 서 있을 때 팔이 벌어진 각도 */
@@ -112,22 +114,11 @@ const upright = (img: Ctx, [x, y]: Point, angle: number): Ctx => {
   g.drawImage(img.canvas, -x * Q, -y * Q)
   return g
 }
-/** 멀리 있는 팔다리는 조금 어둡다 */
-const shade = (g: Ctx): Ctx => {
-  g.save()
-  g.resetTransform()
-  g.globalCompositeOperation = 'source-atop'
-  g.fillStyle = 'rgba(58, 26, 48, .2)'
-  g.fillRect(0, 0, g.canvas.width, g.canvas.height)
-  g.restore()
-  return g
-}
-
-/** 옆을 보는 그림. 가운데 무늬와 얼굴이 가는 쪽으로 쏠리고 폭이 줄어든다 */
-const turned = (img: Ctx, push: number, radius: number, narrow = 1): Ctx => {
+/** 가는 쪽을 보는 그림. 가운데 무늬와 얼굴만 가는 쪽으로 쏠리고 폭은 그대로다 */
+const turned = (img: Ctx, push: number, radius: number): Ctx => {
   const g = canvas(CW, CH)
   const c = CW / 2
-  const to = (x: number) => c + (x - c) * narrow + push * Q * Math.cos((Math.PI / 2) * Math.max(-1, Math.min(1, (x - c) / (radius * Q))))
+  const to = (x: number) => x + push * Q * Math.cos((Math.PI / 2) * Math.max(-1, Math.min(1, (x - c) / (radius * Q))))
   for (let x = 0; x < CW; x++) {
     const a = to(x)
     const b = to(x + 1)
@@ -211,20 +202,6 @@ const place = (g: Ctx, img: Ctx, from: Point, to: Point, turn = 0, sx = 1, sy = 
 type Arm = [upper: number, lower: number]
 type Leg = [thigh: number, shin: number, foot: number]
 
-/** 옆을 보고 걷고 뛰는 자세. 앞은 가까운 쪽, 뒤는 먼 쪽 */
-interface Side {
-  /** 골반이 놓이는 자리 */
-  at: Point
-  lean: number
-  /** 머리를 더 옮기는 점과 기울기 */
-  head?: [dx: number, dy: number, tilt: number]
-  arms: Pair<Arm>
-  legs: Pair<Leg>
-  /** 어깨가 앞뒤로 도는 점 */
-  twist: number
-  stretch?: number
-}
-
 /** 앞을 보는 자세. 팔은 [왼쪽, 오른쪽] */
 interface Front {
   /** 몸과 머리를 옮기는 점 */
@@ -242,37 +219,67 @@ interface Front {
   over?: boolean
   shut?: boolean
   star?: boolean
+  /** 책상 앞에 앉은 자세. 몸은 책상이 가리는 SEAT_LINE까지만 그린다 */
+  seated?: boolean
 }
 
-/** 앞 네 칸에서 가까운 쪽과 먼 쪽을 바꾸면 뒤 네 칸이 된다 */
-const swap = (list: Side[]): Side[] => [...list, ...list.map((s): Side => ({ ...s, arms: [s.arms[1], s.arms[0]], legs: [s.legs[1], s.legs[0]], twist: -s.twist }))]
+/** 발 하나: 가는 쪽(+)으로 옮긴 점, 든 높이, 발 기울기 */
+type Foot = [x: number, rise: number, tip: number]
 
-const RUN: Side[] = swap([
-  { at: [47, 113], lean: 17, arms: [[-84, -40], [36, 124]], legs: [[56, 60, -36], [-60, -112, 96]], twist: -3, stretch: 1.18 },
-  { at: [47, 118], lean: 19, arms: [[-58, -14], [26, 108]], legs: [[44, -14, 0], [-34, -88, 84]], twist: -2 },
-  { at: [46, 110], lean: 17, arms: [[-92, -48], [34, 118]], legs: [[84, 8, -8], [-38, -48, 70]], twist: -3, stretch: 1.12 },
-  { at: [46, 112], lean: 16, arms: [[-68, -24], [30, 114]], legs: [[58, 62, -38], [-58, -110, 98]], twist: -3, stretch: 1.18 },
+/** 앞을 보고 걷고 뛰는 한 칸. 팔은 1이면 앞으로, -1이면 뒤로 간 것이고 [왼쪽, 오른쪽] */
+interface Step {
+  /** 윗몸을 옮기는 점 */
+  dx: number
+  dy: number
+  feet: Pair<Foot>
+  arms: Pair<number>
+  /** 옷자락이 따라오는 점 */
+  hem: number
+}
+
+const step = (dx: number, dy: number, left: Foot, right: Foot, arm: number, hem = 0): Step => ({ dx, dy, feet: [left, right], arms: [arm, -arm], hem })
+/** 앞 네 칸에서 왼쪽과 오른쪽을 바꾸면 뒤 네 칸이 된다 */
+const mirror = (list: Step[]): Step[] => [
+  ...list,
+  ...list.map((s): Step => ({ dx: -s.dx, dy: s.dy, feet: [s.feet[1], s.feet[0]], arms: [s.arms[1], s.arms[0]], hem: -s.hem })),
+]
+
+/** 디딘 발은 바닥에 붙어 뒤로 밀리고, 든 발은 곧게 올라가 앞으로 나간다 */
+const WALK: Step[] = mirror([
+  step(0, 0, [-2.5, 0, 0], [2.5, 0, 0], 1),
+  step(0.5, -1, [-1.5, 4, 0], [1.5, 0, 0], 0.7, -0.5),
+  step(1, -2, [0.5, 5.5, 0], [0, 0, 0], 0, -1),
+  step(0.5, -1, [2, 3, 0], [-1.5, 0, 0], -0.7, -0.5),
+])
+const RUN: Step[] = mirror([
+  step(0, -3, [-3.5, 5, 6], [3.5, 2, -4], 1),
+  step(0.5, 0, [-2, 7.5, 4], [2.5, 0, 0], 0.6, -0.7),
+  step(1, 1, [0.5, 9, 0], [-0.5, 0, 0], -0.1, -1),
+  step(0.5, -1, [2.5, 6, -4], [-3, 0, 0], -0.8, -0.7),
 ])
 
-const WALK: Side[] = swap([
-  { at: [49, 114.5], lean: 5, arms: [[-40, -16], [30, 58]], legs: [[34, 22, -16], [-30, -44, 34]], twist: -2 },
-  { at: [49, 115], lean: 5, arms: [[-30, -8], [22, 46]], legs: [[26, 4, 0], [-32, -62, 44]], twist: -1 },
-  { at: [49, 113.5], lean: 4, arms: [[-8, 8], [4, 22]], legs: [[4, -2, 0], [12, -42, 24]], twist: 0 },
-  { at: [49, 113.5], lean: 5, arms: [[18, 38], [-18, 0]], legs: [[-16, -14, 6], [34, -4, -8]], twist: 1 },
-])
+/** 걷고 뛸 때 윗몸이 허리를 축으로 가는 쪽으로 기우는 각도와 팔 각도 [뒤, 가운데, 앞]. 왼팔 기준이라 오른팔은 부호를 뒤집는다 */
+interface Gait {
+  lean: number
+  upper: [number, number, number]
+  lower: [number, number, number]
+  /** 팔 각도가 서 있을 때 팔에 더하는 값인지 */
+  rest: boolean
+}
+const WALKING: Gait = { lean: 2.5, upper: [-7, 0, 5], lower: [-3, 4, 40], rest: true }
+const RUNNING: Gait = { lean: 6, upper: [-44, -28, -14], lower: [-14, 46, 104], rest: false }
+/** f가 -1이면 뒤, 0이면 가운데, 1이면 앞 */
+const mix = ([back, mid, fore]: [number, number, number], f: number) => (f < 0 ? mid + (back - mid) * -f : mid + (fore - mid) * f)
 
-/** 원래 캐릭터의 책상 작업은 몸이 오른쪽으로 비켜선다 */
-const DESK: Point = [7, 2]
-const type = (left: Arm, right: Arm, dy = 0, shut = false): Front => ({
-  body: [DESK[0], DESK[1] + dy], arms: [left, right], legs: [[-44, -32, 3], [-50, -38, 3]], shut,
-})
-const TAP: Arm = [-30, 44]
-const LIFT: Arm = [-36, 92]
-const REST: Arm = [10, -78]
-const TICK: Arm = [12, -88]
+/** 책상 윗면이 가리는 줄. 앉은 몸은 이 아래를 비워 둔다 */
+const SEAT_LINE = 118
+const type = (left: Arm, right: Arm, dy = 0, shut = false): Front => ({ body: [0, 1 + dy], arms: [left, [-right[0], -right[1]]], seated: true, shut })
+/** 자판을 누른 손과 든 손 */
+const TAP: Arm = [-26, 58]
+const LIFT: Arm = [-28, 82]
 const WORK: Front[] = [
-  type(TAP, REST), type(LIFT, REST, -1), type(TAP, TICK), type(TAP, REST, -1),
-  type(LIFT, REST, 0, true), type(TAP, TICK, 0, true), type(LIFT, REST, -1), type(TAP, TICK),
+  type(TAP, LIFT), type(LIFT, TAP, -1), type(TAP, LIFT), type(LIFT, TAP, -1),
+  type(TAP, TAP, 0, true), type(TAP, LIFT, 0, true), type(LIFT, TAP, -1), type(TAP, TAP),
 ]
 
 const stand: Front = { body: [0, 0], arms: [null, null] }
@@ -316,7 +323,7 @@ const IDLE = [0, -1, -1, -2, -2, -1, -1, 0]
 /* ---------------- 그리기 ---------------- */
 
 /** 동작 그림 한 장(가로 8칸, 세로 6줄)을 만든다 */
-export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElement): HTMLCanvasElement => {
+export const animate = (p: Pieces, star: HTMLImageElement): HTMLCanvasElement => {
   const sheet = canvas(W * COLS, H * ROWS, false)
   const big = canvas(CW, CH, false)
   const half = canvas(CW / 2, CH / 2, false)
@@ -364,13 +371,17 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
     g.drawImage(loose.canvas, 0, 0)
   }
   const { cape, hood } = p
+  /** 잘 굽지 않는 팔이면 덜 굽힌다. 많이 굽히면 바깥쪽 그림이 뿔처럼 늘어난다 */
+  const limit = (i: 0 | 1, [upper, lower]: Arm): Arm => (i && p.stiff ? [upper, upper + Math.max(-p.stiff, Math.min(p.stiff, lower - upper))] : [upper, lower])
   const front = (g: Ctx, m: Front) => {
     if (m === stand) return p.still.forEach((l) => lay(g, l.g))
     const [dx, dy] = m.body
     const move = (img: Ctx, y = dy) => lay(g, img, dx * Q, y * Q)
     const up = m.up ?? 0
-    move(p.pack)
-    for (const i of [0, 1] as const) {
+    if (!m.seated) move(p.pack)
+    // 앉으면 허벅지 윗부분만 남는다. 허리 아래가 비어 보이지 않게 그려 두고 SEAT_LINE에서 자른다
+    if (m.seated) p.legs.forEach((l) => move(l))
+    else for (const i of [0, 1] as const) {
       const at: Point = [HIP[i][0] + dx, HIP[i][1] + (m.legs ? dy : up)]
       if (m.legs) leg(g, legs[i], p.shoes[i], ANKLE[i], at, m.legs[i])
       else if (m.squash) {
@@ -384,15 +395,24 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
     move(p.hips)
     m.arms.forEach((a, i) => a || move(p.palms[i]))
     move(p.torso)
+    if (m.seated) {
+      // 책상이 가리는 몸 아래만 비운다. 등에 멘 것은 잘리지 않게 그 뒤에 그린다
+      g.clearRect(0, SEAT_LINE * Q, CW, CH)
+      g.globalCompositeOperation = 'destination-over'
+      move(p.pack)
+      g.globalCompositeOperation = 'source-over'
+    }
     const reach = () => {
       for (const i of [1, 0] as const) {
         const a = m.arms[i]
         if (!a) continue
         const raised = Math.abs(a[0]) > 90
         const cover = (raised ? cape : hood)?.[i]
-        const [out, down] = p.reach[raised ? 1 : 0]
+        const [side, down] = p.reach[raised ? 1 : 0]
+        // 앉아서는 망토가 넓어도 팔꿈치를 몸에 붙인다
+        const out = m.seated ? Math.max(side, -2) : side
         const at: Point = [SHOULDER[i][0] + dx + (i ? -out : out), SHOULDER[i][1] + dy + down]
-        under(g, cover && ((c) => lay(c, cover, dx * Q, dy * Q)), (c) => arm(c, hands[i], sleeves[i], at, a, i ? p.held : undefined))
+        under(g, cover && ((c) => lay(c, cover, dx * Q, dy * Q)), (c) => arm(c, hands[i], sleeves[i], at, m.seated ? limit(i, a) : a, i && !m.seated ? p.held : undefined))
       }
     }
     m.arms.forEach((a, i) => {
@@ -405,34 +425,48 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
     if (m.over) reach()
   }
 
-  /* 옆을 보는 조각. 가까운 쪽이 0, 먼 쪽이 1 */
-  const face = turned(p.head[0], 5, 30)
-  const chest = turned(p.torso, 3, 18, 0.82)
-  const wrap = cape && turned(cape[0], 3, 18, 0.82)
-  const seat = turned(p.hips, 2, 24, 0.84)
-  const bag = turned(p.pack, -2, 40, 0.95)
-  const handsS = [hands[0], shade(upright(p.hands[1], SHOULDER[1], ARM_REST[1]))] as const
-  const sleevesS = [sleeves[0], shade(upright(p.sleeves[1], SHOULDER[1], ARM_REST[1]))] as const
-  const legsS = [legs[0], shade(upright(p.legs[1], HIP[1], 0))] as const
-  const farShoe = canvas(CW, CH)
-  lay(farShoe, p.shoes[1])
-  const shoesS = [p.shoes[1], shade(farShoe)] as const
-  const side = (g: Ctx, m: Side) => {
-    const [x, y] = m.at
-    const sin = Math.sin(m.lean * RAD)
-    const cos = Math.cos(m.lean * RAD)
-    /** 기운 몸 위의 한 점 */
-    const on = (dx: number, dy: number): Point => [x + dx * cos - dy * sin, y + dx * sin + dy * cos]
-    const swing = (i: 0 | 1, g: Ctx) => arm(g, handsS[i], sleevesS[i], on(i ? 7 - m.twist : -7 + m.twist, SHOULDER[0][1] - WAIST[1] + 0.5), m.arms[i], i ? p.held : undefined)
-    swing(1, g)
-    place(g, bag, WAIST, m.at, m.lean)
-    for (const i of [1, 0] as const) leg(g, legsS[i], shoesS[i], ANKLE[1], [x + (i ? 2.5 : -1.5), y], m.legs[i], m.stretch)
-    place(g, seat, WAIST, m.at, m.lean * 0.6)
-    place(g, chest, WAIST, m.at, m.lean)
-    under(g, wrap && ((c) => place(c, wrap, WAIST, m.at, m.lean)), (c) => swing(0, c))
-    const [dx, dy, tilt] = m.head ?? [0, 0, 0]
-    const [nx, ny] = on(0, NECK[1] - WAIST[1])
-    place(g, face, NECK, [nx + dx, ny + dy], tilt)
+  /* 앞을 보고 걷고 뛰는 조각. 얼굴과 가슴이 가는 쪽으로 조금 쏠릴 뿐 폭은 그대로다 */
+  const face = turned(p.head[0], 2.5, 26)
+  const chest = turned(p.torso, 1.5, 20)
+  const seat = turned(p.hips, 1.05, 24)
+  const cloak = hood && each(hood, (h) => turned(h, 1.5, 20))
+  const upper = canvas(CW, CH, false)
+  const onward = (g: Ctx, m: Step, gait: Gait) => {
+    /** 윗몸을 허리를 축으로 기울여 얹는다 */
+    const leaning = (draw: (c: Ctx) => void) => {
+      upper.clearRect(0, 0, CW, CH)
+      draw(upper)
+      g.save()
+      g.translate(WAIST[0] * Q, WAIST[1] * Q)
+      g.rotate(gait.lean * RAD)
+      g.translate((m.dx - WAIST[0]) * Q, (m.dy - WAIST[1]) * Q)
+      g.drawImage(upper.canvas, 0, 0)
+      g.restore()
+    }
+    const swing = (c: Ctx, i: 0 | 1) => {
+      const side = i ? -1 : 1
+      const rest = gait.rest ? ARM_REST[i] : 0
+      const a = limit(i, [rest + side * mix(gait.upper, m.arms[i]), rest + side * mix(gait.lower, m.arms[i])])
+      // 망토가 넓어도 팔은 몸 가까이에서 흔든다
+      const at: Point = [SHOULDER[i][0] + side * Math.max(p.reach[0][0], -2), SHOULDER[i][1] + p.reach[0][1]]
+      under(c, cloak && ((x) => lay(x, cloak[i])), (x) => arm(x, hands[i], sleeves[i], at, a, i ? p.held : undefined))
+    }
+    leaning((c) => lay(c, p.pack))
+    // 든 다리는 통째로 올라가 윗부분이 옷 뒤로 들어간다. 그래서 옷보다 먼저 그린다
+    for (const i of [1, 0] as const) {
+      const [x, rise, tip] = m.feet[i]
+      const at: Point = [HIP[i][0] + m.dx * 0.6, HIP[i][1] - rise]
+      const angle = Math.atan2(ANKLE[i][0] + x - at[0], LEG[0] + LEG[1]) / RAD
+      leg(g, legs[i], p.shoes[i], ANKLE[i], at, [angle, angle, tip], 1 / Math.cos(angle * RAD))
+    }
+    leaning((c) => {
+      // 뒤로 간 팔은 몸 뒤에, 앞으로 온 팔은 몸 앞에
+      for (const i of [1, 0] as const) if (m.arms[i] < 0) swing(c, i)
+      lay(c, seat, m.hem * Q)
+      lay(c, chest)
+      for (const i of [1, 0] as const) if (m.arms[i] >= 0) swing(c, i)
+      lay(c, face)
+    })
   }
 
   IDLE.forEach((dy, c) =>
@@ -443,9 +477,9 @@ export const animate = (p: Pieces, desk: HTMLImageElement, star: HTMLImageElemen
       })
     }),
   )
-  WALK.forEach((m, c) => cell(c, 1, (g) => side(g, m)))
-  RUN.forEach((m, c) => cell(c, 2, (g) => side(g, m)))
-  WORK.forEach((m, c) => cell(c, 3, (g) => front(g, m), desk))
+  WALK.forEach((m, c) => cell(c, 1, (g) => onward(g, m, WALKING)))
+  RUN.forEach((m, c) => cell(c, 2, (g) => onward(g, m, RUNNING)))
+  WORK.forEach((m, c) => cell(c, 3, (g) => front(g, m)))
   WAVE.forEach((m, c) => cell(c, 4, (g) => front(g, m)))
   joy(Math.min(...p.still.map((l) => Math.floor((area(l.g)[1] + 2) / Q)))).forEach((m, c) => cell(c, 5, (g) => front(g, m), m.star ? star : undefined))
 

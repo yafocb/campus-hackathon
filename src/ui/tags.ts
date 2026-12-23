@@ -58,9 +58,11 @@ export class TagLayer {
   /** members에 없는 사람의 이름표는 숨긴다 */
   update(members: Member[], anchors: Map<string, THREE.Vector3>) {
     for (const [id, el] of this.nodes) if (!members.some((m) => m.id === id)) el.style.display = 'none'
+    let mine: HTMLElement | undefined
     for (const m of members) {
       const el = this.nodes.get(m.id)
       const anchor = anchors.get(m.id)
+      if (m.isMe) mine = el
       if (!el || !anchor) continue
 
       const meta = m.role ? roleMeta(m.role) : undefined
@@ -79,5 +81,30 @@ export class TagLayer {
       el.classList.toggle('quiet', !mood || mood.until <= Date.now())
       el.title = m.status
     }
+    this.stackDesk(mine)
+  }
+
+  /**
+   * 책상·포탈 안내(this.desk)가 내 이름표를 덮지 않도록 위로 올린다.
+   * 위에서부터 안내, 이름표, 얼굴 순서가 되게 하고, 화면 위 버튼과 겹치면 이름표 아래로 내린다.
+   */
+  private stackDesk(mine?: HTMLElement) {
+    const d = this.desk
+    if (d.hidden || !mine || mine.style.display === 'none') return
+    const nr = mine.getBoundingClientRect()
+    const dr = d.getBoundingClientRect()
+    const hit = dr.left < nr.right && dr.right > nr.left && dr.top < nr.bottom && dr.bottom > nr.top
+    if (!hit) return
+    const safe = 86 // 화면 맨 위 버튼 띠
+    const above = nr.top - 4 // 안내의 아랫변을 이름표 윗변보다 4px 위로
+    const targetBottom = above - dr.height < safe ? nr.bottom + 4 + dr.height : above
+    const nameCenter = nr.left + nr.width / 2
+    const deskCenter = dr.left + dr.width / 2
+    // .tag에는 translate(-50%,-100%)+scale이 걸려 있어 인라인 top/left와 실제 화면 위치가
+    // 상수만큼 어긋난다. 그래서 실제 렌더 좌표의 차이만큼 인라인 값을 밀어 목표에 맞춘다.
+    const curTop = parseFloat(d.style.top) || dr.bottom
+    const curLeft = parseFloat(d.style.left) || deskCenter
+    d.style.top = `${curTop + (targetBottom - dr.bottom)}px`
+    d.style.left = `${curLeft + (nameCenter - deskCenter)}px`
   }
 }
