@@ -13,7 +13,8 @@ export interface Standard {
   /** 안내문에 분량이 있을 때: 시간 = 분량 × per */
   per?: number
   after: string[]
-  doneWhen: (n?: number) => string[]
+  /** n은 안내문의 분량, limit은 그 뒤에 붙은 말 (이내, 이상, 안팎). 없으면 "분량" */
+  doneWhen: (n?: number, limit?: string) => string[]
 }
 
 const beforeWriting = ['research_sum', 'survey_read', 'interview_run', 'data']
@@ -37,7 +38,7 @@ export const STANDARD = {
   },
   survey_run: {
     topic: '설문', sub: '설문 진행', title: '설문 돌리고 모으기', role: 'pm', hours: 2, after: ['survey_make'],
-    doneWhen: (n) => [`응답 ${n ?? 30}명 이상`, '응답 원본 파일', '이상한 응답 표시'],
+    doneWhen: (n) => [`응답 ${n ?? 30}명 이상`, '이름과 연락처를 지운 응답 파일', '이상한 응답 표시'],
   },
   survey_read: {
     topic: '설문', sub: '설문 결과', title: '설문 결과 분석', role: 'backend', hours: 5, after: ['survey_run'],
@@ -73,7 +74,7 @@ export const STANDARD = {
   },
   video_plan: {
     topic: '영상', sub: '영상 제작', title: '영상 대본', role: 'planning', hours: 3, after: ['research_sum'],
-    doneWhen: (n) => [`${n ?? 3}분 분량`, '장면 순서', '필요한 소품과 장소'],
+    doneWhen: (n, limit = '분량') => [`${n ?? 3}분 ${limit}`, '장면 순서', '필요한 소품과 장소'],
   },
   video_shoot: {
     topic: '영상', sub: '영상 제작', title: '촬영', role: 'pm', hours: 4, after: ['video_plan'],
@@ -89,7 +90,7 @@ export const STANDARD = {
   },
   report_draft: {
     topic: '보고서', sub: '보고서 작성', title: '보고서 초안', role: 'deck', hours: 6, per: 0.6, after: beforeWriting,
-    doneWhen: (n) => [`${n ?? 10}쪽 분량`, '목차대로 빠짐없이', '인용한 곳에 출처'],
+    doneWhen: (n, limit = '분량') => [`${n ?? 10}쪽 ${limit}`, '목차대로 빠짐없이', '인용한 곳에 출처'],
   },
   report_final: {
     topic: '보고서', sub: '보고서 작성', title: '보고서 통합·교정', role: 'deck', hours: 3, after: ['report_draft'],
@@ -98,11 +99,11 @@ export const STANDARD = {
   script: {
     topic: '발표', sub: '발표 준비', title: '발표 원고', role: 'present', hours: 3,
     after: ['report_draft', 'app_test', 'video_edit', ...beforeWriting],
-    doneWhen: (n) => [`말로 ${n ?? 10}분 분량`, '첫 문장과 마지막 문장', '예상 질문 3개'],
+    doneWhen: (n, limit = '분량') => [`말로 ${n ?? 10}분 ${limit}`, '첫 문장과 마지막 문장', '예상 질문 3개'],
   },
   slides: {
     topic: '발표', sub: '발표 준비', title: 'PPT 디자인', role: 'deck', hours: 6, per: 0.4, after: ['script'],
-    doneWhen: (n) => [n ? `${n}장 분량` : '원고 내용이 모두 들어감', '글꼴과 색 통일', '이미지 출처'],
+    doneWhen: (n, limit = '분량') => [n ? `${n}장 ${limit}` : '원고 내용이 모두 들어감', '글꼴과 색 통일', '이미지 출처'],
   },
   talk: {
     topic: '발표', sub: '발표', title: '발표하기', role: 'present', hours: 3, after: ['slides'],

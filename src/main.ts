@@ -6,7 +6,7 @@ import './ui/campus.css'
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
 import { renderBrief } from './ui/brief'
-import { renderCampus, cleanupCampus } from './ui/campus'
+import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
 import { renderGame } from './ui/game'
 import { renderGate } from './ui/gate'
 import { renderDashboard } from './ui/dashboard'
@@ -15,8 +15,8 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
-import { backToCampus } from './ui/campus'
 import { seedDemo } from './state/demo'
+import { settle } from './state/project'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
 
 const stage = document.getElementById('stage')!
@@ -110,6 +110,7 @@ addEventListener('keydown', (e) => {
 })
 
 if (firstVisit) seedDemo()
+else settle()
 // 앱은 언제나 닉네임 로그인(관문)에서 시작한다
 state.screen = 'login'
 subscribe(render)

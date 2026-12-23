@@ -1,6 +1,6 @@
 import { newProfile, type Profile } from '../core/growth'
 import type { Member, Project, RoleKey } from './types'
-import { emptyScore } from './roles'
+import { emptyScore, ROLES } from './roles'
 
 const score = (v: Partial<Record<RoleKey, number>>) => ({ ...emptyScore(), ...v })
 
@@ -68,96 +68,25 @@ export const mockProfiles = (): Record<string, Profile> => ({
   m4: { ...newProfile(), room: [{ id: 'plant', x: 5, z: 0, turn: 0 }] },
 })
 
-const inviteCode = () =>
-  Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('')
+/** 이름만 적어 더한 가상 팀원. 무엇이든 보통만큼 한다고 본다 */
+const COLORS = ['#ff9db5', '#9fe06e', '#f5d76e']
+export const newMember = (id: string, name: string, order: number): Member => ({
+  id,
+  name,
+  avatarColor: COLORS[order % COLORS.length],
+  skill: score(Object.fromEntries(ROLES.map((r) => [r.key, 3]))),
+  taste: score(Object.fromEntries(ROLES.map((r) => [r.key, r.dreaded ? 1 : 3]))),
+  hours: 10,
+  avoid: [],
+  strengths: '',
+  weaknesses: '',
+  bonus: 0,
+  status: '',
+})
 
-const inDays = (n: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  d.setHours(23, 59, 0, 0)
-  return d.toISOString()
-}
-
-/** 대주제 > 소주제 > 작업 3단계 구조 */
-export const mockProject = (): Project => ({
+export const newProjectInfo = (): Project => ({
   name: '캡스톤 팀 프로젝트',
-  goal: '팀 프로젝트 역할 분담 서비스 MVP + 발표',
-  inviteCode: inviteCode(),
-  dueAt: inDays(9),
-  topics: [
-    {
-      id: 'g1',
-      title: '기획',
-      subs: [
-        {
-          id: 's1',
-          title: '문제 정의 · 레퍼런스',
-          role: 'planning',
-          tasks: [
-            { id: 't1', title: '유사 서비스 3개 정리', done: true, hours: 3, ownerId: 'm2' },
-            { id: 't2', title: '설문 문항 초안', done: true, hours: 2, ownerId: 'm2' },
-            { id: 't3', title: '핵심 차별점 한 문장으로', done: false, hours: 1, ownerId: 'm2' },
-          ],
-        },
-        {
-          id: 's2',
-          title: '화면 흐름 설계',
-          role: 'design',
-          tasks: [
-            { id: 't4', title: '와이어프레임 (랜딩/설문/작업실)', done: true, hours: 4, ownerId: 'm3' },
-            { id: 't5', title: '컬러 · 타이포 정하기', done: false, hours: 2, ownerId: 'm3' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'g2',
-      title: '개발',
-      subs: [
-        {
-          id: 's3',
-          title: '3D 작업실',
-          role: 'frontend',
-          tasks: [
-            { id: 't6', title: '씬 · 카메라 · 조명', done: true, hours: 3, ownerId: 'm1' },
-            { id: 't7', title: '캐릭터 이동 (키보드 · 모바일)', done: false, hours: 4, ownerId: 'm1' },
-            { id: 't8', title: '머리 위 상태창 · 말풍선', done: false, hours: 3, ownerId: 'm1' },
-          ],
-        },
-        {
-          id: 's4',
-          title: '역할 추천 로직',
-          role: 'backend',
-          tasks: [
-            { id: 't9', title: '점수 모델 설계', done: false, hours: 4, ownerId: 'm2' },
-            { id: 't10', title: '기피 업무 가산점 반영', done: false, hours: 3, ownerId: 'm2' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'g3',
-      title: '마무리',
-      subs: [
-        {
-          id: 's5',
-          title: '발표 자료',
-          role: 'deck',
-          tasks: [
-            { id: 't11', title: '스토리라인 짜기', done: false, hours: 3 },
-            { id: 't12', title: '슬라이드 디자인', done: false, hours: 4 },
-          ],
-        },
-        {
-          id: 's6',
-          title: '데모 · 발표',
-          role: 'present',
-          tasks: [
-            { id: 't13', title: '데모 시나리오 리허설', done: false, hours: 2 },
-            { id: 't14', title: '예상 질문 정리', done: false, hours: 2 },
-          ],
-        },
-      ],
-    },
-  ],
+  inviteCode: Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join(''),
+  dates: [],
+  topics: [],
 })

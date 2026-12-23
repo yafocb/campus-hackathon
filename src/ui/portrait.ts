@@ -1,7 +1,7 @@
 import { esc } from './dom'
 import { SUITS } from '../core/growth'
 import { dollIn } from '../core/doll'
-import { lookFor, suitOf } from '../state/store'
+import { lookFor, suitOf } from '../state/growth'
 import { dollFaceUrl } from '../scene/doll'
 import type { Member } from '../state/types'
 

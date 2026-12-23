@@ -1,4 +1,4 @@
-import { daysUntil, todayText } from '../core/brief'
+import { daysUntil, todayText } from '../core/dates'
 
 /** 아주 작은 DOM 헬퍼. 프레임워크 없이 화면을 갈아끼우기 위한 최소 도구. */
 
@@ -39,11 +39,13 @@ export const ago = (at: number): string => {
   return `${Math.round(min / 60 / 24)}일 전`
 }
 
-/** 목표일(YYYY-MM-DD)을 "오늘까지", "12/27까지", "2일 지남"으로 */
-export const dayText = (day: string): string => {
+/** 목표일(YYYY-MM-DD)을 "오늘까지", "12/27까지", "2일 지남"으로. late가 false면 지난 날도 늦었다고 하지 않는다 */
+export const dayText = (day: string, late = true): string => {
   if (!day) return ''
   const left = daysUntil(day, todayText())
-  if (left < 0) return `${-left}일 지남`
-  if (left < 2) return left ? '내일까지' : '오늘까지'
-  return `${Number(day.slice(5, 7))}/${Number(day.slice(8))}까지`
+  if (left < 0 && late) return `${-left}일 지남`
+  if (left === 0 || left === 1) return left ? '내일까지' : '오늘까지'
+  return `${shortDay(day)}까지`
 }
+
+export const shortDay = (day: string): string => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`

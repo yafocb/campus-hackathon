@@ -1,6 +1,8 @@
+import type { Deadline } from '../core/dates'
 import type { Profile } from '../core/growth'
 import type { Plan } from '../core/plan'
 import type { QuizInput } from '../core/quiz'
+import type { Motion } from '../core/vote'
 import type { WorldId } from '../core/worlds'
 
 /** 역할 카테고리. AI 역할 분담과 설문 문항이 모두 이 키를 공유한다. */
@@ -46,15 +48,15 @@ export interface Member {
   isMe?: boolean
   /** 역량 테스트에서 고른 답 */
   quiz?: QuizInput
-  /** 몫 감면 신청. 팀이 승인해야 반영된다 */
-  relief?: { percent: number; approved: boolean }
+  /** 몫 감면 신청과 동의한 팀원. 나머지 모두의 몫이 늘어나는 일이라 전원이 동의해야 반영된다 */
+  relief?: { percent: number; yes: string[] }
 }
 
 export interface Task {
   id: string
   title: string
   done: boolean
-  /** 담당자 id */
+  /** 담당자 id. 맡을 사람을 찾는 중이면 비어 있다 */
   ownerId?: string
   hours: number
 }
@@ -79,26 +81,17 @@ export interface ChatMessage {
   at: number
 }
 
-export interface Deliverable {
-  id: string
-  name: string
-  byId: string
-  size: string
-  at: number
-}
-
 export interface Project {
   name: string
-  goal: string
   inviteCode: string
-  /** 마감일 (ISO) */
-  dueAt: string
+  /** 최종 제출, 중간 일정, 발표 */
+  dates: Deadline[]
   topics: Topic[]
   /** 작업실의 세계관 */
   world?: WorldId
 }
 
-/** 최근 활동 한 줄. "환님이 결과물을 올렸어요 · 자료 조사 1" */
+/** 활동 기록 한 줄. "환님이 결과물을 올렸어요 · 자료 조사 1". 지우거나 줄이지 않는다 */
 export interface Activity {
   at: number
   who: string
@@ -111,14 +104,19 @@ export interface Quest {
   id: string
   /** ai: 역량 테스트부터, game: 테스트 없이 기피 업무 게임부터 */
   mode: 'ai' | 'game'
+  /** 함께하는 사람의 id. 프로젝트마다 다르다 */
+  team: string[]
   project: Project
   /** 안내문에서 뽑은 할 일과 배정 결과 */
   plan: Plan
   chat: ChatMessage[]
-  files: Deliverable[]
+  /** 팀에 물어본 제안과 결과 */
+  motions: Motion[]
   log: Activity[]
   /** 배정에 동의하고 시작한 때. 없으면 아직 만드는 중 */
   startedAt?: number
+  /** 최종 결과물을 실제로 냈다고 알린 사람. 다른 팀원이 확인해야 프로젝트를 마친다 */
+  handed?: { by: string; at: number; where: string }
   finishedAt?: number
 }
 
@@ -128,8 +126,8 @@ export interface Quest {
  */
 export type Screen = 'login' | 'home' | 'project' | 'landing' | 'brief' | 'survey' | 'game' | 'assign' | 'campus' | 'workspace'
 
-/** mode부터 files까지는 지금 연 프로젝트의 것을 그대로 가리킨다 */
-export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'chat' | 'files'> {
+/** mode부터 chat까지와 members는 지금 연 프로젝트의 것을 그대로 가리킨다 */
+export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'chat'> {
   screen: Screen
   /** 프로젝트 화면에서 보는 탭 */
   page: 'mine' | 'all' | 'team' | 'files' | 'chat'
@@ -138,7 +136,9 @@ export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'cha
   host: string
   quests: Quest[]
   current: string
-  members: Member[]
+  /** 이 브라우저가 아는 모든 사람. members는 그중 지금 프로젝트의 팀원 */
+  people: Member[]
+  readonly members: Member[]
   /** 레벨, 캐릭터, 트로피, 방. 프로젝트가 바뀌어도 사람을 따라간다 */
   profiles: Record<string, Profile>
   /** 3D 공간에서 연 창. 아래쪽 메뉴로 여닫는다 */

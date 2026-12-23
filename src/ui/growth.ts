@@ -3,9 +3,9 @@ import { FINISH_BONUS, ITEMS, lockText, SUITS, TITLE_MAX, TROPHY, XP_PER_POINT, 
 import { choose, partsIn, presetOf, SET_NAMES, TABS, type Catalog } from '../core/doll'
 import { itemAt } from '../core/room'
 import {
-  belongings, canUse, closeNews, dress, emit, enterSpace, growthOf, levelNews, me, memberById, placeItem, profileOf, removeItem,
-  renameTrophy, roomSizeOf, rotateItem, state, suitOf, wear,
-} from '../state/store'
+  belongings, canUse, closeNews, dress, growthOf, levelNews, placeItem, removeItem, renameTrophy, roomSizeOf, rotateItem, suitOf, wear,
+} from '../state/growth'
+import { emit, enterSpace, me, memberById, profileOf, state } from '../state/store'
 import { catalog as loadCatalog, dollFrontUrl } from '../scene/doll'
 import partsSprite from '../assets/doll/parts.webp'
 import setsSprite from '../assets/doll/sets.webp'
@@ -245,7 +245,7 @@ export const roomPanel = (): HTMLElement => {
   }).join('')
 
   wrap.innerHTML = `
-    ${canUse('visit') ? `<label class="field"><span>누구 방을 볼까요?</span><select id="host">${state.members
+    ${canUse('visit') ? `<label class="field"><span>누구 방을 볼까요?</span><select id="host">${state.people
       .map((m) => `<option value="${m.id}" ${m.id === host.id ? 'selected' : ''}>${esc(m.name)}${m.id === id ? ' (내 방)' : ''}</option>`)
       .join('')}</select></label>` : ''}
     ${mine

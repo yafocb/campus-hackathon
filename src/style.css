@@ -204,10 +204,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sub-head .pct { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .task { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; }
 .task input { accent-color: var(--mint); width: 15px; height: 15px; }
-.task.done span { text-decoration: line-through; color: var(--muted); }
 .task .owner { margin-left: auto; font-size: 11px; color: var(--muted); }
-.task .x { opacity: 0; border: 0; background: none; cursor: pointer; color: var(--rose); }
-.task:hover .x { opacity: 1; }
+.task .x { border: 0; background: none; cursor: pointer; }
 .add-row { display: flex; gap: 6px; margin-top: 6px; }
 .add-row input { flex: 1; padding: 6px 9px; border-radius: 8px; border: 1px dashed var(--line-strong); background: transparent; }
 

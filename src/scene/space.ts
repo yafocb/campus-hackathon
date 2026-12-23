@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { roleMeta } from '../state/roles'
-import {
-  allTasks, canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, me, profileOf, quest, roomSizeOf, setStatus, state, subProgress, suitOf, worldHere,
-} from '../state/store'
+import { canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, roomSizeOf, suitOf } from '../state/growth'
+import { setStatus } from '../state/project'
+import { allTasks, me, profileOf, quest, state, subProgress, worldHere } from '../state/store'
 import type { Member } from '../state/types'
 import { pct } from '../ui/dom'
 import { TagLayer } from '../ui/tags'
@@ -68,13 +68,17 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
 
   const avatars = new Map<string, Avatar>()
   const anchors = new Map<string, THREE.Vector3>()
-  for (const m of state.members) {
-    const av = new Avatar(m.avatarColor, new THREE.Vector3())
-    world.scene.add(av.group)
-    avatars.set(m.id, av)
-    anchors.set(m.id, av.anchor)
+  /** 새로 더한 팀원까지 캐릭터와 이름표를 만든다 */
+  const addPeople = () => {
+    for (const m of state.people) {
+      if (avatars.has(m.id)) continue
+      const av = new Avatar(m.avatarColor, new THREE.Vector3())
+      world.scene.add(av.group)
+      avatars.set(m.id, av)
+      anchors.set(m.id, av.anchor)
+    }
+    tagLayer.sync(state.people)
   }
-  tagLayer.sync(state.members)
 
   /** 지금 이 장소에 있는 사람 */
   let here: Member[] = []
@@ -108,7 +112,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
     const inOffice = state.place === 'office'
     giveSeats()
     const size = roomSizeOf(state.host)
-    here = inOffice ? state.members : state.members.filter((m) => m.isMe || m.id === state.host)
+    here = inOffice ? state.members : state.people.filter((m) => m.isMe || m.id === state.host)
     office.visible = inOffice
     myRoom.group.visible = !inOffice
     for (const [id, av] of avatars) {
@@ -137,6 +141,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
   }
 
   const sync = () => {
+    addPeople()
     if (state.panel) input.reset()
     const land = worldHere()
     world.setMood(moodOf(land), state.place === 'room')
@@ -158,7 +163,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       snap = true
       arrive()
     }
-    for (const m of state.members) {
+    for (const m of here) {
       avatars.get(m.id)?.wear(COLORS[profileOf(m.id).wear.color ?? ''] ?? m.avatarColor, memberLook(m.id), suitOf(m.id))
     }
     cheering = !!levelNews()

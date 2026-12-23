@@ -1,26 +1,59 @@
 /** 개인정보 가리기. 저장하거나 AI에 보내기 전에 항상 거친다. */
-const PRIVATE: { name: string; find: RegExp; to: string }[] = [
+
+const SURNAME = '김이박최정강조윤장임한오서신권황안송류유홍전고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도석선설마길연위표명기반왕금옥육인맹제모탁국어은편용'
+/** 띄어 쓴 낱말의 첫 글자가 성인 2~4글자 */
+const NAME = `(?<![가-힣])[${SURNAME}][가-힣]{1,3}`
+
+/** 성으로 시작하지만 이름이 아닌 말. 뒤에 조사가 붙은 것까지 거른다 */
+const words = (list: string) => new RegExp(`^(?:${list.replaceAll(' ', '|')})(?:은|는|이|가|을|를|의|에|과|와|도|로|만|들|처|록)?$`)
+const TITLES = '조교 조장 조원 교수 교수님 강사 문의 담당 지도 전공 전임 주임 명예 초빙 겸임 외부 심사 해당 우리 여러 모든 강의 강좌 수업 공동 조별 기타 마감 제출 성적 연락 연구실 전화 전화번호 이메일 주소 신청 문자'
+const NOT_NAME = words(TITLES)
+const NOT_MEMBER = words(`${TITLES} 전원 전체 모두 이름 이외 이상 이하 이내 이전 이후 구성 선정 선출 성명 정보 조사 명단 소개 인원 지정 변경 배정 여부 안내 진행 정리 제안 기여 개인 각자 발표 한명 하나 위주 방문 노력 도움 표지 편집 설문 주도`)
+
+const unless = (not: RegExp) => (hit: string) => (not.test(hit) ? hit : '[이름]')
+
+/** 날짜로도 읽히는 8자리 숫자(20270108)는 학번으로 보지 않는다 */
+const looksLikeDay = (n: string) => n.length === 8 && +n.slice(4, 6) >= 1 && +n.slice(4, 6) <= 12 && +n.slice(6) >= 1 && +n.slice(6) <= 31
+
+interface Rule {
+  name: string
+  find: RegExp
+  /** 가린 글. 함수가 받은 그대로 돌려주면 가리지 않은 것이다 */
+  to: string | ((hit: string, ...parts: string[]) => string)
+}
+
+/** 위에서부터 차례로 가린다. 숫자를 먼저 가려야 그 옆에 적힌 이름을 알아본다 */
+const PRIVATE: Rule[] = [
   { name: '주민등록번호', find: /(?<!\d)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g, to: '[주민등록번호]' },
-  { name: '전화번호', find: /(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, to: '[전화번호]' },
+  { name: '전화번호', find: /(?<!\d)0(?:1[016789]|2|[3-6]\d|70)[-.\s)]?\s?\d{3,4}[-.\s]?\d{4}(?!\d)/g, to: '[전화번호]' },
   { name: '이메일', find: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, to: '[이메일]' },
-  { name: '학번', find: /학번\s*[:：]?\s*\d{6,10}/g, to: '학번 [가림]' },
+  { name: '학번', find: /(?<=학번\s?[:：]?\s?)\d[\d-]{5,10}/g, to: '[학번]' },
   {
-    name: '이름',
-    find: /(이름|성명|담당\s?교수|교수님|조장|조원|팀장|팀원)\s*[:：]\s*[가-힣]{2,4}(?:\s*[,·/]\s*[가-힣]{2,4})*(?![가-힣])/g,
-    to: '$1: [이름]',
+    // 홍길동(20231234), 홍길동 20231234
+    name: '이름과 학번',
+    find: new RegExp(`(${NAME})(\\s?\\(\\s?|\\s)(\\d[\\d-]{5,10})(?![\\d원명개])`, 'g'),
+    to: (hit, name, gap, digits) => (NOT_NAME.test(name) || (!gap.trim() && digits.length < 8) ? hit : `[이름]${gap}[학번]`),
   },
+  { name: '학번', find: /(?<!\d)(?:19|20)\d{2}(?:-\d{5,6}|\d{4,6})(?![\d-]|\s?(?:원|명|개|건|부|자))/g, to: (n) => (looksLikeDay(n) ? n : '[학번]') },
+  { name: '이름', find: /(?<=(?:이름|성명|교수|교수님|조장|조원|팀장|팀원)\s?[:：]\s?)[가-힣]{2,4}(?:\s?[,·/]\s?[가-힣]{2,4})*(?![가-힣])/g, to: '[이름]' },
+  // 홍길동([이메일])
+  { name: '이름', find: new RegExp(`${NAME}(?=\\s?\\(?\\s?\\[(?:학번|이메일|전화번호)\\])`, 'g'), to: unless(NOT_NAME) },
+  // 김민수 교수님, 이영희 조교
+  { name: '이름', find: new RegExp(`${NAME}(?=\\s?(?:교수|조교|강사|선생|박사))`, 'g'), to: unless(NOT_NAME) },
+  // 조장 홍길동, 발표자 김철수
+  { name: '이름', find: new RegExp(`(?<=(?:조장|팀장|조원|팀원|발표자|작성자|담당자|학생)\\s)[${SURNAME}][가-힣]{2}(?![가-힣])`, 'g'), to: unless(NOT_MEMBER) },
 ]
 
 export const scrub = (text: string): { text: string; found: string[] } => {
-  const found: string[] = []
+  const count = new Map<string, number>()
   let out = text
-  for (const p of PRIVATE) {
-    const hits = out.match(p.find)?.length ?? 0
-    if (!hits) continue
-    out = out.replace(p.find, p.to)
-    found.push(`${p.name} ${hits}건`)
-  }
-  return { text: out, found }
+  for (const { name, find, to } of PRIVATE)
+    out = out.replace(find, (hit: string, ...parts: string[]) => {
+      const next = typeof to === 'string' ? to : to(hit, ...parts)
+      if (next !== hit) count.set(name, (count.get(name) ?? 0) + 1)
+      return next
+    })
+  return { text: out, found: [...count].map(([name, n]) => `${name} ${n}건`) }
 }
 
 /** 안내문에 섞인, AI에게 내리는 듯한 지시문 */

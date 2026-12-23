@@ -1,8 +1,9 @@
 import { h } from './dom'
 import { startCampusMotion } from './campusMotion'
-import { enterSpace, go, goHome, lookFor, me, quest, state, suitOf } from '../state/store'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
+import { lookFor, suitOf } from '../state/growth'
+import { enterSpace, go, goHome, joined, me, state } from '../state/store'
 import astro from '../assets/people/astro.webp'
 import cat from '../assets/people/cat.webp'
 import cyborg from '../assets/people/cyborg.webp'
@@ -94,6 +95,8 @@ export const renderCampus = (): HTMLElement => {
   const dollIds = dollIn(lookFor(me().id))
   if (dollIds) void dollSheetUrl(dollIds).then((u) => (sprite.style.backgroundImage = `url(${u})`)).catch(() => {})
 
+  /** 자판이 없는 기기에는 방향키와 E를 안내하지 않는다 */
+  const touch = matchMedia('(hover: none)').matches
   const stop = new AbortController()
   const keys = new Set<string>()
   // raf id, 직전 시각, 목표 거리, 바라보는 쪽, 직전 안내문, 지도 배율/이동량
@@ -108,7 +111,7 @@ export const renderCampus = (): HTMLElement => {
 
   /** 공간으로 들어간다. toOffice=true면 팀 작업실, false면 내 방 */
   const enter = (toOffice: boolean) => {
-    if (toOffice && !quest().startedAt) {
+    if (toOffice && !joined()) {
       help.textContent = '메인에서 프로젝트를 먼저 시작해 주세요.'
       return
     }
@@ -213,8 +216,8 @@ export const renderCampus = (): HTMLElement => {
     atlas.classList.toggle('at-door', dist < 42 || dist > TOTAL - 42)
     if (label !== lastLabel) {
       lastLabel = label
-      visit.textContent = `${label}  [E]`
-      help.textContent = dist < 18 ? '홈 섬에 도착했어요' : dist > TOTAL - 18 ? state.project.name : '방향키로 이동하거나 목적지를 누르세요'
+      visit.textContent = touch ? label : `${label}  [E]`
+      help.textContent = dist < 18 ? '홈 섬에 도착했어요' : dist > TOTAL - 18 ? state.project.name : touch ? '가고 싶은 곳을 누르면 걸어가요' : '방향키로 이동하거나 목적지를 누르세요'
     }
     raf = requestAnimationFrame(frame)
   }

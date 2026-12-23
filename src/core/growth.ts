@@ -105,14 +105,14 @@ export const trophyChecks = (p: {
   people: number
   tasks: number
   progress: number
-  /** 처음 맡은 점수와 실제로 끝낸 점수 */
+  /** 시작할 때 맡은 점수와 실제로 끝낸 점수 */
   assigned: number
   finished: number
 }): { text: string; ok: boolean }[] => [
   { text: `팀원 ${TROPHY.people}명 이상`, ok: p.people >= TROPHY.people },
   { text: `작업 ${TROPHY.tasks}개 이상`, ok: p.tasks >= TROPHY.tasks },
   { text: '모든 작업이 확인까지 끝남', ok: p.progress > 1 - 1e-9 },
-  { text: `내 몫의 ${TROPHY.share * 100}% 이상을 직접 끝냄`, ok: p.finished >= p.assigned * TROPHY.share },
+  { text: `내 몫의 ${TROPHY.share * 100}% 이상을 직접 끝냄`, ok: p.finished > 0 && p.finished >= p.assigned * TROPHY.share },
 ]
 
 /* ---------------- 사람마다 하나씩 쌓이는 기록 ---------------- */

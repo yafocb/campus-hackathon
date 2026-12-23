@@ -57,10 +57,10 @@ const chosen = (w: Work, by: string, helper: string): Help => {
   return help
 }
 
-/** 도울 사람이 새 담당자가 된다. 올려 둔 파일과 받은 의견은 함께 넘어간다 */
+/** 도울 사람이 새 담당자가 된다. 올려 둔 결과물과 받은 의견은 함께 넘어간다 */
 export const accept = (w: Work, by: string, helper: string): Work => {
   chosen(w, by, helper)
-  return { ...w, doer: helper, help: undefined }
+  return { ...w, doer: helper, help: undefined, extended: undefined }
 }
 
 /** 거절해도 요청은 열려 있어서 다른 사람이 나설 수 있다 */
@@ -70,4 +70,19 @@ export const decline = (w: Work, by: string, helper: string): Work => {
     ...w,
     help: { ...help, offers: help.offers.filter((id) => id !== helper), declined: [...help.declined, helper] },
   }
+}
+
+/* ---------------- 맡은 사람이 없는 작업 ---------------- */
+
+/** 담당을 푼다. 팀이 넘기기로 정한 작업에만 쓴다 (vote.ts) */
+export const release = (w: Work): Work => ({ ...w, doer: '', left: w.doer, help: undefined, extended: undefined })
+
+/** 팀이 넘기기로 한 사람은 바로 다시 맡지 못한다. 맡았다 늦기를 되풀이하며 시간을 벌 수 없게 */
+export const canTake = (w: Work, by: string): boolean => !w.doer && w.left !== by
+
+/** 맡을 사람을 찾는 작업에 스스로 나선다 */
+export const take = (w: Work, by: string): Work => {
+  if (w.doer) throw new Error('이미 맡은 사람이 있어요')
+  if (!canTake(w, by)) throw new Error('팀이 다른 사람에게 넘기기로 한 작업이에요')
+  return { ...w, doer: by, left: undefined }
 }

@@ -1,7 +1,8 @@
 import type * as THREE from 'three'
 import { esc, pct } from './dom'
 import { roleMeta } from '../state/roles'
-import { badgeOf, emotes, growthOf, memberProgress } from '../state/store'
+import { badgeOf, emotes, growthOf } from '../state/growth'
+import { memberProgress } from '../state/store'
 import type { Member } from '../state/types'
 import type { World } from '../scene/world'
 
