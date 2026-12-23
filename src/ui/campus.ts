@@ -1,4 +1,5 @@
 import { h } from './dom'
+import { startCampusMotion } from './campusMotion'
 import { suitOf } from '../state/growth'
 import { enterSpace, go, goHome, joined, me, state } from '../state/store'
 import astro from '../assets/people/astro.webp'
@@ -82,6 +83,7 @@ export const renderCampus = (): HTMLElement => {
   )
 
   const atlas = main.querySelector<HTMLElement>('.atlas')!
+  const stopMotion = startCampusMotion(atlas)
   const traveller = main.querySelector<HTMLElement>('.traveller')!
   const sprite = traveller.querySelector<HTMLElement>('i')!
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
@@ -220,6 +222,7 @@ export const renderCampus = (): HTMLElement => {
   cleanupCampus = () => {
     cancelAnimationFrame(raf)
     stop.abort()
+    stopMotion()
     cleanupCampus = () => {}
   }
   return main

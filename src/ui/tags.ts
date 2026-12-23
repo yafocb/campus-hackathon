@@ -75,6 +75,9 @@ export class TagLayer {
         </span>
         <div class="bar statusbar"><i style="width:${pct(ratio)}"></i></div>
       `)
+      // 감정 표현 중일 때만 말풍선을 띄우고, 평소엔 숨긴다(마우스를 올리면 보임)
+      el.classList.toggle('quiet', !mood || mood.until <= Date.now())
+      el.title = m.status
     }
   }
 }

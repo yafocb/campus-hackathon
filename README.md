@@ -52,7 +52,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
        └─ 내 방: 공간(세계관) · 꾸미기 · 트로피 · 옷장 · 시점
 ```
 
-3D(three.js)는 입장할 때 처음 불러온다. 3D가 안 되는 기기에서도 프로젝트 관리는 그대로 된다.
+3D 공간은 처음 입장할 때 한 번 만든다. 3D가 안 되는 기기에서도 프로젝트 관리는 그대로 된다.
 
 ## 지금 동작하는 것
 
@@ -61,7 +61,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 기능 | 위치 |
 | --- | --- |
 | 닉네임으로 들어오기 (빈 이름, 다른 팀원과 같은 이름은 막는다) | `src/ui/gate.ts` |
-| 캠퍼스 지도 걷기: 방향키, 지도 누르기, 문 앞에서 들어가기 | `src/ui/campus.ts` |
+| 캠퍼스 지도 걷기: 방향키, 지도 누르기, 문 앞에서 들어가기. 포털과 등불이 움직인다 | `src/ui/campus.ts`, `src/ui/campusMotion.ts` |
 
 ### 역할 분담
 
@@ -95,9 +95,9 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 기능 | 위치 |
 | --- | --- |
 | 경험치, 레벨, 해금, 트로피 | `src/core/growth.ts`, `src/ui/growth.ts` |
-| 세계관 6종 (작업실은 프로젝트마다, 내 방은 따로). 타일 그림 80장으로 방을 짓는다 | `src/core/worlds.ts`, `src/scene/tiles.ts` |
+| 세계관 6종 (작업실은 프로젝트마다, 내 방은 따로). 타일 그림 80장으로 방을 짓고, 가구 일부가 움직인다 | `src/core/worlds.ts`, `src/scene/tiles.ts`, `src/scene/tileMotion.ts` |
 | 캐릭터 10종과 동작 6가지 (대기 · 걷기 · 달리기 · 노트북 작업 · 손 흔들기 · 작업 완료) | `src/scene/people.ts`, `src/scene/avatar.ts` |
-| 책상에 앉아 작업 시작, 머리 위 상태창, 시점 3가지 | `src/scene/space.ts`, `src/ui/tags.ts` |
+| 책상에 앉아 작업 시작, 머리 위 이름표(상태는 감정 표현을 하거나 마우스를 올리면 보인다), 시점 3가지 | `src/scene/space.ts`, `src/ui/tags.ts` |
 | 내 방 꾸미기, 트로피 놓기, 팀원 방 구경 | `src/core/room.ts`, `src/scene/myRoom.ts` |
 
 ## 팀 규칙
@@ -152,7 +152,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 
 ```
 src/
-├─ main.ts            화면 라우팅. 3D는 입장할 때 불러온다
+├─ main.ts            화면 라우팅과 단축키
 ├─ style.css          기본 스타일
 ├─ assets/            그림과 글꼴
 ├─ core/              화면 없이 돌아가는 규칙 (배정, 진척도, 경험치, 세계관, 방 배치 등)
@@ -171,13 +171,15 @@ src/
 │  ├─ world.ts        three.js 씬·조명·렌더 루프
 │  ├─ worlds.ts       세계관마다 다른 빛과 하늘
 │  ├─ tiles.ts        그림 타일로 작업실과 내 방 짓기
+│  ├─ tileMotion.ts   가구 그림의 일부를 움직이기
+│  ├─ shapes.ts       발밑 고리 색
 │  ├─ kit.ts          방을 다시 지을 때 치우기
 │  ├─ room.ts         팀 작업실의 책상
 │  ├─ myRoom.ts       내 방
 │  ├─ people.ts       캐릭터 동작 그림
 │  ├─ avatar.ts       캐릭터 움직임
 │  └─ controls.ts     키보드 + 모바일 조이스틱
-└─ ui/                gate(닉네임) · campus(지도) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
+└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       features.css(배치) · theme.css(디자인) · campus.css(닉네임 화면과 지도)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)

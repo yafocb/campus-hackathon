@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createTileMotion } from './tileMotion'
 
 /*
  * 2D 픽셀 그림으로 방(내 방, 팀 작업실)을 그린다. 원본 HTML과 같은 방식이다.
@@ -541,6 +542,8 @@ export interface Room {
 export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false): Room => {
   const group = new THREE.Group()
   const fx = FURNISH[world]
+  // 움직이는 가구 그림(6종)을 원본 그대로 제자리에서 움직이게 하는 관리자(방마다 하나)
+  const motion = createTileMotion()
   const fadeList: Flat[] = []
   const glowList: Flat[] = []
   const back = -depth / 2
@@ -554,6 +557,9 @@ export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false)
   function place(idx: TileRef, x: number, z: number, scale: number, flip = false, yOff = 0, color = 0xffffff): Flat {
     const tex = typeof idx === 'number' ? loadTile(tileWorld(world), idx) : loadTile(idx[0], idx[1])
     const mesh = billboard(group, tex, x, 0, z, scale, 1)
+    // 움직이는 그림이면 재질의 그림을 방 전용 애니메이션 텍스처로 바꾼다(위치·크기·반전은 그대로)
+    const key = (typeof idx === 'number' ? tileWorld(world) : idx[0]) + '-' + (typeof idx === 'number' ? idx : idx[1])
+    motion.attach(key, mesh.material, tex, tileReady.get(tex))
     mesh.visible = false
     mesh.material.color.setHex(color)
     if (flip) mesh.scale.x = -scale
@@ -757,6 +763,7 @@ export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false)
     },
     tick: (player, time) => {
       if (still) time = 0
+      motion.tick(time)
       for (let i = 0; i < count; i++) {
         const t = (i * 0.791 + time * (0.065 + 0.018 * (i % 4))) % 1
         pos.setXYZ(i, ((i * 0.382) % 1 - 0.5) * width + Math.sin(i + time * 0.7) * 0.92, (modern ? 1 - t : t) * 6, ((i * 0.6197) % 1 - 0.5) * depth)

@@ -12,11 +12,9 @@ import { dispose } from './kit'
 import type { Pose } from './people'
 import { CELL, MyRoom } from './myRoom'
 import { buildOffice, type Desk } from './room'
+import { COLORS } from './shapes'
 import { createWorld } from './world'
 import { moodOf, ROOM_HALF } from './worlds'
-
-/** 발밑 고리 색. id는 core/growth.ts와 같다 */
-const COLORS: Record<string, string> = { sky: '#8ad4ff', peach: '#ffc2a1', violet: '#b08bff', gold: '#ffd23f' }
 
 export interface Space {
   /** 보이게 하고 지금 상태(장소, 옷, 방 배치)를 맞춘다 */

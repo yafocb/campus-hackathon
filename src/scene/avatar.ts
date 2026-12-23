@@ -105,7 +105,11 @@ export class Avatar {
   }
 
   moveBy(dx: number, dz: number) {
-    this.target.set(this.group.position.x + dx, 0, this.group.position.z + dz)
+    this.target.set(
+      THREE.MathUtils.clamp(this.group.position.x + dx, -this.bounds.x, this.bounds.x),
+      0,
+      THREE.MathUtils.clamp(this.group.position.z + dz, -this.bounds.z, this.bounds.z),
+    )
   }
 
   moveTo(v: THREE.Vector3) {

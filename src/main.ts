@@ -3,7 +3,7 @@ import './ui/features.css'
 import './ui/theme.css'
 import './ui/campus.css'
 
-import type { Space } from './scene/space'
+import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
 import { renderBrief } from './ui/brief'
 import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
@@ -25,21 +25,17 @@ const app = document.getElementById('app')!
 /* ---------------- 3D 공간 ---------------- */
 
 let space: Space | undefined
-let opening = false
 let failed = false
 
-/** 3D는 입장할 때 처음 불러온다. 3D가 안 되는 기기에서도 프로젝트 관리는 그대로 된다 */
-const openSpace = async () => {
-  if (opening) return
-  opening = true
+/** 3D 공간은 처음 입장할 때 한 번 만든다. 3D가 안 되는 기기에서도 프로젝트 관리는 그대로 된다 */
+const openSpace = () => {
+  if (space || failed) return
   try {
-    space = (await import('./scene/space')).createSpace(stage, tagsEl)
+    space = createSpace(stage, tagsEl)
   } catch (e) {
     console.warn('3D 공간을 열지 못했습니다', e)
     failed = true
   }
-  opening = false
-  render()
 }
 
 /* ---------------- 화면 라우팅 ---------------- */
@@ -71,14 +67,15 @@ const render = () => {
   app.innerHTML = ''
 
   if (screen === 'workspace') {
+    openSpace()
     app.appendChild(
-      renderWorkspace(space ? '' : failed ? '3D 화면을 열지 못했어요. 인터넷 연결이나 브라우저를 확인해 주세요. 아래쪽 메뉴는 그대로 쓸 수 있어요.' : '3D 공간을 여는 중이에요…'),
+      renderWorkspace(space ? '' : '3D 화면을 열지 못했어요. 인터넷 연결이나 브라우저를 확인해 주세요. 아래쪽 메뉴는 그대로 쓸 수 있어요.'),
     )
     if (space) {
       space.show()
       const stick = document.getElementById('joystick')
       if (stick) space.attachJoystick(stick)
-    } else if (!failed) void openSpace()
+    }
   } else {
     failed = false
     space?.hide()
@@ -87,16 +84,26 @@ const render = () => {
   if (scroll) scroller()?.scrollTo(0, scroll)
 }
 
-/** Esc: 열린 창을 닫고, 3D 공간이면 홈 섬으로, 아니면 대시보드로. H: 3D 공간과 홈 섬에서 바로 대시보드로 */
+/**
+ * 섬 지도·3D 공간에서만 H와 Esc를 받는다. (조합키·반복 입력·입력창은 무시)
+ * H: 창을 닫고 대시보드로. Esc: 창이 열려 있으면 닫고, 공간이면 섬으로, 섬이면 대시보드로.
+ */
 addEventListener('keydown', (e) => {
-  if (e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
-  if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
-  const { screen } = state
-  if (e.code === 'KeyH' && (screen === 'workspace' || screen === 'campus')) return goHome()
-  if (e.key !== 'Escape' || screen === 'login' || screen === 'home') return
-  if (screen !== 'workspace') goHome()
-  else if (state.panel) setPanel(null)
-  else backToCampus()
+  if (
+    e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey ||
+    (e.target as HTMLElement | null)?.closest?.('input,textarea,select,[contenteditable=true]') ||
+    (state.screen !== 'workspace' && state.screen !== 'campus')
+  )
+    return
+  if (e.code === 'KeyH') {
+    setPanel(null)
+    goHome()
+  } else if (e.key === 'Escape') {
+    if (state.panel) setPanel(null)
+    else if (state.screen === 'workspace') backToCampus()
+    else goHome()
+  } else return
+  e.preventDefault()
 })
 
 if (firstVisit) seedDemo()
