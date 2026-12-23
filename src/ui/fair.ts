@@ -40,7 +40,11 @@ const chart = (rows: Row[], full: number, kind = ''): string => {
 const COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱']
 
 /** 공평한지 한 줄로. 차이는 올림해서 적는다. "0.9점 안쪽"이라고 했으면 정말 그 안에 있어야 한다 */
-const verdict = (members: Member[], r: NonNullable<Plan['result']>): string => {
+const verdict = (members: Member[], r: NonNullable<Plan['result']>, game: boolean): string => {
+  // 게임으로 뽑은 결과는 공평하게 맞춘 것이 아니라서 기피 업무 가산점을 말하지 않는다
+  if (game)
+    return `<div class="verdict ph-done"><i class="sign" aria-hidden="true">✓</i>
+    <p><b>게임으로 뽑은 결과예요</b><span>묶음마다 맡은 점수를 막대로 견줘 보세요. 점수는 작업 시간을 더한 값이에요.</span></p></div>`
   const usual = Math.max(...Object.values(r.share))
   const equal = members.every((m) => usual - r.share[m.id] < 1e-9)
   const mark = equal ? `1인 몫 ${round1(usual)}점` : '자기 몫'
@@ -76,7 +80,7 @@ export const planCompare = (members: Member[], plan: Plan, note: (m: Member) => 
     text: `${round1(r.load[m.id])}점${note(m)}`,
     share: r.share[m.id],
   }))
-  return `<section class="fair-box">${verdict(members, r)}${chart(rows, full)}</section>`
+  return `<section class="fair-box">${verdict(members, r, !!plan.mini?.done)}${chart(rows, full)}</section>`
 }
 
 /* ---------------- 진행 중: 맡은 것과 끝낸 것 ---------------- */

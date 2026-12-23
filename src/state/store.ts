@@ -1,5 +1,6 @@
 import type { AppState, Member, Quest, Screen, Task } from './types'
 import { applyToMembers, fillTopics } from '../core/adapter'
+import { miniPickedRoles } from '../core/mini'
 import { daysUntil, LAST_TIME, todayText, type DateKind, type Deadline } from '../core/dates'
 import { newProfile, type Profile } from '../core/growth'
 import { canTake } from '../core/help'
@@ -78,6 +79,11 @@ export const emit = () => {
 
 /** 저장하지 않고 화면만 다시 그린다. 다른 창이나 다른 기기에서 온 것을 보여 줄 때 쓴다 */
 export const redraw = () => listeners.forEach((fn) => fn(state))
+
+/** 화면은 그대로 두고 저장만 한다. 게임처럼 움직이는 화면에서 뽑은 결과를 바로 남길 때 쓴다 */
+export const save = () => {
+  if (!muted) keep(state)
+}
 
 /** 여러 번 바꾸고 저장과 화면 그리기는 한 번만 한다 */
 export const batch = <T>(fn: () => T): T => {
@@ -309,7 +315,7 @@ export const refresh = () => {
   const { tasks, works, result } = state.plan
   if (!result || !quest().startedAt) return
   fillTopics(state.project.topics, tasks, works)
-  applyToMembers(state.members, tasks, result)
+  applyToMembers(state.members, tasks, result, miniPickedRoles(state.plan))
   for (const m of state.members) m.status = statusLine(m.id, tasks, works)
 }
 

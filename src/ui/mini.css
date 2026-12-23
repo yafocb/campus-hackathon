@@ -1,0 +1,24 @@
+/* 새 프로젝트 화면의 '게임 선택' 상자. 포크의 mg9 스타일을 옮겨 .game-picker로 가둔다.
+   얼굴 타일은 스스로 어두운 배경을 가져서 밝은 화면에서도 글자가 읽힌다. */
+/* 위는 모드 칸과, 아래는 '프로젝트 이름' 칸과 떨어뜨린다 (AI 모드의 간격과 같게 22px) */
+.game-picker { padding: 0; margin: 14px 0 22px; border: 0; min-width: 0; }
+.game-picker legend { font-weight: 700; font-size: 14px; padding: 0; margin: 0 0 7px; color: var(--text); }
+.gp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.game-picker .gp-grid label { position: relative; display: block; cursor: pointer; margin: 0; min-width: 0; }
+.game-picker .gp-grid input[type=radio] { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; margin: 0; min-height: 0; }
+.gp-face { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 9px 1px 8px; gap: 3px; color: #f9ebd3; background: radial-gradient(ellipse at 50% 15%, #35475c, #101d2b 85%); border: 1px solid #75869566; border-radius: 10px; transition: background .2s, border-color .2s, transform .2s; }
+.gp-face strong { font-size: 13px; letter-spacing: -.04em; line-height: 1.45; }
+.gp-face small { font-size: 10px; line-height: 1.4; color: #bdcbd4; }
+.gp-face i { display: grid; place-items: center; height: 76px; width: 76px; background: var(--thumb) center/contain no-repeat; filter: drop-shadow(0 4px 5px #0009); margin: 1px auto 3px; }
+.gp-face.gp-wheel i { background-size: 102% auto; background-position: 50% 45%; border-radius: 50%; }
+.gp-grid label:hover .gp-face { border-color: #dbba83; }
+.gp-grid input:checked + .gp-face { background: radial-gradient(ellipse at 50% 0, #664c36, #242332 84%); border-color: #f9cc7d; box-shadow: inset 0 0 0 1px #e7b06288; }
+.gp-grid input:checked + .gp-face:after { content: '✓'; position: absolute; top: 5px; right: 5px; background: #f8d48d; color: #292435; font: bold 11px/17px system-ui; width: 17px; text-align: center; border-radius: 50%; }
+.gp-grid input:focus-visible + .gp-face { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 375px), (max-height: 650px) {
+  .gp-grid { gap: 4px; }
+  .gp-face { padding: 5px 0; }
+  .gp-face i { width: 58px; height: 58px; }
+  .gp-face strong { font-size: 11px; }
+  .gp-face small { font-size: 9px; }
+}

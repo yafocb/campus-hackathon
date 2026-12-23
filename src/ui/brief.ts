@@ -5,6 +5,8 @@ import { usePasted } from '../ai/reading'
 import { tellHidden } from './hidden'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
+import { MINI_GAMES } from '../core/mini'
+import { miniChosen } from './mini'
 import { dropTask, type Plan } from '../core/plan'
 import { scrub } from '../core/safety'
 import { POINTS } from '../core/terms'
@@ -162,7 +164,7 @@ export const renderBrief = (): HTMLElement => {
     const step = Math.min(steps.get(plan) ?? 0, pages.length)
     const page = pages[step - 1]
     atStep(step, pages.length, move)
-    const after = state.mode === 'game' ? '거부권 카드 꺼내기' : '역량 테스트 시작'
+    const after = state.mode === 'game' ? `${MINI_GAMES[miniChosen()].name} 시작` : '역량 테스트 시작'
     const next = step === pages.length ? after : step ? `다음: ${nameOf(pages[step])}` : '하나씩 확인하기'
 
     root.innerHTML = `

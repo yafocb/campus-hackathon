@@ -2,6 +2,7 @@ import { dataIn, wordsOf } from './answer'
 import { askFor, Unreadable } from './client'
 import { labelIn, labelsOf } from './names'
 import { round1 } from '../core/fair'
+import { MINI_GAMES, miniStale } from '../core/mini'
 import { assignPlan, MAX_REFUSALS, rootOf, type Plan } from '../core/plan'
 import { scrub } from '../core/safety'
 import type { Person, PlanTask } from '../core/types'
@@ -31,22 +32,32 @@ export const factsOf = (plan: Plan, people: Person[], meId: string, relief: numb
   const left = MAX_REFUSALS - plan.refusals.length
   const off = round1(round1(r.load[meId]) - round1(r.share[meId]))
   const veto = plan.tasks.find((t) => t.id === plan.vetoes[meId])
+  // 게임으로 나눴으면 '팀에 가장 잘 맞는 조합을 계산으로 골랐다'가 거짓이라, 게임에 맞는 사실만 보낸다
+  const game = plan.mini?.done && !miniStale(plan, people) ? plan.mini : undefined
   return {
     팀: `나까지 ${people.length}명, 나머지 ${rest}명`,
-    규칙: [
-      '부담 점수는 작업 시간에 기피 업무 가산점을 곱한 값이다',
-      '몫은 모두 똑같다. 시간이나 역량을 적게 적어도 줄지 않는다. 적은 만큼 줄여 주면 나머지 팀원이 그만큼 더 맡게 되기 때문이다',
-      '다음 작업이 기다리는 일은 할 줄 아는 정도를 먼저 보고, 나머지는 하고 싶은 정도를 먼저 본다',
-      `모두가 자기 몫에 가깝게 맡는 조합 가운데 팀 전체에 가장 잘 맞는 것을 계산으로 골랐다. 몫에서 가장 많이 벗어난 사람도 ${point(r.gap)} 차이다`,
-    ],
+    규칙: game
+      ? [
+          '담당은 역할 고르기 게임에서 뽑은 묶음 그대로 정해졌다. 팀에 잘 맞는 조합을 계산으로 고른 것이 아니다',
+          game.type === 'card'
+            ? '운명의 카드: 높은 카드를 뽑은 사람부터 남은 업무 묶음 중 하나를 골랐고, 조커를 뽑으면 한 명과 묶음을 바꿀 수 있었다'
+            : `${MINI_GAMES[game.type].name}: 남은 업무 묶음 가운데 하나가 무작위로 나왔다`,
+          '부담 점수는 작업 시간을 더한 값이다. 게임으로 나눌 때는 기피 업무 가산점이 없다',
+        ]
+      : [
+          '부담 점수는 작업 시간에 기피 업무 가산점을 곱한 값이다',
+          '몫은 모두 똑같다. 시간이나 역량을 적게 적어도 줄지 않는다. 적은 만큼 줄여 주면 나머지 팀원이 그만큼 더 맡게 되기 때문이다',
+          '다음 작업이 기다리는 일은 할 줄 아는 정도를 먼저 보고, 나머지는 하고 싶은 정도를 먼저 본다',
+          `모두가 자기 몫에 가깝게 맡는 조합 가운데 팀 전체에 가장 잘 맞는 것을 계산으로 골랐다. 몫에서 가장 많이 벗어난 사람도 ${point(r.gap)} 차이다`,
+        ],
     나: {
       '내 몫': point(r.share[meId]),
       '맡은 점수': point(r.load[meId]),
       '몫과 비교': off ? `몫보다 ${Math.abs(off)}점 ${off > 0 ? '많음' : '적음'}` : '몫과 같음',
       '맡은 작업': `${mine.length}개, 모두 ${r.hours[meId]}시간`,
       '적어 낸 시간': `일주일에 ${my.hours}시간`,
-      ...(my.easing && { '몫 감면': `팀원이 모두 동의해서 ${my.easing}% 감면을 받음` }),
-      ...(veto && { '거부권을 쓴 작업': nameOf(veto) }),
+      ...(!game && my.easing && { '몫 감면': `팀원이 모두 동의해서 ${my.easing}% 감면을 받음` }),
+      ...(!game && veto && { '거부권을 쓴 작업': nameOf(veto) }),
     },
     '내 작업': mine.map((t) => {
       const mult = multOf.get(rootOf(t))
@@ -54,21 +65,27 @@ export const factsOf = (plan: Plan, people: Person[], meId: string, relief: numb
       return {
         이름: nameOf(t),
         시간: `${t.hours}시간`,
-        '기피 업무 가산점': mult ? `${mult}배` : '없음',
+        ...(!game && { '기피 업무 가산점': mult ? `${mult}배` : '없음' }),
         점수: point(r.points[t.id]),
         '맡은 까닭': text,
         // 부담 점수와 헷갈리지 않게 '점' 대신 '단계'로 적는다
         ...(own && { '내가 답한 것': `할 줄 아는 정도는 5단계 중 ${my.skill[t.role]}단계, 하고 싶은 정도는 5단계 중 ${my.taste[t.role]}단계` }),
       }
     }),
-    '다른 팀원의 점수': people.filter((p) => p.id !== meId).map((p) => `${labels.get(p.id)}: ${point(r.load[p.id])}${p.easing ? ` (몫 ${p.easing}% 감면을 받음)` : ''}`),
-    '배정을 바꾸는 방법': [
-      left > 0
-        ? `작업 아래의 “이 일은 못 하겠어요”를 누르면 다시 계산한다. 팀 전체에서 ${MAX_REFUSALS}번까지이고 ${left}번 남았다. 기피 업무 게임으로 맡은 일에는 쓸 수 없다`
-        : `“이 일은 못 하겠어요”는 팀 전체에서 ${MAX_REFUSALS}번까지인데 모두 썼다`,
-      ...(my.easing ? [] : [`사정이 있으면 몫 ${relief}% 감면을 신청할 수 있다. 나머지 ${rest}명이 모두 동의해야 한다`]),
-      '시작한 뒤에는 작업마다 도움을 요청할 수 있고, 돕겠다고 나선 사람이 있으면 그 사람에게 넘어간다',
-    ],
+    '다른 팀원의 점수': people.filter((p) => p.id !== meId).map((p) => `${labels.get(p.id)}: ${point(r.load[p.id])}${!game && p.easing ? ` (몫 ${p.easing}% 감면을 받음)` : ''}`),
+    '배정을 바꾸는 방법': game
+      ? [
+          '역할 고르기 게임에서 뽑은 결과라 “이 일은 못 하겠어요”로 바꿀 수 없다',
+          '할 일이나 팀원이 바뀌면 게임을 처음부터 다시 뽑는다',
+          '시작한 뒤에는 작업마다 도움을 요청할 수 있고, 돕겠다고 나선 사람이 있으면 그 사람에게 넘어간다',
+        ]
+      : [
+          left > 0
+            ? `작업 아래의 “이 일은 못 하겠어요”를 누르면 다시 계산한다. 팀 전체에서 ${MAX_REFUSALS}번까지이고 ${left}번 남았다. 기피 업무 게임으로 맡은 일에는 쓸 수 없다`
+            : `“이 일은 못 하겠어요”는 팀 전체에서 ${MAX_REFUSALS}번까지인데 모두 썼다`,
+          ...(my.easing ? [] : [`사정이 있으면 몫 ${relief}% 감면을 신청할 수 있다. 나머지 ${rest}명이 모두 동의해야 한다`]),
+          '시작한 뒤에는 작업마다 도움을 요청할 수 있고, 돕겠다고 나선 사람이 있으면 그 사람에게 넘어간다',
+        ],
     ...(r.warnings.length && { 알림: r.warnings }),
   }
 }
@@ -88,6 +105,7 @@ export interface Change {
  * 못 하겠다고 할 수 없는 작업이면 그 까닭을 돌려준다.
  */
 export const withoutMe = (plan: Plan, people: Person[], meId: string, task: PlanTask): Change | string => {
+  if (plan.mini?.done && !miniStale(plan, people)) return '역할 고르기 게임에서 뽑은 일이라 바꿀 수 없어요'
   const won = plan.auctions.find((a) => a.taskId === rootOf(task) && a.winner)
   if (won) return `기피 업무 게임에서 ${won.by === 'hand' ? '손들어' : '추첨으로'} 맡은 일이라 바꿀 수 없어요`
   if (plan.refusals.length >= MAX_REFUSALS) return `못 하겠다는 말을 팀이 ${MAX_REFUSALS}번 모두 써서 바꿀 수 없어요`

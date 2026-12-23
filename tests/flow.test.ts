@@ -10,8 +10,9 @@ import { demoDay, demoFinish, makeProject, seedDemo } from '../src/state/demo'
 import {
   belongings, canUse, DONE_TEXT, dress, emote, emotes, growthOf, levelNews, lookFor, placeItem, setRoomWorld, suitOf, wear,
 } from '../src/state/growth'
+import { makeMini, miniPick } from '../src/core/mini'
 import {
-  acceptTask, addTask, answerHelp, askHelp, finishProject, handIn, losesTrophy, offerHelp, propose, removeProject, setWorld, startEmpty,
+  acceptTask, addTask, answerHelp, askHelp, assignAll, finishProject, handIn, losesTrophy, newProject, offerHelp, propose, readBrief, removeProject, setWorld, startEmpty,
   submitTask,
 } from '../src/state/project'
 import {
@@ -280,4 +281,38 @@ test('꾸미기 차림: dress로 입고 lookFor로 읽고, 옷을 고르면 벗�
   dress(ids)
   dress([])
   assert.equal(profileOf(id).doll, undefined)
+})
+
+test('게임 모드: 다 뽑기 전에는 배정도 시작도 안 하고, 다 뽑으면 뽑은 그대로만 배정한다', () => {
+  newProject() // 아직 시작하지 않은 초안 (makeProject와 달리 startProject를 부르지 않는다)
+  readBrief(SAMPLE_BRIEF)
+  state.mode = 'game'
+  const ms = state.members
+  // 몫 감면을 켜 두어도(거부권 게임 흔적) 게임 배정은 이를 쓰지 않아야 한다
+  ms[0].relief = { percent: 50, yes: ms.map((m) => m.id) }
+  const g = makeMini(state.plan.tasks, ms, 'wheel')
+  state.plan.mini = g
+  state.plan.miniChoice = 'wheel'
+  state.plan.result = null
+  // 아직 덜 뽑았으면(=결과 화면에서 사람이 들어와 추첨이 안 맞을 때) 자동 배정으로 때우지 않는다
+  miniPick(g, ms[0].id, 0)
+  assert.equal(assignAll(), false, '덜 뽑았으면 배정하지 않는다 (게임 화면으로 돌려보내 다시 뽑게 한다)')
+  assert.equal(state.plan.result, null, '자동 배정이 끼어들지 않는다')
+  // 끝까지 뽑으면 뽑은 그대로 배정된다
+  ms.slice(1).forEach((m, i) => miniPick(g, m.id, i + 1))
+  assert.ok(g.done)
+  assert.equal(assignAll(), true)
+  for (const pick of g.picks)
+    for (const id of g.bundles[pick.bundle].tasks)
+      assert.equal(state.plan.result!.owner[id], pick.member, '뽑은 사람이 그대로 담당이다 (몫 감면이 끼어들지 않는다)')
+})
+
+test('고른 게임은 안내문을 다시 읽어도 지켜진다 (뽑기 결과만 비운다)', () => {
+  openSample()
+  // '게임처럼 나누기'에서 룰렛을 골랐다
+  state.plan.miniChoice = 'wheel'
+  // 안내문을 바꿔 다시 읽으면 할 일은 새로 뽑히지만 고른 게임은 그대로여야 한다
+  readBrief(SAMPLE_BRIEF + '\n추가 작업: 포스터 제작')
+  assert.equal(state.plan.miniChoice, 'wheel')
+  assert.equal(state.plan.mini, undefined)
 })
