@@ -53,7 +53,16 @@ npm run build    # 타입체크 + 프로덕션 빌드
 AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조건을 뽑고, 확인하기 전에 결과물을 먼저 살펴본다. **정하는 것은 늘 사람이다.** AI는 체크를 대신하지 않고, 누가 무엇을 맡을지는 AI가 아니라 계산으로 정한다.
 연결하지 않았거나 AI가 답하지 못하면 정해진 규칙으로 뽑고, 누가 뽑은 목록인지 화면에 적는다. `npm run dev`와 파일 하나로 묶은 시연판에는 서버 함수가 없어서 늘 규칙으로 뽑는다.
 
-브라우저 → `api/ai.js`(서버 함수) → AI 순서로 묻는다. 베이즈 열쇠가 있으면 [베이즈(BAZE) API Gateway](https://docs.mindlogic.ai/docs/general/api-gateway/getting-started/overview)에, 없으면 [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)에 묻는다.
+브라우저 → `api/ai.js`(서버 함수) → AI 순서로 묻는다. 물을 수 있는 AI는 넷이고, **열쇠가 있는 것만 위에서부터 차례로** 묻는다. 앞의 AI가 거절하거나 연결되지 않으면 다음 AI에게 묻는다. 베이즈가 글의 내용 때문에 거절한 글(개인정보, 금칙어)은 다른 AI에게도 보내지 않는다.
+
+| 차례 | AI | 넣을 환경 변수 | 열쇠를 받는 곳 |
+| --- | --- | --- | --- |
+| 1 | [베이즈(BAZE)](https://docs.mindlogic.ai/docs/general/api-gateway/getting-started/overview) | `BAZE_API_KEY` | 베이즈의 API Gateway 화면 |
+| 2 | Claude | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com). 크레딧을 사야 한다 |
+| 3 | Gemini | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey). 카드 없이 받는 무료 열쇠가 있다. 무료로 쓰면 보낸 글이 Google의 제품 개선에 쓰일 수 있다 |
+| 4 | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) | 없음 | 배포한 프로젝트의 신분증(OIDC)으로 묻는다. 크레딧을 사야 Claude가 답한다 |
+
+환경 변수는 **다시 배포해야** 반영된다. 하나만 넣어도 되고, 여럿 넣으면 앞의 것이 막혔을 때 뒤의 것이 대신한다.
 
 **베이즈로 켜기**
 
@@ -65,21 +74,22 @@ AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조�
 | --- | --- |
 | `BAZE_API_KEY` | 베이즈의 API Gateway 화면에서 만든 열쇠. 크레딧은 열쇠를 만든 계정에서 나간다 |
 | `BAZE_HOST` | 그 화면에 적힌 주소. `aws`나 `ncp`로 적어도 되고, 비우면 `aws`(factchat-cloud.mindlogic.ai) |
-| `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `BAZE_MODEL` |
+| `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `CLAUDE_MODEL` |
 
 우리 열쇠에는 접속 IP 규칙이 걸려 있다. 미국 서버(`iad1`)에서 물으면 `8016`으로 막히고, 서울 서버(`icn1`)에서 물으면 답이 온다(2026-12-24 확인). 그래서 `vercel.json`의 `regions`를 `icn1`로 정해 두었다. 서울에서도 막히기 시작하면 열쇠를 준 기관의 관리자에게 IP 규칙을 물어본다.
 
-**Vercel AI Gateway로 켜기** — 프로젝트의 신분증(OIDC)으로 묻기 때문에 따로 넣을 열쇠가 없다. 대신 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. `/api/ai`에는 `"by":"gateway"`로 나온다.
+**다른 AI로 켜기** — 위 표의 환경 변수를 넣고 다시 배포한다. `/api/ai`의 `by`에 맨 먼저 묻는 AI가 나온다(`baze`, `claude`, `gemini`, `gateway`).
 
 | 환경 변수 (모두 안 넣어도 된다) | 쓰임 |
 | --- | --- |
-| `AI_MODEL` | 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `GATEWAY_MODEL` |
+| `ANTHROPIC_MODEL`, `GEMINI_MODEL` | Claude나 Gemini의 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `CLAUDE_MODEL`, `GEMINI_MODEL` |
+| `AI_MODEL` | AI Gateway의 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `GATEWAY_MODEL` |
 | `AI_GATEWAY_API_KEY` | OIDC 대신 열쇠로 물을 때 |
 | `AI_BASE_URL` | 시험할 때 가짜 AI의 주소 |
 
 열쇠는 Vercel의 환경 변수에만 넣는다. 저장소에도, `VITE_`로 시작하는 변수에도 넣지 않는다.
 
-AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
+AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다. `reason`은 맨 먼저 물은 AI의 까닭이고, 거절한 AI마다 기록이 한 줄씩 남는다.
 
 | `reason` | 까닭 |
 | --- | --- |
