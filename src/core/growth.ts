@@ -126,6 +126,8 @@ export const trophyChecks = (p: {
 export interface Profile {
   /** 끝난 프로젝트에서 쌓은 경험치. 진행 중인 프로젝트의 몫은 따로 더한다 */
   xp: number
+  /** 그중 어느 프로젝트에서 얼마를 받았는지. 여러 기기의 기록을 합칠 때 같은 프로젝트를 두 번 세지 않게 한다 */
+  earned?: Record<string, number>
   wear: Partial<Record<Slot, string>>
   /** 카탈로그 파츠로 부위별로 꾸민 차림(파츠 id 목록). 없으면 wear.suit 옷 그대로다 (core/doll.ts) */
   doll?: string[]

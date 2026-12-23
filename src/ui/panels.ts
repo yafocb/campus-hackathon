@@ -1,16 +1,22 @@
-import { ago, esc, h, pct, timeText } from './dom'
+import { ago, esc, h, timeText } from './dom'
+import { teamCompare } from './fair'
 import { portrait } from './portrait'
+import { gauge } from './progress'
+import { tellHidden } from './hidden'
 import { copyButton, reportText } from './share'
-import { bindFiles, outputText, taskRow } from './taskRow'
+import { taskRow } from './taskRow'
+import { teamChange, teamVotes } from './teamChange'
+import { bindFiles, outputText } from './viewer'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
 import { suggestRebalance } from '../ai/assign'
 import { round1 } from '../core/fair'
 import { canTake } from '../core/help'
 import { addSubTopic, addTask, addTopic, askHelp, say } from '../state/project'
 import {
-  allTasks, contribution, locked, me, memberById, memberProgress, quest, reviewers, state, subProgress, waitingFor,
+  allDone, allTasks, contribution, goneOf, locked, me, memberById, memberProgress, quest, reviewers, state, waitingFor,
 } from '../state/store'
 import { ROLES, roleMeta } from '../state/roles'
+import { oneShare, sharesOf } from '../state/team'
 import type { RoleKey, Task } from '../state/types'
 
 /** 2D 프로젝트 화면의 탭과 3D 공간의 창이 함께 쓰는 내용 */
@@ -22,8 +28,9 @@ const skipped = new Set<string>()
 export const nudgeBox = (): HTMLElement | null => {
   if (locked()) return null
   const points = state.plan.result?.points ?? {}
+  const [share, usual] = [sharesOf(), oneShare()]
   const nudge = suggestRebalance(
-    state.members,
+    state.members.map((m) => ({ id: m.id, name: m.name, less: usual - share[m.id] })),
     allTasks().map((t) => ({ taskId: t.id, title: t.title, ownerId: t.ownerId ?? '', points: points[t.id] ?? t.hours, done: t.done })),
   )
   if (!nudge || nudge.fromId !== me().id || state.plan.works[nudge.taskId].help) return null
@@ -109,14 +116,14 @@ export const taskPanel = (): HTMLElement => {
     const box = h('section', { class: 'topic' }, `<h4>${esc(topic.title)}</h4>`)
     for (const sub of topic.subs) {
       const meta = roleMeta(sub.role)
-      const sp = subProgress(sub.id)
+      const plans = state.plan.tasks.filter((p) => sub.tasks.some((t) => t.id === p.id))
       const el = h('div', { class: 'sub' }, `
         <div class="sub-head">
-          <span style="color:${meta.color}">${meta.emoji}</span>
+          <span class="dyed" style="--dye:${meta.color}">${meta.emoji}</span>
           <b>${esc(sub.title)}</b>
-          <span class="pct">${pct(sp)}</span>
+          <span class="pct">${sub.tasks.length ? `${sub.tasks.length}개 중 ${sub.tasks.filter((t) => t.done).length}개 끝` : ''}</span>
         </div>
-        <div class="bar" style="margin-bottom:8px"><i style="width:${pct(sp)}"></i></div>`)
+        ${gauge(quest(), plans)}`)
       for (const t of sub.tasks) el.appendChild(taskRow(t, true))
       if (edit) el.appendChild(adder('작업 추가',
         `<div class="line"><input name="title" placeholder="작업 이름" aria-label="추가할 작업 이름" required />
@@ -162,29 +169,47 @@ const removedList = (): HTMLElement | null => {
 let logOpen = false
 const LOG_SHORT = 8
 
+/** 맡은 점수와 끝낸 점수를 숫자로 */
+const recordText = (id: string): string => {
+  const c = contribution(id)
+  return `맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}`
+}
+
 export const teamPanel = (): HTMLElement => {
-  const wrap = h('div')
+  const wrap = h('div', {}, teamCompare())
+  const votes = teamVotes()
+  if (votes) wrap.prepend(votes)
 
   for (const m of state.members) {
     const meta = m.role ? roleMeta(m.role) : undefined
     const mp = memberProgress(m.id)
-    const c = contribution(m.id)
     wrap.appendChild(h('div', { class: 'member' }, `
       ${portrait(m)}
       <div>
         <div class="top">
           <b>${esc(m.name)}${m.isMe && m.name !== '나' ? ' (나)' : ''}</b>
-          ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+          ${meta ? `<span class="pill dyed" style="--dye:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+          <span class="frac">${mp.total ? `${mp.total}개 중 <b>${mp.done}개</b> 끝` : '맡은 일 없음'}</span>
         </div>
         <div class="muted now">${esc(m.status)}</div>
-        <div class="bar"><i style="width:${pct(c.finished ? c.finished / Math.max(c.finished, c.assigned) : 0)}"></i></div>
-        <div class="muted nums">
-          작업 ${mp.done}/${mp.total} · 맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}
-        </div>
+        <div class="muted nums">${recordText(m.id)}</div>
+      </div>`))
+  }
+  for (const m of goneOf(quest())) {
+    const did = allTasks().filter((t) => t.ownerId === m.id)
+    wrap.appendChild(h('div', { class: 'member gone' }, `
+      ${portrait(m)}
+      <div>
+        <div class="top"><b>${esc(m.name)}</b><span class="pill">나간 팀원</span><span class="frac">${did.length ? `<b>${did.length}개</b> 끝` : '끝낸 일 없음'}</span></div>
+        ${did.length ? `<div class="muted now">${did.map((t) => esc(t.title)).join(', ')}</div>` : ''}
+        <div class="muted nums">${recordText(m.id)}</div>
       </div>`))
   }
 
-  wrap.appendChild(copyButton('기여 기록 복사', () => reportText(quest())))
+  const tools = h('div', { class: 'team-tools' })
+  if (!locked() && !allDone()) tools.appendChild(teamChange())
+  tools.appendChild(copyButton('기여 기록 복사', () => reportText(quest())))
+  wrap.appendChild(tools)
 
   const { log } = quest()
   const shown = [...log].reverse().slice(0, logOpen ? undefined : LOG_SHORT)
@@ -222,7 +247,7 @@ export const chatLog = (): HTMLElement => {
     const who = memberById(msg.authorId)
     const el = h('div', { class: 'msg' })
     el.innerHTML = `
-      <span class="who" style="color:${who?.avatarColor ?? '#fff'}">${esc(who?.name ?? '?')}</span>
+      <span class="who dyed" style="--dye:${who?.avatarColor ?? 'var(--text)'}">${esc(who?.name ?? '?')}</span>
       <span>${esc(msg.text)}</span>
       <span class="time">${timeText(msg.at)}</span>
     `
@@ -234,12 +259,12 @@ export const chatLog = (): HTMLElement => {
 
 export const chatInput = (): HTMLElement => {
   const row = h('form', { class: 'chat-input' })
-  row.innerHTML = `<input placeholder="팀에게 한 마디…" aria-label="팀에게 보낼 말" /><button class="btn sm primary">보내기</button>`
+  row.innerHTML = `<input data-first placeholder="팀에게 한 마디…" aria-label="팀에게 보낼 말" /><button class="btn sm primary">보내기</button>`
   const input = row.querySelector('input')!
   row.onsubmit = (e) => {
     e.preventDefault()
     say(input.value)
+    tellHidden()
   }
-  queueMicrotask(() => input.focus())
   return row
 }

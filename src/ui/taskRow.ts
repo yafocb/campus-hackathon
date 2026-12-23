@@ -1,13 +1,16 @@
+import { addAiCheck } from './aiCheck'
 import { esc, h, shortDay } from './dom'
+import { editForm } from './taskEdit'
+import { bindFiles, confirmResult, needText, outputText, undoConfirm } from './viewer'
 import { miniForm, openIn, proposeForm, removeEffect } from './votes'
 import { todayText } from '../core/dates'
 import { round1 } from '../core/fair'
 import { TROPHY } from '../core/growth'
 import { canTake, NOTE_MAX } from '../core/help'
-import { backOf, type Round } from '../core/progress'
+import { backOf } from '../core/progress'
 import { changeText, WAIT_DAYS } from '../core/vote'
 import {
-  acceptTask, answerHelp, askHelp, askJudgesFor, canAskJudges, checks, closeHelp, extendTask, fileOf, losesTrophy, offerHelp, sendBackTask,
+  answerHelp, askHelp, askJudgesFor, canAskJudges, canCancelAccept, checks, closeHelp, extendTask, losesTrophy, offerHelp, sendBackTask,
   splitWork, submitTask, takeTask, withdrawHelp,
 } from '../state/project'
 import { canHandOver, dueDay, lateOf, locked, me, memberById, openMotions, planTask, reviewers, state, turn, waitingFor } from '../state/store'
@@ -15,31 +18,6 @@ import type { Task } from '../state/types'
 
 const nameOf = (id: string) => esc(memberById(id)?.name ?? '')
 const names = (ids: string[]) => ids.map((id) => `${nameOf(id)}님`).join(', ')
-
-/** 파일을 이 컴퓨터로 내려받는다 */
-export const download = async (taskId: string, round: number, btn: HTMLElement) => {
-  const file = await fileOf(taskId, round)
-  if (!file) {
-    btn.textContent = '이 브라우저에 파일이 남아 있지 않아요'
-    return
-  }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(file)
-  a.download = file.name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-}
-
-/** 올린 결과물: 파일은 내려받고, 링크는 새 창으로 열고, 메모는 그대로 보여 준다 */
-export const outputText = (taskId: string, r: Round, round: number): string =>
-  [
-    r.file && `<button class="link" data-file="${taskId}" data-round="${round}">📎 ${esc(r.file.name)}</button>`,
-    r.link && `<a class="link" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(r.link.replace(/^https?:\/\//, '').slice(0, 40))}</a>`,
-    r.memo && `<span>“${esc(r.memo)}”</span>`,
-  ].filter((x) => !!x).join(' ')
-
-export const bindFiles = (el: HTMLElement) =>
-  el.querySelectorAll<HTMLButtonElement>('[data-file]').forEach((b) => (b.onclick = () => void download(b.dataset.file!, Number(b.dataset.round), b)))
 
 /** 열려 있는 도움 요청. 담당자에게는 고르는 버튼을, 다른 사람에게는 나서는 버튼을 보여 준다 */
 const helpArea = (t: Task): string => {
@@ -143,7 +121,9 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     ${edit ? helpArea(t) : ''}
     ${checking ? `<fieldset class="act checklist"><legend>하나씩 확인하고 체크해 주세요</legend>
         ${checks(t.id).map((c) => `<label><input type="checkbox" value="${esc(c)}" /> ${esc(c)}</label>`).join('')}</fieldset>
-      <div class="act"><button class="btn sm primary" data-act="ok" disabled>확인했어요</button><button class="btn sm ghost" data-form="back">다시 부탁</button></div>` : ''}
+      <div class="act"><button class="btn sm primary" data-act="ok" disabled>확인했어요</button><button class="btn sm ghost" data-form="back">다시 부탁</button>
+        <span class="need" role="status"></span></div>` : ''}
+    ${canCancelAccept(t.id) ? '<div class="act"><span class="muted">내가 확인했어요.</span> <button class="btn sm ghost" data-act="undo">확인 취소</button></div>' : ''}
     ${judging ? `<div class="act"><button class="btn sm" data-act="judge">다른 팀원에게 판단 맡기기</button> <span class="muted">두 번 넘게 되돌아왔어요. 의견이 다르면 다른 팀원이 정해요.</span></div>` : ''}`
 
   const row = h('div', { class: `task ${w.status === 'done' ? 'done' : ''}` })
@@ -151,9 +131,10 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     <i class="mark ${w.status}" title="${label}" aria-label="${label}">${mark}</i>
     <button class="title" data-act="fold" aria-expanded="${!brief}">${esc(t.title)}</button>
     <span class="owner">${w.doer ? nameOf(w.doer) : '담당 없음'} · ${t.hours}h</span>
-    ${day && w.status === 'todo' ? `<span class="owner ${lateOf(t.id) ? 'late' : ''}">~${shortDay(day)}</span>` : ''}
+    ${day && w.status === 'todo' ? `<span class="owner goal ${lateOf(t.id) ? 'late' : ''}">${lateOf(t.id) ? '<i class="sign ph-late" role="img" aria-label="늦음">!</i>' : ''}~${shortDay(day)}</span>` : ''}
     ${edit && !brief && w.status !== 'done' ? `<button class="x" data-act="more" title="더 보기" aria-label="${esc(t.title)} 더 보기">⋯</button>
       <div class="act more" hidden>
+        <button class="btn sm" data-form="edit">작업 고치기</button>
         ${doing && t.hours > 1 ? '<button class="btn sm" data-form="split">둘로 나누기</button>' : ''}
         ${w.status === 'todo' ? '<button class="btn sm" data-form="day">목표일 바꾸기</button>' : ''}
         <button class="btn sm" data-form="remove">작업 지우기</button>
@@ -164,13 +145,22 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     ${brief ? (w.help ? '<div class="act muted">🙋 도움을 요청했어요</div>' : '') : details()}
     <div class="act slot"></div>
   `
-  bindFiles(row)
+  addAiCheck(row, t.id)
 
   const slot = row.querySelector<HTMLElement>('.slot')!
   const boxes = [...row.querySelectorAll<HTMLInputElement>('.checklist input')]
   const missing = () => boxes.filter((b) => !b.checked).map((b) => b.value)
   const ok = row.querySelector<HTMLButtonElement>('[data-act=ok]')
-  for (const b of boxes) b.onchange = () => (ok!.disabled = missing().length > 0)
+  /** 결과물을 열어 보고 조건을 모두 체크해야 확인할 수 있다. 무엇이 남았는지 버튼 옆에 적는다 */
+  const check = () => {
+    if (!ok) return
+    const need = needText(t.id, missing().length)
+    ok.disabled = !!need
+    row.querySelector('.need')!.textContent = need
+  }
+  for (const b of boxes) b.onchange = check
+  bindFiles(row, check)
+  check()
 
   const FORMS: Record<string, () => HTMLElement> = {
     up: () => miniForm(
@@ -192,6 +182,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
        <p class="muted">체크하지 않은 조건이 빠진 것으로 함께 가요.</p>`,
       (d) => sendBackTask(t.id, missing(), String(d.get('note'))),
     ),
+    edit: () => editForm(t.id),
     split: () => miniForm(
       `<div class="line"><input name="first" value="${esc(t.title)} 1" aria-label="첫 번째 이름" /></div>
        <div class="line"><input name="second" value="${esc(t.title)} 2" aria-label="두 번째 이름" />
@@ -218,7 +209,8 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     fold: () => row.replaceWith(taskRow(t, !brief)),
     more: () => show('.more'),
     history: () => show('.history'),
-    ok: () => acceptTask(t.id, missing()),
+    ok: () => confirmResult(t.id, missing()),
+    undo: () => undoConfirm(t.id),
     judge: () => askJudgesFor(t.id),
     take: () => takeTask(t.id),
     extend: () => extendTask(t.id),

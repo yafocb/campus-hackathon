@@ -54,7 +54,7 @@ export const backToCampus = () => {
 export const renderCampus = (): HTMLElement => {
   const main = h(
     'main',
-    { class: 'isles' },
+    { class: 'isles', 'aria-label': '모각 캠퍼스 지도' },
     `
     <div class="atlas">
       <button title="내 방으로 이동" class="portal left" aria-label="내 방 포털">내 방</button>

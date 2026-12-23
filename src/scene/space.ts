@@ -159,7 +159,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       built = land.id
       giveSeats()
     }
-    const next = [state.place, state.host, me().id, state.current, roomSizeOf(state.host).w].join()
+    const next = [state.place, state.host, me().id, state.current, roomSizeOf(state.host).w, state.members.map((m) => m.id)].join()
     if (next !== where) {
       where = next
       input.reset()
