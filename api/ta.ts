@@ -32,7 +32,8 @@ const RequestSchema = z.strictObject({
   revision: id80,
   mode: z.enum(['review', 'ask']),
   targets: z.array(Entry(300)).min(1).max(8),
-  facts: z.array(Entry(500)).max(200),
+  facts: z.array(Entry(500)).max(600),
+  clipped: z.boolean().optional(),
 })
 
 /* ---------------- 지시문(system). 기본 지시에 출력 모양과 말투를 더한다 ---------------- */
@@ -47,8 +48,12 @@ const TA_SYSTEM = [
   '묻지 않은 것은 덧붙이지 않는다. 질문에 답하는 데 필요한 말만 적는다.',
   '묻는 사람을 부르며 시작하지 않는다.',
   'refs에는 답에 쓴 근거만 남긴다. 답과 상관없는 인용은 넣지 않는다.',
+  '쪽·장·글자 수는 "파일에서 센 것"으로 준 숫자가 있으면 그 숫자로만 판단한다. 직접 세지 않는다.',
   '사람은 자료에 적힌 대로 "팀원1님"처럼 늘 님을 붙여 부른다.',
 ].join('\n')
+
+/** 자료가 잘려 왔을 때만 덧붙인다. 안 보이는 조건을 gap으로 단정하지 않게 한다 */
+const CLIPPED_NOTE = '이번 자료는 길어서 앞부분만 왔다. 조건 내용이 자료에 안 보여도 잘린 뒷부분에 있을 수 있으니 gap으로 단정하지 말고 unknown으로 한다.'
 
 /* ---------------- 횟수 세기 (서버 메모리; 서버가 새로 뜨면 0으로 돌아간다) ---------------- */
 const ipHits = new Map<string, number[]>()
@@ -140,7 +145,7 @@ export default {
       if (request.method !== 'POST') throw new Refusal(405, 'bad-input')
       if (fromElsewhere(request)) throw new Refusal(403, 'other-site')
       if (!sources.length) throw new Refusal(503, 'not-ready')
-      const { v, requestId, projectId, revision, mode, targets, facts } = await readRequest(request)
+      const { v, requestId, projectId, revision, mode, targets, facts, clipped } = await readRequest(request)
       reqId = requestId
       kind = mode
       countTa(request)
@@ -153,7 +158,7 @@ export default {
       const job = {
         max_tokens: MAX_TOKENS[mode],
         messages: [
-          { role: 'system', content: TA_SYSTEM },
+          { role: 'system', content: clipped ? `${TA_SYSTEM}\n${CLIPPED_NOTE}` : TA_SYSTEM },
           { role: 'user', content: JSON.stringify({ mode, targets: ctx.targets, facts: ctx.facts }) },
         ],
       }

@@ -7,7 +7,13 @@ import { answer } from '../ta/engine'
 import { previewTa, ruleShortcut, runTa, taReady, type TaAnswer } from '../ta/transport'
 import { revisionOf, type Snapshot } from '../ta/snapshot'
 import { navigateFromTa } from './ta'
+import { readFile } from '../ai/readFile'
+import { fileOf } from '../state/project'
+import { quest } from '../state/store'
 import type { WorldId } from '../core/worlds'
+
+/** 파일에서 읽어 초안 칸에 넣는 글의 최대 길이. transport의 DRAFT_MAX와 같게 둔다 */
+const FILE_CHARS = 12_000
 
 /** 동작 줄이기 설정이 켜져 있는지 */
 const prefersReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -31,6 +37,12 @@ interface Mem {
   target: string // 'final' | taskId
   draft: string
   review?: { env: Envelope; source: string; target: string; by: 'ai' | 'rule'; why?: string; notice?: string }
+  /** 파일에서 미리 센 것("슬라이드 12장"). 초안을 비우거나 다른 파일을 부르면 지운다 */
+  fileFacts?: string[]
+  /** 파일이 길어 앞부분만 넣었는지 */
+  clipped?: boolean
+  /** 파일을 읽은 뒤 알려 줄 한 줄 (못 읽음·일부만 읽음) */
+  loadNote?: string
   ask: string
   answer?: { env: Envelope; question: string; by: 'ai' | 'rule'; why?: string; notice?: string }
   /** 다시 그려도 인사를 반복하지 않으려고 마지막 말풍선과 장소를 둔다 */
@@ -172,7 +184,7 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
   }
 
   type ReqBody =
-    | { mode: 'review'; target: ReviewTarget; source: ReviewSource }
+    | { mode: 'review'; target: ReviewTarget; source: ReviewSource; fileFacts?: string[]; clipped?: boolean }
     | { mode: 'today'; date: string }
     | { mode: 'ask'; question: string }
   const freshReq = (body: ReqBody): TaRequest =>
@@ -194,6 +206,7 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     else if (locId.startsWith('term:')) taskId = snap.terms.find((c) => c.id === locId.slice(5))?.taskId
     else if (locId.startsWith('motion:')) taskId = snap.motions.find((m) => m.id === locId.slice(7))?.taskId
     else if (locId === 'nav:mine' || locId === 'nav:vote') page = 'mine'
+    else if (locId === 'nav:chat') page = 'chat'
     const head = /^(due|talk|mid)$/.test(locId)
     navigateFromTa({ page, taskId, head })
   }
@@ -306,47 +319,123 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     const sel = `<label class="ta-field"><span>검수 대상</span>
       <select class="ta-target">${targets.map(([v, l]) => `<option value="${v}" ${v === mem.target ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
     const task = snap.tasks.find((t) => t.id === mem.target)
+    const conds = mem.target === 'final' ? snap.finalChecks : task?.checks ?? []
+    const hasConds = conds.length > 0
+    const hasRound = !!task && (quest().plan.works[mem.target]?.rounds.length ?? 0) > 0
     wrap.innerHTML = `${sel}
       <label class="ta-field"><span>초안 붙여넣기</span>
-        <textarea class="ta-draft" rows="5" placeholder="메모·초안 글을 붙여넣어 주세요. 줄 단위로 읽어요."></textarea></label>
+        <textarea class="ta-draft" rows="5" placeholder="메모·초안 글을 붙여넣거나, 아래에서 파일을 불러오세요. 줄 단위로 읽어요."></textarea></label>
+      <p class="ta-counts muted small" hidden></p>
       <div class="ta-row">
-        ${task?.lastMemo ? '<button class="btn sm ghost ta-load">올라온 결과물 불러오기</button>' : ''}
-        ${busy ? '<button class="btn sm ta-cancel">중지</button>' : '<button class="btn sm primary ta-run">먼저 검수</button>'}
-      </div>`
+        <button class="btn sm ghost ta-file">파일 불러오기</button>
+        ${hasRound ? '<button class="btn sm ghost ta-load">올라온 결과물 불러오기</button>' : ''}
+        ${busy ? '<button class="btn sm ta-cancel">중지</button>' : hasConds ? '<button class="btn sm primary ta-run">먼저 검수</button>' : ''}
+      </div>
+      <input type="file" class="ta-fileinput" accept=".txt,.md,.csv,.json,.pdf,.docx,.pptx,.xlsx,.hwpx" hidden>
+      ${hasConds ? '' : `<div class="ta-nocond"><p class="muted small">이 대상에는 확인할 조건이 없어요. 과제 안내문에 제출 조건을 먼저 넣어 주세요.</p>
+        <button class="btn sm ghost ta-seecond">조건 있는 곳 보기</button></div>`}`
     const ta = wrap.querySelector<HTMLTextAreaElement>('.ta-draft')!
     ta.value = mem.draft
+    const counts = wrap.querySelector<HTMLParagraphElement>('.ta-counts')!
+    const showCounts = () => {
+      const parts = [...(mem.fileFacts ?? []), mem.loadNote].filter((x): x is string => !!x)
+      const on = !!mem.draft.trim() && parts.length > 0
+      counts.hidden = !on
+      counts.textContent = on ? `파일에서 센 것 · ${parts.join(' · ')}` : ''
+    }
+    showCounts()
+
     const reviewReqOf = (): TaRequest | null => {
       const text = mem.draft.trim()
-      if (!text) return null
+      if (!text || !hasConds) return null
       const target = mem.target === 'final' ? ({ kind: 'final' } as const) : ({ kind: 'task', taskId: mem.target } as const)
-      return freshReq({ mode: 'review', target, source: { kind: 'draft', text } })
+      return freshReq({ mode: 'review', target, source: { kind: 'draft', text }, fileFacts: mem.fileFacts, clipped: mem.clipped })
     }
     ta.oninput = () => {
       mem.draft = ta.value
+      // 칸을 비우면 파일에서 센 것도 함께 지운다
+      if (!ta.value.trim()) {
+        mem.fileFacts = undefined
+        mem.clipped = false
+        mem.loadNote = ''
+      }
+      showCounts()
       refreshConsent()
     }
     wrap.querySelector<HTMLSelectElement>('.ta-target')!.onchange = (e) => {
       mem.target = (e.target as HTMLSelectElement).value
       renderBody()
     }
-    wrap.querySelector<HTMLButtonElement>('.ta-load')?.addEventListener('click', () => {
-      mem.draft = task?.lastMemo ?? ''
-      renderBody()
-    })
-    const runReview = () => {
-      const text = mem.draft.trim()
+
+    // 읽은 글을 초안 칸에 넣는다. 12,000자가 넘으면 앞부분만 넣고 알린다
+    const loadInto = (text: string, facts: string[], no: string) => {
       if (!text) {
-        setNote('먼저 초안 글을 붙여넣어 주세요.', 'idle')
+        setNote(no || '파일에서 글을 읽지 못했어요.', 'error')
         return
       }
-      const target = mem.target === 'final' ? ({ kind: 'final' } as const) : ({ kind: 'task', taskId: mem.target } as const)
-      const req = freshReq({ mode: 'review', target, source: { kind: 'draft', text } })
+      mem.clipped = text.length > FILE_CHARS
+      mem.draft = mem.clipped ? text.slice(0, FILE_CHARS) : text
+      mem.fileFacts = facts
+      mem.loadNote = [no, mem.clipped ? `파일이 길어서 앞의 ${FILE_CHARS.toLocaleString('ko-KR')}자만 읽었어요.` : ''].filter(Boolean).join(' ')
+      renderBody()
+    }
+    // 파일 불러오기 (PDF·워드·PPT·엑셀·한글 hwpx·글 파일). 읽지 못하면 그 까닭을 보여 준다
+    const fileInput = wrap.querySelector<HTMLInputElement>('.ta-fileinput')!
+    wrap.querySelector<HTMLButtonElement>('.ta-file')!.onclick = () => fileInput.click()
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0]
+      if (!file) return
+      setNote('파일을 읽고 있어요…', 'thinking')
+      try {
+        const { text, facts } = await readFile(file)
+        loadInto(text, facts, '')
+      } catch (e) {
+        setNote((e as Error).message, 'error')
+      }
+    }
+    // 올라온 결과물: 메모와 그 회차의 파일 글을 함께 읽는다 (aiCheck의 readRound와 같은 식)
+    wrap.querySelector<HTMLButtonElement>('.ta-load')?.addEventListener('click', async () => {
+      const rounds = quest().plan.works[mem.target]?.rounds ?? []
+      const last = rounds.at(-1)
+      const memo = last?.memo ?? ''
+      let fileText = ''
+      let facts: string[] = []
+      let no = ''
+      if (last?.file) {
+        setNote('올라온 결과물을 읽고 있어요…', 'thinking')
+        try {
+          const stored = await fileOf(mem.target, rounds.length - 1)
+          if (!stored) throw new Error('이 브라우저에 없는 파일이에요.')
+          const r = await readFile(stored)
+          fileText = r.text
+          facts = r.facts
+        } catch (e) {
+          no = (e as Error).message
+        }
+      }
+      const combined = [memo, fileText].filter(Boolean).join('\n\n')
+      if (!combined) {
+        setNote(no || '올라온 결과물에서 읽을 글이 없어요.', 'error')
+        return
+      }
+      loadInto(combined, facts, no)
+    })
+
+    const runReview = () => {
+      const req = reviewReqOf()
+      if (!req) {
+        setNote(hasConds ? '먼저 초안 글을 붙여넣어 주세요.' : '확인할 조건이 없어요.', 'idle')
+        return
+      }
+      const text = mem.draft.trim()
       void send(req, (res) => {
         mem.review = { env: res.env, source: text, target: mem.target, by: res.by, why: res.why, notice: res.notice }
       })
     }
     wrap.querySelector<HTMLButtonElement>('.ta-cancel')?.addEventListener('click', cancel)
     wrap.querySelector<HTMLButtonElement>('.ta-run')?.addEventListener('click', runReview)
+    // 조건이 없으면 조건을 볼 수 있는 화면으로 보낸다
+    wrap.querySelector<HTMLButtonElement>('.ta-seecond')?.addEventListener('click', () => navigateFromTa({ page: 'board', head: true }))
     // 보내기 전 동의 안내 (AI를 쓸 수 있을 때만). 글 칸만 바꾸고 초점은 그대로 둔다
     const refreshConsent = mountConsent(wrap, reviewReqOf)
     // 지난 검수 결과

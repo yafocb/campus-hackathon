@@ -43,9 +43,9 @@ const askReady = async (): Promise<boolean> => {
   }
 }
 
-/** AI 대신 규칙으로 바로 답할 질문 (거절·사람 평가·오늘류). ask.ts가 규칙으로 처리한다 */
+/** AI 대신 규칙으로 바로 답할 질문 (거절·사람 평가·오늘류·다른 AI 기능 안내). ask.ts가 규칙으로 처리한다 */
 export const ruleShortcut = (q: string): boolean =>
-  /대신\s*(투표|찬성|반대|제출|확인|반려|넘기|승인)|(찬성|반대|투표)\s*(해\s*줘|해줘|좀)|제일\s*(안\s*했|못\s*했|많)|무임\s*승차|오늘.*(뭐|할\s*일|해야|우선)|뭐\s*(부터|해야|하지)/.test(q)
+  /대신\s*(투표|찬성|반대|제출|확인|반려|넘기|승인)|(찬성|반대|투표)\s*(해\s*줘|해줘|좀)|제일\s*(안\s*했|못\s*했|많)|무임\s*승차|오늘.*(뭐|할\s*일|해야|우선)|뭐\s*(부터|해야|하지)|예상\s*질문|작업.*(나누|나눠|쪼개)|둘로\s*나누|토론.*(할\s*일|정리|뽑)|할\s*일\s*뽑/.test(q)
 
 export interface TaAnswer {
   env: Envelope
@@ -72,8 +72,8 @@ export interface Preview {
 /* ---------------- 보낼 글 만들기 (긴 줄 나누기·길이 제한·이름 가리기) ---------------- */
 
 const LINE_MAX = 500 // 한 줄 최대 글자 (서버와 같다)
-const LINES_MAX = 200 // 보낼 수 있는 줄 수
-const DRAFT_MAX = 6_000 // 초안 최대 글자
+const LINES_MAX = 600 // 보낼 수 있는 줄 수 (PDF는 줄이 짧고 많다)
+const DRAFT_MAX = 12_000 // 초안 최대 글자
 const ASK_MAX = 8_000 // 질문에 보내는 자료 최대 글자
 const COND_MAX = 8 // 한 번에 보낼 조건 수
 
@@ -123,6 +123,14 @@ const buildSend = (snap: Snapshot, req: Extract<TaRequest, { mode: 'review' | 'a
     const facts = split.filter((f) => !isOrder(f.text)).map((f) => ({ id: f.id, text: clean(f.text) }))
     const locations: Record<string, string> = {}
     for (const f of split) locations[f.id] = `초안 ${draftLine(f.id)}행`
+    // 파일에서 미리 센 것("슬라이드 12장")을 자료 한 줄씩 함께 보낸다
+    for (const [i, text] of (req.fileFacts ?? []).entries()) {
+      const id = `count:${i + 1}`
+      const clean1 = clean(text)
+      facts.push({ id, text: clean1 })
+      locations[id] = '파일에서 센 것'
+      orig.set(id, text)
+    }
     return { names, targets, facts, locations, orig, over }
   }
 
@@ -196,9 +204,10 @@ export const runTa = async (snap: Snapshot, req: TaRequest, signal: AbortSignal)
   // 조건이 8개를 넘으면 8개씩 나눠 보내고 결과를 합친다
   const groups = chunk(send.targets, COND_MAX)
   try {
+    const clipped = req.mode === 'review' && req.clipped === true
     const items: Item[] = []
     for (const targets of groups) {
-      const body = { v: 1, requestId: req.requestId, projectId: req.projectId, revision: req.revision, mode: req.mode, targets, facts: send.facts }
+      const body = { v: 1, requestId: req.requestId, projectId: req.projectId, revision: req.revision, mode: req.mode, targets, facts: send.facts, ...(clipped ? { clipped: true } : {}) }
       const res = await fetch(PATH, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

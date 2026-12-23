@@ -57,6 +57,7 @@ export const askFacts = (s: Snapshot): { id: string; text: string }[] => {
   f.push({ id: 'nav:mine', text: `'내 할 일'에서 직접 처리할 수 있어요.` })
   f.push({ id: 'nav:all', text: `'전체 작업'에서 담당과 상태를 함께 볼 수 있어요.` })
   f.push({ id: 'nav:vote', text: `'투표 카드'에서 직접 투표할 수 있어요.` })
+  f.push({ id: 'nav:chat', text: `'토론'에서 함께 이야기할 수 있어요.` })
   return f
 }
 
@@ -148,6 +149,18 @@ export const askItems = (s: Snapshot, question: string): Item[] => {
   if (/제일\s*(안\s*했|못\s*했|안\s*함|놀)|무임\s*승차|누가.*(안\s*했|놀았|게으|열심|제일\s*많)/.test(q))
     return answer(`누가 더 했는지 평가하지 않아요. 전체 작업과 담당·상태는 '전체 작업'에서 직접 확인해 주세요.`, ['nav:all'])
 
+  // 3-1. 다른 AI 기능으로 안내 (조교가 대신 하지 않고, 그 자리로 보낸다)
+  if (/예상\s*질문|(발표|질문).*(받|뽑아?|만들)/.test(q)) {
+    const t = s.tasks.find((x) => x.role === 'present')
+    return answer(`예상 질문은 제가 만들지 않아요. '내 할 일'의 발표 작업에 있는 'AI에게 예상 질문 받기'를 눌러 주세요.`, t ? ['nav:mine', `task:${t.id}`] : ['nav:mine'])
+  }
+  if (/작업.*(나누|나눠|쪼개)|둘로\s*나누|나눠\s*(줘|주세|달라|달)/.test(q)) {
+    const t = referencedTask(q, s.tasks)
+    return answer(`작업은 제가 나누지 않아요. 그 작업의 '둘로 나누기' 칸에 있는 'AI에게 나눠 달라고 하기'를 눌러 주세요.`, t ? ['nav:all', `task:${t.id}`] : ['nav:all'])
+  }
+  if (/토론.*(할\s*일|정리|뽑)|할\s*일\s*뽑|회의.*(정리|할\s*일)|토론.*뽑/.test(q))
+    return answer(`토론에서 할 일은 제가 뽑지 않아요. 토론 맨 아래 'AI로 할 일 뽑기'를 눌러 주세요.`, ['nav:chat'])
+
   // 4. 오늘 할 일
   if (/오늘.*(뭐|할\s*일|해야|우선|먼저)|뭐\s*(부터|해야|하지|할까)|오늘\s*할/.test(q)) {
     const picks = rankToday(s)
@@ -233,7 +246,7 @@ export const askItems = (s: Snapshot, question: string): Item[] => {
 export const askLocations = (s: Snapshot): Record<string, string> => {
   const loc: Record<string, string> = {
     today: '오늘', me: '나', due: '최종 제출 일정', talk: '발표 일정', mid: '중간 일정', progress: '전체 작업',
-    'nav:mine': '내 할 일', 'nav:all': '전체 작업', 'nav:vote': '투표 카드',
+    'nav:mine': '내 할 일', 'nav:all': '전체 작업', 'nav:vote': '투표 카드', 'nav:chat': '토론',
   }
   for (const t of s.tasks) loc[`task:${t.id}`] = `${t.topic} · ${t.title}`
   for (const c of s.terms) loc[`term:${c.id}`] = `제출 조건 · ${c.name}`

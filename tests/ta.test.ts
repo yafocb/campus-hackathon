@@ -411,8 +411,25 @@ test('transport: 500자가 넘는 초안 줄은 나눠 보내고 조각마다 50
   assert.ok(pv!.facts.every((f) => f.text.length <= 500))
 })
 
-test('transport: 6,000자가 넘는 초안은 AI에게 보내지 못한다(over)', () => {
-  const huge = (`${'나'.repeat(100)}\n`).repeat(70) // 빈 줄 아닌 70줄 × 100자 = 7,000자
+test('transport: 12,000자가 넘는 초안은 AI에게 보내지 못한다(over)', () => {
+  const huge = (`${'나'.repeat(100)}\n`).repeat(130) // 빈 줄 아닌 130줄 × 100자 = 13,000자
   const pv = previewTa(snap({ finalChecks: ['출처 2개 이상'] }), reviewReq(huge))
   assert.equal(pv!.over, true)
+})
+
+test('transport: 파일에서 센 것을 "파일에서 센 것" 자리로 함께 보낸다', () => {
+  const pv = previewTa(snap({ finalChecks: ['발표자료 15장 이내'] }), { ...reviewReq('발표 초안'), fileFacts: ['슬라이드 12장'] })
+  assert.ok(pv!.facts.some((f) => f.text.includes('슬라이드 12장')))
+})
+
+test('ask: 예상 질문·작업 나누기·토론 할 일은 그 기능으로 안내한다', () => {
+  const sp = snap({ tasks: [task({ id: 't9', role: 'present', title: '발표하기' }), task({ id: 't1', title: '설문조사' })] })
+  const q1 = askItems(sp, '예상 질문 받고 싶어')
+  assert.match(q1[0].message, /예상 질문 받기/)
+  assert.ok(q1[0].refs.some((r) => r.id === 'nav:mine'))
+  const q2 = askItems(sp, '설문조사 작업 나눠줘')
+  assert.match(q2[0].message, /나눠 달라고 하기/)
+  const q3 = askItems(sp, '토론에서 할 일 뽑아줘')
+  assert.match(q3[0].message, /할 일 뽑기/)
+  assert.ok(q3[0].refs.some((r) => r.id === 'nav:chat'))
 })

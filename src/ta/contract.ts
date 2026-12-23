@@ -44,7 +44,15 @@ export interface BaseReq {
 }
 export type ReviewTarget = { kind: 'task'; taskId: string } | { kind: 'final' }
 export type ReviewSource = { kind: 'draft'; text: string } | { kind: 'round'; index: number }
-export type ReviewReq = BaseReq & { mode: 'review'; target: ReviewTarget; source: ReviewSource }
+export type ReviewReq = BaseReq & {
+  mode: 'review'
+  target: ReviewTarget
+  source: ReviewSource
+  /** 파일에서 미리 센 것("슬라이드 12장" 등). AI는 쪽·장·글자 수를 이 값으로만 판단한다 */
+  fileFacts?: string[]
+  /** 파일이 길어 앞부분만 보냈으면 true. 안 보이는 조건은 gap이 아니라 unknown으로 */
+  clipped?: boolean
+}
 export type TodayReq = BaseReq & { mode: 'today'; date: string }
 export type AskReq = BaseReq & { mode: 'ask'; question: string }
 export type TaRequest = ReviewReq | TodayReq | AskReq
