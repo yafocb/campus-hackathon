@@ -236,12 +236,11 @@ export const chatLog = (): HTMLElement => {
 
 export const chatInput = (): HTMLElement => {
   const row = h('form', { class: 'chat-input' })
-  row.innerHTML = `<input placeholder="팀에게 한 마디…" aria-label="팀에게 보낼 말" /><button class="btn sm primary">보내기</button>`
+  row.innerHTML = `<input data-first placeholder="팀에게 한 마디…" aria-label="팀에게 보낼 말" /><button class="btn sm primary">보내기</button>`
   const input = row.querySelector('input')!
   row.onsubmit = (e) => {
     e.preventDefault()
     say(input.value)
   }
-  queueMicrotask(() => input.focus())
   return row
 }

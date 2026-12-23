@@ -1,3 +1,34 @@
-/* 누른 결과를 알려 주는 한 줄 */
-.toasts { position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 2px solid var(--mint); border-radius: 12px; background: #172a33; color: var(--text); font-size: 15px; line-height: 1.5; pointer-events: auto; }
+/* 누른 결과를 알려 주는 한 줄. 높이는 버튼을 덮지 않게 toast.ts가 정한다 */
+.toasts { position: fixed; left: 50%; bottom: 20px; z-index: 20; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); width: max-content; max-width: min(520px, 100% - 32px); margin-bottom: env(safe-area-inset-bottom); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 11px 16px; border: 2px solid var(--mint); border-radius: 12px; background: var(--panel-solid); color: var(--text); font-size: 15px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); pointer-events: auto; }
+.toast .link { flex: 0 0 auto; padding: 6px 4px; margin: -6px 0; color: var(--mint); font-size: 15px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in 0.18s ease-out; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* 새 프로젝트를 만드는 화면의 [나가기]. 오른쪽 위에 조용히 둔다 */
+.sheet { position: relative; }
+.exit { position: absolute; top: 18px; right: 14px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.exit:hover { background: var(--row); color: var(--text); }
+.exit + .steps { padding-right: 58px; }
+@media (max-width: 860px) { .exit { top: 10px; right: 6px; } .exit + .steps { padding-right: 54px; } }
+
+/* 자판으로 쓸 때: 첫 Tab에 나타나는 링크, 초점을 받은 제목 */
+.skip { position: fixed; left: 12px; top: 12px; z-index: 30; padding: 10px 16px; border: 2px solid var(--mint); border-radius: 12px; background: var(--panel-solid); color: var(--cream); font-size: 15px; text-decoration: none; }
+.skip:not(:focus) { opacity: 0; pointer-events: none; }
+.skip:focus-visible { outline: none; }
+:where(h1, h2, h3, h4, h5, legend, b)[tabindex='-1']:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; border-radius: 6px; }
+.isles:focus { outline: none; }
+
+/*
+ * 두 손가락 확대는 글이 있는 화면에서만 된다. 3D 공간은 손짓을 직접 받는다 (지도와 조이스틱은 campus.css와 style.css에 있다).
+ * 버튼은 빠르게 두 번 눌러도 화면이 커지지 않게 한다.
+ */
+#stage, #tags { touch-action: none; }
+button, a, label, summary { touch-action: manipulation; }
+/* 아이폰은 글자가 16px보다 작은 칸을 누르면 화면을 멋대로 확대한다. 고르는 칸은 누른 동안에만 키워 줄 배치를 지킨다 */
+@media (pointer: coarse) {
+  #app :is(input, textarea, select:focus):not(.gate *) { font-size: max(16px, 1em); }
+  .exit { top: 6px; min-height: 44px; }
+}

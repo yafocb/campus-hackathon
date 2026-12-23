@@ -1,10 +1,14 @@
+import { EXIT } from './route'
 import { esc, h } from './dom'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
 import { go, goHome, quest, state } from '../state/store'
-import type { AppState } from '../state/types'
+import type { AppState, Quest } from '../state/types'
 import { worldPicker } from './worlds'
+
+/** 적다 만 안내문. 다른 기기에서 팀원이 들어와 화면을 다시 그려도 남는다 */
+const typed = new WeakMap<Quest, string>()
 
 /**
  * 랜딩 — 프로젝트 만들기.
@@ -21,7 +25,7 @@ export const renderLanding = (): HTMLElement => {
     </button>`
 
   root.innerHTML = `
-    <section class="card sheet">
+    <section class="card sheet">${EXIT}
       <h1>새 프로젝트</h1>
       <p class="lede">
         과제 안내문을 넣으면 할 일을 뽑고, PPT·발표처럼 <b>모두가 기피하는 일</b>은 거부권과 가산점으로 나눠요.<br />
@@ -37,7 +41,7 @@ export const renderLanding = (): HTMLElement => {
       <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
         <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명" /><button class="btn sm">추가</button></form></div>
       <label class="field"><span>과제 안내문</span>
-        <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(state.plan.brief)}</textarea></label>
+        <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(typed.get(quest()) ?? state.plan.brief)}</textarea></label>
       <div class="field"><span>작업실 세계관 (나중에 바꿀 수 있어요)</span><div id="worlds"></div></div>
       <p class="form-error" role="alert" hidden></p>
 
@@ -56,6 +60,16 @@ export const renderLanding = (): HTMLElement => {
 
   const brief = root.querySelector<HTMLTextAreaElement>('#pbrief')!
   const error = root.querySelector<HTMLElement>('.form-error')!
+
+  // 적은 것을 바로 남겨 두어, 팀원이 들어올 때 화면을 다시 그려도 사라지지 않게 한다
+  const title = root.querySelector<HTMLInputElement>('#pname')!
+  title.onchange = () => {
+    p.name = title.defaultValue = title.value.trim() || p.name
+  }
+  const keepBrief = () => {
+    typed.set(quest(), (brief.defaultValue = brief.value))
+  }
+  brief.onchange = keepBrief
 
   root.querySelector('#worlds')!.replaceWith(worldPicker(p.world ?? DEFAULT_WORLD, (id) => (p.world = id)))
 
@@ -93,11 +107,12 @@ export const renderLanding = (): HTMLElement => {
   root.querySelector<HTMLButtonElement>('#back')!.onclick = goHome
   root.querySelector<HTMLButtonElement>('#sample')!.onclick = () => {
     brief.value = SAMPLE_BRIEF
+    keepBrief()
     error.hidden = true
   }
 
   root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
-    const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
+    const name = title.value.trim()
     if (quest().team.length < 2) {
       error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
       error.hidden = false
@@ -105,6 +120,7 @@ export const renderLanding = (): HTMLElement => {
     }
     if (name) state.project.name = name
     if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
+    typed.delete(quest())
     if (!state.plan.tasks.length) {
       error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
       error.hidden = false

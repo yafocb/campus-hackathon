@@ -146,7 +146,7 @@ const dollSection = (): string => {
       <p class="muted small">부위를 눌러 꾸며 보세요.</p>
       <button class="btn sm" data-key="doll-reset" data-dollreset ${cur ? '' : 'disabled'}>원래 캐릭터로</button>
     </div></div>
-    <nav class="tabs doll-tabs">${TABS.map(([title], i) =>
+    <nav class="tabs doll-tabs" aria-label="꾸밀 부위">${TABS.map(([title], i) =>
       `<button data-dolltab="${i}" data-key="dolltab-${i}" aria-selected="${i === dollTab}">${esc(title)}</button>`).join('')}</nav>
   </div>`
   const body = dollTab === 0 ? setsGrid(cat, cur) : slotsGrid(cat, cur, dollTab)
@@ -160,11 +160,11 @@ export const lookPanel = (): HTMLElement => {
     autoTab = false
   }
   wrap.innerHTML = `
-    <nav class="tabs look-tabs">
+    <nav class="tabs look-tabs" aria-label="옷장">
       <button data-look="char" data-key="tab-char" aria-selected="${lookTab === 'char'}">캐릭터</button>
       <button data-look="doll" data-key="tab-doll" aria-selected="${lookTab === 'doll'}">꾸미기</button>
     </nav>
-    ${lookTab === 'char' ? charSection() : dollSection()}`
+    <div>${lookTab === 'char' ? charSection() : dollSection()}</div>`
 
   wrap.querySelectorAll<HTMLButtonElement>('[data-look]').forEach((b) => (b.onclick = () => {
     lookTab = b.dataset.look as 'char' | 'doll'

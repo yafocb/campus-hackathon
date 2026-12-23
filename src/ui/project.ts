@@ -16,7 +16,7 @@ import type { AppState } from '../state/types'
 import { topBar } from './dashboard'
 import { paint, worldPicker } from './worlds'
 
-const PAGES: [AppState['page'], string][] = [
+export const PAGES: [AppState['page'], string][] = [
   ['board', '진척도'],
   ['mine', '내 할 일'],
   ['all', '전체 작업'],
@@ -64,7 +64,7 @@ const projectPage = (): HTMLElement => {
   const nudge = nudgeBox()
   if (nudge) main.appendChild(nudge)
 
-  const tabs = h('nav', { class: 'tabs' })
+  const tabs = h('nav', { class: 'tabs', 'aria-label': '프로젝트 화면' })
   const waiting = inbox().filter((a) => a.quest === q).length
   tabs.innerHTML = PAGES.map(([k, label]) => `<button data-page="${k}" aria-selected="${state.page === k}">${label}${k === 'mine' && waiting ? ` <b class="count">${waiting}</b>` : ''}</button>`).join('')
   tabs.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {

@@ -1,3 +1,4 @@
+import { tell } from './told'
 import {
   BASE_SUITS, isOpen, itemById, ITEMS, levelOf, openedBetween, TITLE_MAX, XP_PER_POINT, type Item, type Slot,
 } from '../core/growth'
@@ -73,6 +74,7 @@ export const placeItem = (itemId: string, x: number, z: number) => {
   if (!belongings().some((b) => b.id === itemId)) return
   const p = profileOf(me().id)
   p.room = putItem(p.room, itemId, x, z, roomSizeOf(me().id))
+  tell('방에 놓았어요')
   emit()
 }
 
@@ -85,6 +87,7 @@ export const rotateItem = (itemId: string) => {
 export const removeItem = (itemId: string) => {
   const p = profileOf(me().id)
   p.room = takeItem(p.room, itemId)
+  tell('방에서 치웠어요')
   emit()
 }
 
@@ -100,7 +103,10 @@ export const emote = (text: string) => {
 
 export const renameTrophy = (id: string, title: string) => {
   const t = profileOf(me().id).trophies.find((x) => x.id === id)
-  if (t && title.trim()) t.title = title.trim().slice(0, TITLE_MAX)
+  if (t && title.trim()) {
+    t.title = title.trim().slice(0, TITLE_MAX)
+    tell('트로피 제목을 바꿨어요')
+  }
   emit()
 }
 
