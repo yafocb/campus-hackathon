@@ -1,5 +1,6 @@
 import { h } from './dom'
 import { startCampusMotion } from './campusMotion'
+import { startCampusSea } from './campusSea'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
 import { lookFor, suitOf } from '../state/growth'
@@ -85,6 +86,8 @@ export const renderCampus = (): HTMLElement => {
 
   const atlas = main.querySelector<HTMLElement>('.atlas')!
   const stopMotion = startCampusMotion(atlas)
+  // 바다 층은 campusMotion보다 먼저가 아니라 나중에 얹어 .atlas의 첫 자식(맨 아래)이 되게 한다
+  const sea = startCampusSea(atlas)
   const traveller = main.querySelector<HTMLElement>('.traveller')!
   const sprite = traveller.querySelector<HTMLElement>('i')!
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
@@ -193,6 +196,7 @@ export const renderCampus = (): HTMLElement => {
     if (moving) face = dist < prev ? -1 : 1
 
     const [mx, my] = at(dist)
+    sea.draw(now, mx, my)
     const w = main.clientWidth
     const hh = main.clientHeight
     const lift = clamp((370 - my) / 168, 0, 1)
@@ -227,6 +231,7 @@ export const renderCampus = (): HTMLElement => {
     cancelAnimationFrame(raf)
     stop.abort()
     stopMotion()
+    sea.destroy()
     cleanupCampus = () => {}
   }
   return main

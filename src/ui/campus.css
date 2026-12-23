@@ -27,8 +27,9 @@
 .friends span { position: absolute; left: 50%; top: -46px; transform: translate(-50%); background: var(--cream); color: var(--bg); border: 3px solid #32223a; border-radius: 12px; white-space: nowrap; padding: 8px 15px; }
 
 /* ── 홈 섬(캠퍼스 지도) ── */
-.isles { background: #073954; touch-action: none; -webkit-user-select: none; user-select: none; }
-.atlas { position: absolute; width: 850px; height: 567px; background: url('/campus/atlas.webp') center/100% 100%; transform-origin: 0 0; box-shadow: 0 0 42px 26px #063550; }
+/* 바탕색과 지도 테두리 그림자는 Tide 물가 색에 맞춰, 넓은 화면에서 지도 양옆 여백과 물의 경계가 보이지 않게 한다 */
+.isles { background: #1c6f88; touch-action: none; -webkit-user-select: none; user-select: none; }
+.atlas { position: absolute; width: 850px; height: 567px; background: url('/campus/atlas.webp') center/100% 100%; transform-origin: 0 0; box-shadow: 0 0 42px 26px #1c6f88; }
 
 .portal { position: absolute; transform: translate(-50%, -50%); top: 18%; font: 12px var(--head); padding: 5px 9px; background: #101629ed; color: var(--mint); border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
 .portal:after { content: ""; position: absolute; top: 100%; width: 52px; height: 86px; left: 50%; transform: translate(-50%); }
