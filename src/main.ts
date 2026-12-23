@@ -14,6 +14,7 @@ import { renderLanding } from './ui/landing'
 import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
+import { hydratePortraits } from './ui/portrait'
 import { backToCampus } from './ui/campus'
 import { seedDemo } from './state/demo'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
@@ -82,6 +83,8 @@ const render = () => {
     app.appendChild(SCREENS[screen]())
   }
   if (scroll) scroller()?.scrollTo(0, scroll)
+  // 꾸민 차림의 얼굴은 그림이 준비되면 배경만 바꿔 끼운다
+  hydratePortraits(app)
 }
 
 /**

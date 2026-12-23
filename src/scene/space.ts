@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { roleMeta } from '../state/roles'
 import {
-  allTasks, canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, me, profileOf, quest, roomSizeOf, setStatus, state, subProgress, suitOf, worldHere,
+  allTasks, canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, me, profileOf, quest, roomSizeOf, setStatus, state, subProgress, suitOf, worldHere,
 } from '../state/store'
 import type { Member } from '../state/types'
 import { pct } from '../ui/dom'
@@ -159,7 +159,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement): Space => {
       arrive()
     }
     for (const m of state.members) {
-      avatars.get(m.id)?.wear(COLORS[profileOf(m.id).wear.color ?? ''] ?? m.avatarColor, suitOf(m.id))
+      avatars.get(m.id)?.wear(COLORS[profileOf(m.id).wear.color ?? ''] ?? m.avatarColor, memberLook(m.id), suitOf(m.id))
     }
     cheering = !!levelNews()
     if (state.place === 'room') myRoom.sync(profileOf(state.host), roomSizeOf(state.host), land)

@@ -1,6 +1,8 @@
 import { h } from './dom'
 import { startCampusMotion } from './campusMotion'
-import { enterSpace, go, goHome, me, quest, state, suitOf } from '../state/store'
+import { enterSpace, go, goHome, lookFor, me, quest, state, suitOf } from '../state/store'
+import { dollIn } from '../core/doll'
+import { dollSheetUrl } from '../scene/doll'
 import astro from '../assets/people/astro.webp'
 import cat from '../assets/people/cat.webp'
 import cyborg from '../assets/people/cyborg.webp'
@@ -14,7 +16,6 @@ import witch from '../assets/people/witch.webp'
 
 /** 캐릭터 동작 그림(2D). 홈 섬에서는 걷기/대기 두 줄만 쓴다. id는 core/growth.ts의 옷 id와 같다 */
 const SHEETS: Record<string, string> = { astro, cat, cyborg, elf, hoodie, mechanic, neon, pilot, varsity, witch }
-const spriteOf = (id: string) => SHEETS[suitOf(id)] ?? varsity
 
 /**
  * 홈 섬(캠퍼스 지도) 위를 걷는 길. 850×567 지도 그림(public/campus/atlas.webp) 기준 픽셀 좌표다.
@@ -88,7 +89,10 @@ export const renderCampus = (): HTMLElement => {
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
   const help = main.querySelector<HTMLElement>('.route-help')!
   traveller.querySelector('span')!.textContent = me().name
-  sprite.style.backgroundImage = `url(${spriteOf(me().id)})`
+  // 꾸민 차림이면 파츠를 겹친 시트로 바꾼다. 준비될 때까지는 원래 옷 그림을 보여 준다
+  sprite.style.backgroundImage = `url(${SHEETS[suitOf(me().id)] ?? varsity})`
+  const dollIds = dollIn(lookFor(me().id))
+  if (dollIds) void dollSheetUrl(dollIds).then((u) => (sprite.style.backgroundImage = `url(${u})`)).catch(() => {})
 
   const stop = new AbortController()
   const keys = new Set<string>()

@@ -8,7 +8,7 @@ import { SAMPLE_BRIEF } from '../src/core/sample'
 import { DEFAULT_WORLD, WORLDS } from '../src/core/worlds'
 import { demoDay, demoFinish, makeProject, seedDemo } from '../src/state/demo'
 import {
-  acceptTask, addTask, DONE_TEXT, allTasks, answerHelp, askHelp, belongings, canUse, contribution, emote, enterSpace, leaveSpace, setRoomWorld, setWorld, worldHere, emotes, finishProject, growthOf, inbox,
+  acceptTask, addTask, DONE_TEXT, allTasks, answerHelp, askHelp, belongings, canUse, contribution, dress, emote, enterSpace, leaveSpace, lookFor, setRoomWorld, setWorld, worldHere, emotes, finishProject, growthOf, inbox,
   levelNews, locked, lookAs, losesTrophy, me, offerHelp, openProject, overallProgress, placeItem, profileOf, quest, recent,
   removeProject, removeTask, reviewers, startedQuests, startEmpty, state, submitTask, suitOf, todos, wear,
 } from '../src/state/store'
@@ -231,4 +231,26 @@ test('옷: 해금표와 그림 순서가 맞고, 팀원 네 명이 서로 다른
   assert.deepEqual(suits.map((i) => i.id).sort(), [...SUITS].sort())
   assert.ok(BASE_SUITS.every((id) => suits.find((i) => i.id === id)?.level === 1))
   assert.equal(new Set(state.members.map((m) => suitOf(m.id))).size, state.members.length)
+})
+
+test('꾸미기 차림: dress로 입고 lookFor로 읽고, 옷을 고르면 벗되 색은 안 벗는다', () => {
+  startEmpty()
+  const id = me().id
+  // 꾸민 차림이 없으면 옷 id 그대로 보여 준다
+  assert.equal(lookFor(id), suitOf(id))
+  const ids = ['base-01-peach-human', 'campus-varsity-top-01']
+  dress(ids)
+  assert.deepEqual(profileOf(id).doll, ids)
+  assert.equal(lookFor(id), `doll:${ids.join(',')}`)
+  // 발밑 고리 색을 바꿔도 꾸민 차림은 그대로
+  wear('sky')
+  assert.deepEqual(profileOf(id).doll, ids)
+  // 옷을 고르면 꾸민 차림을 벗는다
+  wear('varsity')
+  assert.equal(profileOf(id).doll, undefined)
+  assert.equal(lookFor(id), 'varsity')
+  // 빈 목록으로 입히면 원래 옷으로 돌아간다
+  dress(ids)
+  dress([])
+  assert.equal(profileOf(id).doll, undefined)
 })

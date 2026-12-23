@@ -27,7 +27,7 @@ export class Avatar {
   mood?: Pose
   private paper = newPaper()
   private ring = flat([0.86, 1], '#ffffff', 0.85, 0.07)
-  private suit = ''
+  private look = ''
   private pose: Pose = 'idle'
   private time = Math.random() * 2
   private left = false
@@ -40,14 +40,15 @@ export class Avatar {
     this.warp(pos)
   }
 
-  /** 옷과 발밑 고리 색을 바꾼다 */
-  wear(color: string, suit: string) {
+  /** 보여 줄 그림(옷 또는 꾸민 차림)과 발밑 고리 색을 바꾼다. suit은 꾸민 그림을 못 만들 때 쓸 원래 옷 */
+  wear(color: string, look: string, suit?: string) {
     this.ring.material.color.set(color)
-    if (suit === this.suit) return
-    this.suit = suit
-    sheetOf(suit)
+    if (look === this.look) return
+    this.look = look
+    sheetOf(look, suit)
       .then((map) => {
-        if (this.suit === suit) show(this.paper, map)
+        // 빠르게 여러 번 바꿔도 가장 마지막으로 고른 그림만 보인다. 못 읽으면 지금 그림을 그대로 둔다
+        if (this.look === look) show(this.paper, map)
       })
       .catch((e) => console.warn('캐릭터 그림을 읽지 못했습니다', e))
   }
