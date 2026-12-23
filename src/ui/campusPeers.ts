@@ -7,7 +7,7 @@
  * - 앞뒤 가림은 z-index가 아니라 DOM 순서로 맞춘다(z-index를 주면 날씨 층과 색이 안 섞인다).
  */
 import { island } from '../net/island'
-import { dollSheetUrl } from '../scene/doll'
+import { canDress, dollSheetUrl } from '../scene/doll'
 import type { Look } from '../../room-client/index'
 import astro from '../assets/people/astro.webp'
 import cat from '../assets/people/cat.webp'
@@ -63,9 +63,12 @@ export const createPeerLayer = (atlas: HTMLElement): PeerLayer => {
     pn.sprite.style.backgroundImage = `url(${SHEETS[look.suit] ?? varsity})`
     if (look.doll && look.doll.length) {
       const want = pn.lookKey
-      void dollSheetUrl(look.doll)
+      const doll = look.doll
+      // 아는 몸 파츠가 하나도 없으면(이상한 값) 꾸민 그림을 만들지 않고 기본 옷 그대로 둔다
+      void canDress(doll)
+        .then((ok) => (ok ? dollSheetUrl(doll) : null))
         .then((u) => {
-          if (pn.lookKey === want) pn.sprite.style.backgroundImage = `url(${u})`
+          if (u && pn.lookKey === want) pn.sprite.style.backgroundImage = `url(${u})`
         })
         .catch(() => {})
     }
