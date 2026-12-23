@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { UNKNOWN_MSG, verify, type Context, type Item } from '../src/ta/contract'
 import { clearTotal, draftFacts, parseCondition, reviewItems } from '../src/ta/review'
 import { rankToday, todayItems, waitingToday } from '../src/ta/today'
-import { askItems, referencedTask } from '../src/ta/ask'
+import { askAiFacts, askItems, referencedTask } from '../src/ta/ask'
+import { scrub } from '../src/core/safety'
 import { answer } from '../src/ta/engine'
 import { revisionOf, type Snapshot, type TaTask } from '../src/ta/snapshot'
 import taApi from '../api/ta'
@@ -186,6 +187,41 @@ test('referencedTask 낱말 겹침', () => {
   assert.equal(referencedTask('날씨 어때', tasks), undefined)
 })
 
+test('askAiFacts: 오늘은 M/D(요일)이라 가려지지 않고, 묻는 사람은 나·확인자는 이름으로', () => {
+  const s = snap({
+    userId: 'u',
+    members: [{ id: 'u', name: '김환' }, { id: 'x', name: '지원' }],
+    tasks: [
+      task({ id: 'A', title: '발표 원고', doer: 'u', doerName: '김환', turn: 'doer', turnWho: ['u'] }),
+      task({ id: 'B', title: '설문 정리', doer: 'x', doerName: '지원', status: 'submitted', turn: 'review', turnWho: ['x'], reviewers: ['x'] }),
+    ],
+  })
+  const f = askAiFacts(s)
+  const text = (id: string) => f.find((x) => x.id === id)?.text ?? ''
+  // 오늘은 YYYY-MM-DD가 아니라 M/D(요일)이라 scrub(학번·날짜)에 걸리지 않는다
+  assert.match(text('today'), /^오늘은 12\/24\(.\)이에요\.$/)
+  assert.equal(text('today').includes('2026-12-24'), false)
+  assert.equal(scrub(text('today')).text, text('today'))
+  // 묻는 사람(userId=u)의 작업은 "담당 나"로, me 줄은 없다
+  assert.match(text('task:A'), /담당 나/)
+  assert.equal(f.some((x) => x.id === 'me'), false)
+  // 확인 차례 작업은 "결과물을 올렸고 {확인자}의 확인을 기다리는 중"으로 확인자를 밝힌다
+  assert.match(text('task:B'), /결과물을 올렸고 지원님의 확인을 기다리는 중/)
+})
+
+test('askAiFacts: 마감에 남은 날을 붙이고, 늦은 작업을 한 줄로 모은다', () => {
+  const s = snap({
+    today: '2026-12-24',
+    finalDue: { day: '2027-01-03', time: '18:00' },
+    talk: undefined,
+    tasks: [task({ id: 'A', title: '설문 문항 만들기', late: 2 }), task({ id: 'B', title: '발표', late: 0 })],
+  })
+  const f = askAiFacts(s)
+  const text = (id: string) => f.find((x) => x.id === id)?.text ?? ''
+  assert.match(text('due'), /최종 제출 마감은 1\/3\(일\) 18:00이에요\. 오늘부터 10일 남았어요\./)
+  assert.match(text('late'), /늦은 작업: 설문 문항 만들기\(2일 늦음\)/)
+})
+
 /* ---------------- 버전/스냅샷, 상태 불변 ---------------- */
 
 test('버전은 조건·상태·기준일에 반응하고 장소(세계관)는 제외', () => {
@@ -296,6 +332,63 @@ test('api/ta POST: 인용을 고친 답은 그 항목만 확인 불가로 낮춘
     const body = (await (await taApi.fetch(post(askReq()))).json()) as { items: Item[] }
     assert.equal(body.items[0].status, 'unknown')
     assert.equal(body.items[0].refs.length, 0)
+  } finally {
+    unstub()
+  }
+})
+
+test('api/ta POST: 다른 status(supported/ok 등)로 와도 ask에서는 answer로 읽는다', async () => {
+  withEnv(BAZE)
+  // ask인데 AI가 review용 status(supported)를 적었다. unknown이 아니면 answer로 본다
+  const out = [{ id: 'q1', status: 'supported', message: '발표는 팀원4님이에요.', refs: [{ id: 'task:t1', quote: '발표하기 · 담당 팀원4 · 진행 전' }] }]
+  stubFetch(gwItems(out))
+  try {
+    const body = (await (await taApi.fetch(post(askReq()))).json()) as { items: Item[] }
+    assert.equal(body.items[0].status, 'answer')
+    assert.equal(body.items[0].refs.length, 1)
+  } finally {
+    unstub()
+  }
+})
+
+test('api/ta POST: 중간을 줄임표로 뺀 인용은 원문 한 부분으로 되살린다', async () => {
+  withEnv(BAZE)
+  const out = [{ id: 'q1', status: 'answer', message: '발표는 팀원4님이에요.', refs: [{ id: 'task:t1', quote: '발표하기…진행 전' }] }]
+  stubFetch(gwItems(out))
+  try {
+    const body = (await (await taApi.fetch(post(askReq()))).json()) as { items: Item[] }
+    assert.equal(body.items[0].status, 'answer')
+    assert.equal(body.items[0].refs[0].quote, '발표하기 · 담당 팀원4 · 진행 전')
+  } finally {
+    unstub()
+  }
+})
+
+test('api/ta POST: unknown인데 근거가 붙어 오면 근거만 버리고 안내 글은 살린다', async () => {
+  withEnv(BAZE)
+  const msg = '자료에 발표 담당이 안 보여요. 담당을 정해 주세요.'
+  const out = [{ id: 'q1', status: 'unknown', message: msg, refs: [{ id: 'task:t1', quote: '발표하기 · 담당 팀원4 · 진행 전' }] }]
+  stubFetch(gwItems(out))
+  try {
+    const body = (await (await taApi.fetch(post(askReq()))).json()) as { items: Item[] }
+    assert.equal(body.items[0].status, 'unknown')
+    assert.equal(body.items[0].message, msg)
+    assert.equal(body.items[0].refs.length, 0)
+  } finally {
+    unstub()
+  }
+})
+
+test('api/ta POST: 글 안의 큰따옴표를 그대로 적은 깨진 JSON도 느슨히 읽는다', async () => {
+  withEnv(BAZE)
+  // message 안의 "팀원4"를 \"로 안 적어 JSON.parse가 막힌다. looseJson이 한 번 더 읽는다
+  const broken = '{"items":[{"id":"q1","status":"answer","message":"발표는 "팀원4"님이에요.","refs":[{"id":"task:t1","quote":"발표하기 · 담당 팀원4 · 진행 전"}]}]}'
+  stubFetch(gw(200, { choices: [{ message: { content: broken } }] }))
+  try {
+    const body = (await (await taApi.fetch(post(askReq()))).json()) as { items: Item[] }
+    assert.equal(body.items[0].status, 'answer')
+    assert.equal(body.items[0].refs.length, 1)
+    assert.match(body.items[0].message, /팀원4/)
   } finally {
     unstub()
   }

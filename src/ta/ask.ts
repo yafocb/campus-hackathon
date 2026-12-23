@@ -1,4 +1,5 @@
 import type { Context, Item } from './contract'
+import { obj } from './josa'
 import { fmtDate, type Snapshot, type TaTask } from './snapshot'
 import { rankToday } from './today'
 
@@ -63,19 +64,54 @@ export const askFacts = (s: Snapshot): { id: string; text: string }[] => {
 
 export const askContext = (s: Snapshot, question: string): Context => ({ mode: 'ask', targets: [{ id: 'q1', text: question }], facts: askFacts(s) })
 
-/** 지금 누구 차례인지 (turn 값으로). "진행 전/진행 중"은 둘 중 무엇인지 알 수 없어 쓰지 않는다 */
-const TURN_KO: Record<TaTask['turn'], string> = {
-  doer: '담당자가 할 차례',
-  review: '확인 기다리는 중',
-  before: '앞 작업을 기다리는 중',
-  open: '맡을 사람을 찾는 중',
-  done: '끝남',
+/** YYYY-MM-DD를 자정 기준 UTC 밀리초로. 요일·남은 날 계산에만 쓴다 */
+const dayMs = (day: string): number => {
+  const [y, m, d] = day.split('-').map(Number)
+  return Date.UTC(y, m - 1, d)
+}
+
+/** "오늘부터 N일 남았어요." / "오늘이에요." / "N일 지났어요." */
+const remainKo = (today: string, day: string): string => {
+  const diff = Math.round((dayMs(day) - dayMs(today)) / 86_400_000)
+  if (!Number.isFinite(diff)) return ''
+  if (diff === 0) return '오늘이에요.'
+  return diff > 0 ? `오늘부터 ${diff}일 남았어요.` : `${-diff}일 지났어요.`
+}
+
+/** "12/24(목)"처럼 날짜만 (시각 없이) */
+const dayKo = (day: string): string => fmtDate({ day, time: '' }).trim()
+
+/**
+ * 지금 누구 차례인지 한 줄로. turnWho·waitingOn·reviewers로 "누가" "무엇을" 기다리는지 밝힌다.
+ * "나"(묻는 사람)는 그대로 "나"로 적고, 지시문이 "직접 …"/"맡으신 …"으로 바꿔 말한다.
+ */
+const turnPhrase = (s: Snapshot, t: TaTask): string => {
+  const hon = (id: string) => (id === s.userId ? '나' : (() => { const n = s.members.find((m) => m.id === id)?.name; return n ? `${n}님` : '' })())
+  switch (t.turn) {
+    case 'doer':
+      return '담당자가 할 차례'
+    case 'review': {
+      // 담당자가 결과물을 올렸고, 확인할 사람(turnWho)의 확인을 기다린다
+      const who = t.turnWho.map(hon).filter(Boolean)
+      return who.length ? `결과물을 올렸고 ${who.join('·')}의 확인을 기다리는 중` : '결과물을 올렸고 확인을 기다리는 중'
+    }
+    case 'before': {
+      // 앞 작업(아직 안 끝난 선행 작업)을 기다린다
+      const waits = t.waitingOn.map((w) => `${w.title}(담당 ${w.doerName ? `${w.doerName}님` : '없음'})`)
+      return waits.length ? `앞 작업인 ${obj(waits.join(', '))} 기다리는 중` : '앞 작업을 기다리는 중'
+    }
+    case 'open':
+      return '맡을 사람을 찾는 중'
+    case 'done':
+      return '끝남'
+  }
 }
 
 /** AI에게 보낼 작업 한 줄: 이름, 담당, 차례, 목표일, 늦음, 먼저 끝나야 하는 작업, 완료 조건 */
 const taskLine = (s: Snapshot, t: TaTask): string => {
-  const parts = [`담당 ${nm(t.doerName)}`, TURN_KO[t.turn]]
-  if (t.day) parts.push(`목표일 ${fmtDate({ day: t.day, time: '' }).trim()}`)
+  const owner = t.doer ? (t.doer === s.userId ? '담당 나' : `담당 ${nm(t.doerName)}`) : '담당 없음'
+  const parts = [owner, turnPhrase(s, t)]
+  if (t.day) parts.push(`목표일 ${dayKo(t.day)}`)
   if (t.late > 0) parts.push(`${t.late}일 늦음`)
   const pre = t.after.map((id) => s.tasks.find((x) => x.id === id)?.title).filter(Boolean)
   if (pre.length) parts.push(`먼저 끝나야 하는 작업: ${pre.join(', ')}`)
@@ -85,17 +121,18 @@ const taskLine = (s: Snapshot, t: TaTask): string => {
 
 /**
  * AI에게 보낼 자료(facts). 규칙 답이 쓰는 askFacts보다 자세하다.
- * 오늘 날짜, 묻는 사람, 작업마다 한 줄(차례·목표일·선행·완료 조건), 날짜, 조건, 투표, 안내문을 줄 단위로 담는다.
+ * 오늘 날짜(요일), 작업마다 한 줄(차례·목표일·선행·완료 조건), 날짜(남은 날 포함), 늦은 작업,
+ * 조건, 투표, 안내문을 줄 단위로 담는다. 묻는 사람은 facts 안에서 "나"로 가리킨다(me 줄은 두지 않는다).
  * nav:* 화면 안내는 넣지 않는다. 안내문 줄은 brief:N으로 둔다(긴 줄 나누기·8,000자 자르기는 transport가 한다).
  */
 export const askAiFacts = (s: Snapshot): { id: string; text: string }[] => {
-  const f: { id: string; text: string }[] = [{ id: 'today', text: `오늘은 ${s.today}이에요.` }]
-  const me = s.members.find((m) => m.id === s.userId)
-  if (me) f.push({ id: 'me', text: `묻는 사람은 ${me.name}이에요.` })
-  if (s.finalDue) f.push({ id: 'due', text: `최종 제출 마감은 ${fmtDate(s.finalDue)}이에요.` })
-  if (s.talk) f.push({ id: 'talk', text: `발표는 ${fmtDate(s.talk)}이에요.` })
-  if (s.mid) f.push({ id: 'mid', text: `중간 일정은 ${fmtDate(s.mid)}이에요.` })
+  const f: { id: string; text: string }[] = [{ id: 'today', text: `오늘은 ${dayKo(s.today)}이에요.` }]
+  if (s.finalDue) f.push({ id: 'due', text: `최종 제출 마감은 ${fmtDate(s.finalDue)}이에요. ${remainKo(s.today, s.finalDue.day)}` })
+  if (s.talk) f.push({ id: 'talk', text: `발표는 ${fmtDate(s.talk)}이에요. ${remainKo(s.today, s.talk.day)}` })
+  if (s.mid) f.push({ id: 'mid', text: `중간 일정은 ${fmtDate(s.mid)}이에요. ${remainKo(s.today, s.mid.day)}` })
   for (const t of s.tasks) f.push({ id: `task:${t.id}`, text: taskLine(s, t) })
+  const late = s.tasks.filter((t) => t.late > 0)
+  f.push({ id: 'late', text: late.length ? `늦은 작업: ${late.map((t) => `${t.title}(${t.late}일 늦음)`).join(', ')}` : '늦은 작업은 없어요.' })
   for (const c of s.terms) f.push({ id: `term:${c.id}`, text: `${c.name}: ${c.text}` })
   for (const m of s.motions) if (m.open) f.push({ id: `motion:${m.id}`, text: `'${m.text}' 제안이 투표 중이에요.` })
   s.brief
@@ -245,7 +282,7 @@ export const askItems = (s: Snapshot, question: string): Item[] => {
 
 export const askLocations = (s: Snapshot): Record<string, string> => {
   const loc: Record<string, string> = {
-    today: '오늘', me: '나', due: '최종 제출 일정', talk: '발표 일정', mid: '중간 일정', progress: '전체 작업',
+    today: '오늘', due: '최종 제출 일정', talk: '발표 일정', mid: '중간 일정', late: '늦은 작업', progress: '전체 작업',
     'nav:mine': '내 할 일', 'nav:all': '전체 작업', 'nav:vote': '투표 카드', 'nav:chat': '토론',
   }
   for (const t of s.tasks) loc[`task:${t.id}`] = `${t.topic} · ${t.title}`
