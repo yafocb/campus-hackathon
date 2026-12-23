@@ -1,6 +1,6 @@
 import { dday, esc, h, stepBar } from './dom'
 import { buildPrompt } from '../core/brief'
-import { DATE_NAMES, LAST_TIME, type DateKind } from '../core/dates'
+import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
 import { dropTask, type Plan } from '../core/plan'
 import { POINTS } from '../core/terms'
 import type { PlanTask } from '../core/types'
@@ -43,6 +43,7 @@ export const renderBrief = (): HTMLElement => {
     const finals = state.project.dates.filter((d) => d.kind === 'final')
     if (!finals.length || !finals[0].day) message = '최종 제출 날짜를 골라 주세요.'
     else if (finals.length > 1) message = '최종 제출은 하나만 골라 주세요.'
+    else if (finals[0].day < todayText()) message = '최종 제출 날짜가 이미 지났어요. 날짜를 확인해 주세요.'
     else if (!state.plan.tasks.length) message = '할 일을 하나 이상 넣어 주세요.'
     else {
       // 쓰지 않기로 한 날짜는 여기서 버린다

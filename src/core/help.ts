@@ -75,10 +75,14 @@ export const decline = (w: Work, by: string, helper: string): Work => {
 /* ---------------- 맡은 사람이 없는 작업 ---------------- */
 
 /** 담당을 푼다. 팀이 넘기기로 정한 작업에만 쓴다 (vote.ts) */
-export const release = (w: Work): Work => ({ ...w, doer: '', help: undefined, extended: undefined })
+export const release = (w: Work): Work => ({ ...w, doer: '', left: w.doer, help: undefined, extended: undefined })
+
+/** 팀이 넘기기로 한 사람은 바로 다시 맡지 못한다. 맡았다 늦기를 되풀이하며 시간을 벌 수 없게 */
+export const canTake = (w: Work, by: string): boolean => !w.doer && w.left !== by
 
 /** 맡을 사람을 찾는 작업에 스스로 나선다 */
 export const take = (w: Work, by: string): Work => {
   if (w.doer) throw new Error('이미 맡은 사람이 있어요')
-  return { ...w, doer: by }
+  if (!canTake(w, by)) throw new Error('팀이 다른 사람에게 넘기기로 한 작업이에요')
+  return { ...w, doer: by, left: undefined }
 }

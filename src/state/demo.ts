@@ -1,5 +1,6 @@
 import type { Auction } from '../core/auction'
 import { addDays, todayText } from '../core/dates'
+import { canTake } from '../core/help'
 import { SAMPLE_BRIEF } from '../core/sample'
 import type { WorldId } from '../core/worlds'
 import { growthOf, placeItem } from './growth'
@@ -71,7 +72,7 @@ const step = (withMe: boolean): boolean => {
     const by = w.status === 'submitted' && reviewers(id).find((x) => actors.includes(x))
     if (by) act(by, () => acceptTask(id))
     if (w.status === 'todo' && !w.doer) {
-      const taker = lightest(actors)
+      const taker = lightest(actors.filter((x) => canTake(w, x)))
       if (taker) act(taker, () => takeTask(id))
     }
     if (withMe || !w.help) continue

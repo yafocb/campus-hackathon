@@ -1,8 +1,9 @@
 import { dayText, esc, h } from './dom'
 import { miniForm, openIn, proposeForm, removeEffect } from './votes'
+import { todayText } from '../core/dates'
 import { round1 } from '../core/fair'
 import { TROPHY } from '../core/growth'
-import { NOTE_MAX } from '../core/help'
+import { canTake, NOTE_MAX } from '../core/help'
 import { backOf, type Round } from '../core/progress'
 import { changeText, WAIT_DAYS } from '../core/vote'
 import {
@@ -74,8 +75,9 @@ const turnArea = (t: Task, brief: boolean): string => {
   const mine = who.includes(me().id)
   const w = state.plan.works[t.id]
   if (kind === 'open')
-    return `<div class="act"><b>맡을 사람을 찾고 있어요</b> <button class="btn sm primary" data-act="take">내가 할게요</button>
-      <span class="muted">끝내면 ${round1(state.plan.result?.points[t.id] ?? t.hours)}점을 받아요.</span></div>`
+    return `<div class="act"><b>맡을 사람을 찾고 있어요</b> ${canTake(w, me().id)
+      ? `<button class="btn sm primary" data-act="take">내가 할게요</button> <span class="muted">끝내면 ${round1(state.plan.result?.points[t.id] ?? t.hours)}점을 받아요.</span>`
+      : '<span class="muted">팀이 다른 사람에게 넘기기로 했어요.</span>'}</div>`
   if (kind === 'before')
     return `<div class="act muted">앞 작업을 기다려요: ${waitingFor(t.id).map((b) => `${esc(b.title)} (${nameOf(state.plan.works[b.id].doer) || '맡을 사람 없음'})`).join(', ')}</div>`
   if (kind === 'review' && mine) return brief ? '<div class="act mint">내가 확인할 차례예요</div>' : ''
@@ -201,7 +203,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     day: () => proposeForm(
       (d) => ({ kind: 'day', taskId: t.id, day: String(d.get('day')) }),
       '목표일이 바뀌면 뒤 작업도 영향을 받아요.',
-      `<div class="line"><input type="date" name="day" value="${day}" max="${dueDay()}" aria-label="새 목표일" /></div>`,
+      `<div class="line"><input type="date" name="day" value="${day}" min="${todayText()}" max="${dueDay()}" aria-label="새 목표일" /></div>`,
     ),
     remove: () => proposeForm(() => ({ kind: 'remove', taskId: t.id }), removeEffect(t.id)),
     handover: () => proposeForm(() => ({ kind: 'handover', taskId: t.id }), `${nameOf(w.doer)}님을 뺀 나머지가 정해요. 통과되면 맡을 사람을 새로 찾아요.`),

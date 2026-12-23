@@ -5,6 +5,7 @@ import { bindFiles, outputText, taskRow } from './taskRow'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
 import { suggestRebalance } from '../ai/assign'
 import { round1 } from '../core/fair'
+import { canTake } from '../core/help'
 import { addSubTopic, addTask, addTopic, askHelp, say } from '../state/project'
 import {
   allTasks, contribution, locked, me, memberById, memberProgress, quest, reviewers, state, subProgress, waitingFor,
@@ -68,7 +69,7 @@ export const minePanel = (): HTMLElement => {
   const groups: [title: string, tasks: Task[], none?: string][] = [
     ['돕겠다는 사람이 있어요', offered],
     ['확인해 주세요', tasks.filter((t) => works[t.id].status === 'submitted' && reviewers(t.id).includes(id))],
-    ['맡을 사람을 찾아요', tasks.filter((t) => !works[t.id].doer)],
+    ['맡을 사람을 찾아요', tasks.filter((t) => canTake(works[t.id], id))],
     ['도움이 필요해요', tasks.filter((t) => works[t.id].doer !== id && works[t.id].help && !works[t.id].help!.declined.includes(id))],
     [
       '할 일',

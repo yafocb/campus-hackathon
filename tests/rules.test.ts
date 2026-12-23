@@ -124,6 +124,20 @@ test('날짜는 혼자 바꿀 수 없고, 정해진 결과가 기록에 남는�
   assert.equal(dueDay(), '2027-01-20')
 })
 
+test('지난 날짜로 바꿔서 남을 늦은 사람으로 만들 수 없다', () => {
+  const t = allTasks().find((x) => turn(x.id).kind === 'doer' && x.ownerId !== 'm1')!
+  assert.throws(() => propose({ kind: 'day', taskId: t.id, day: '2026-12-18' }, '빨리요'), /지난 날짜/)
+  assert.throws(() => propose({ kind: 'due', day: '2026-12-22', time: '18:00' }, '빨리요'), /지난 날짜/)
+  // 답을 모으는 사이에 그날이 지나도 바뀌지 않는다
+  const day = state.plan.days[t.id]
+  propose({ kind: 'day', taskId: t.id, day: '2026-12-24' }, '하루 만에 끝내요')
+  as(others('m1', t.ownerId!)[0], () => vote(quest().motions[0].id, true))
+  pass(WAIT_DAYS)
+  settle()
+  assert.equal(quest().motions[0].end?.passed, false)
+  assert.equal(state.plan.days[t.id], day)
+})
+
 test('다른 프로젝트를 보는 동안 기한이 지난 제안도 답한 사람끼리 정해 반영된다', () => {
   const q = quest()
   const id = task('보고서 초안').id
@@ -200,6 +214,26 @@ test('연락 끊긴 팀원: 돌아와서 계속하겠다고 하면 이틀을 더
   as(a, () => propose({ kind: 'handover', taskId: id }, '또 늦었어요'))
   as(b, () => vote(quest().motions.at(-1)!.id, true))
   assert.equal(task(title).ownerId, '')
+})
+
+test('연락 끊긴 팀원: 넘긴 작업을 바로 다시 맡아 시간을 벌 수 없고, 새 담당자를 도와서만 돌아온다', () => {
+  const title = '설문 문항 만들기'
+  const id = task(title).id
+  const doer = task(title).ownerId!
+  const [a, b] = others(doer)
+  mock.timers.setTime(new Date(`${dayOf(title)}T18:00:00+09:00`).getTime() + WAIT_DAYS * DAY)
+  as(a, () => propose({ kind: 'handover', taskId: id }, '답이 없어요'))
+  as(b, () => vote(quest().motions.at(-1)!.id, true))
+  assert.throws(() => as(doer, () => takeTask(id)), /넘기기로 한 작업/)
+  const asked = (who: string) => as(who, () => inbox()).some((x) => x.kind === 'open' && x.quest === quest())
+  assert.ok(asked(b) && !asked(doer))
+  as(b, () => {
+    takeTask(id)
+    askHelp(id)
+  })
+  as(doer, () => offerHelp(id))
+  as(b, () => answerHelp(id, doer, true))
+  assert.equal(task(title).ownerId, doer)
 })
 
 test('확인할 사람이 사라져도 멈추지 않는다', () => {

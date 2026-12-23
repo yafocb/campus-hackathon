@@ -19,6 +19,8 @@ export interface Work {
   judges?: { ids: string[]; at: number }
   /** 늦은 뒤에 시간을 더 달라고 한 적이 있는지 */
   extended?: boolean
+  /** 팀이 이 사람에게서 넘기기로 했다. 새로 맡은 사람이 나오면 지운다 */
+  left?: string
 }
 
 export type Works = Record<string, Work>

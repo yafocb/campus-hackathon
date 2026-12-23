@@ -2,6 +2,7 @@ import type { AppState, Member, Quest, Screen, Task } from './types'
 import { applyToMembers, fillTopics } from '../core/adapter'
 import { daysUntil, LAST_TIME, todayText, type DateKind, type Deadline } from '../core/dates'
 import { newProfile, type Profile } from '../core/growth'
+import { canTake } from '../core/help'
 import { planFrom } from '../core/plan'
 import { contributionOf, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Turn } from '../core/progress'
 import type { PlanTask } from '../core/types'
@@ -243,7 +244,7 @@ export const inbox = (id = me().id): Ask[] =>
         const ask = (kind: Ask['kind'], who: string): Ask => ({ kind, quest, task, who })
         if (w.status === 'submitted') return reviewers(task.id, quest).includes(id) ? [ask('review', w.doer)] : []
         if (w.status === 'done') return []
-        if (!w.doer) return [ask('open', '')]
+        if (!w.doer) return canTake(w, id) ? [ask('open', '')] : []
         if (w.doer !== id) return w.help && ![...w.help.offers, ...w.help.declined].includes(id) ? [ask('help', w.doer)] : []
         const taking = !w.extended && openMotions(task.id, quest).find((m) => m.change.kind === 'handover')
         return [...(w.help?.offers.map((who) => ask('offer', who)) ?? []), ...(taking ? [ask('keep', taking.by)] : [])]

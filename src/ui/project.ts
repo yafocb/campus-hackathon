@@ -2,7 +2,7 @@ import { dday, esc, h, pct, shortDay } from './dom'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { copyButton, noticeText } from './share'
 import { miniForm, openIn, proposeForm } from './votes'
-import { DATE_NAMES } from '../core/dates'
+import { DATE_NAMES, todayText } from '../core/dates'
 import { TITLE_MAX } from '../core/growth'
 import { finalChecks } from '../core/terms'
 import { worldOf } from '../core/worlds'
@@ -65,7 +65,7 @@ const projectPage = (): HTMLElement => {
   head.querySelector<HTMLButtonElement>('#due')?.addEventListener('click', () => openIn(head.querySelector<HTMLElement>('.slot')!, 'due', () => proposeForm(
     (d) => ({ kind: 'due', day: String(d.get('day')), time: String(d.get('time')) }),
     '남은 작업의 목표일도 다시 잡아요.',
-    `<div class="line"><input type="date" name="day" value="${dueDay()}" aria-label="새 제출일" /><input type="time" name="time" value="${dueTime()}" aria-label="새 제출 시각" /></div>`,
+    `<div class="line"><input type="date" name="day" value="${dueDay()}" min="${todayText()}" aria-label="새 제출일" /><input type="time" name="time" value="${dueTime()}" aria-label="새 제출 시각" /></div>`,
   )))
   if (!locked() && noticeText(q)) head.appendChild(copyButton('단톡방에 알릴 말 복사', () => noticeText(q)))
   main.appendChild(head)

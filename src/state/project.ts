@@ -251,6 +251,9 @@ export const losesTrophy = (taskId: string): boolean => {
 
 /* ---------------- 팀 제안: 혼자 정할 수 없는 일 ---------------- */
 
+/** 지난 날로 바꾸면 담당자는 늦은 사람이 되고, 팀은 그 일을 바로 넘길 수 있게 된다 */
+const badDay = (day: string): string => (!day ? '날짜를 골라 주세요' : day < todayText() ? '지난 날짜로는 바꿀 수 없어요' : '')
+
 /** 지금은 이렇게 바꿀 수 없는 이유. 바꿀 수 있으면 빈 글자 */
 const blocked = (c: Change): string => {
   const { works, removed } = state.plan
@@ -263,9 +266,9 @@ const blocked = (c: Change): string => {
       return works[c.taskId] && canHandOver(c.taskId) ? '' : `목표일이 ${WAIT_DAYS}일 넘게 지난 작업만 넘길 수 있어요`
     case 'day':
       if (works[c.taskId]?.status !== 'todo') return '아직 올리지 않은 작업의 목표일만 바꿀 수 있어요'
-      return c.day && c.day <= dueDay() ? '' : '목표일은 최종 제출일보다 늦을 수 없어요'
+      return badDay(c.day) || (c.day <= dueDay() ? '' : '목표일은 최종 제출일보다 늦을 수 없어요')
     case 'due':
-      return c.day ? '' : '날짜를 골라 주세요'
+      return badDay(c.day)
     case 'scrap':
       return ''
   }
