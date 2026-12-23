@@ -22,6 +22,8 @@ export class Avatar {
   block = 0
   /** 자리에서 일하는 중. 걷다가 멈추면 노트북을 편다 */
   busy = false
+  /** 책상에 앉아 일할 때 그림을 띄우는 높이(월드 단위). 책상 위로 머리·몸통·손이 보이게 장소마다 맞춘다 */
+  sitLift = 0
   /** 감정 표현이나 축하처럼 잠깐 하는 동작 */
   mood?: Pose
   private paper = newPaper()
@@ -85,7 +87,11 @@ export class Avatar {
 
     this.play(walking ? (this.speed > 6 ? 'run' : 'walk') : (this.mood ?? (this.busy ? 'work' : 'idle')), dt)
     stand(this.paper, lean)
-    this.anchor.set(p.x, (TALL + 0.35) * lean * this.group.scale.y, p.z)
+    // 책상에 앉아 일할 때는 그림을 띄워 책상 위로 머리·몸통·손이 보이게 한다 (하반신은 책상이 가린다)
+    const seated = this.pose === 'work'
+    if (seated) this.paper.position.y += this.sitLift * lean
+    this.ring.visible = !seated
+    this.anchor.set(p.x, (TALL + 0.35 + (seated ? this.sitLift : 0)) * lean * this.group.scale.y, p.z)
   }
 
   private play(pose: Pose, dt: number) {

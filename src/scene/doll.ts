@@ -1,5 +1,4 @@
 import { known, type Catalog, type DollPart } from '../core/doll'
-import deskSrc from '../assets/people/desk.webp'
 import starSrc from '../assets/doll/star.webp'
 import { animate, canvas, CH, CW, Q, W, type Ctx, type Pair, type Pieces, type Point } from './dollRig'
 
@@ -544,8 +543,8 @@ const dissect = (laid: Laid): Pieces => {
 
 /** 꾸민 캐릭터의 동작 그림. 원래 캐릭터의 그림과 크기와 순서가 같다 */
 export const dollSheet = async (ids: string[]): Promise<HTMLCanvasElement> => {
-  const [laid, desk, star] = await Promise.all([setOut(ids), picture(deskSrc), picture(starSrc)])
-  return animate(dissect(laid), desk, star)
+  const [laid, star] = await Promise.all([setOut(ids), picture(starSrc)])
+  return animate(dissect(laid), star)
 }
 
 const urls = memo<string>(24)

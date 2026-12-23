@@ -13,6 +13,18 @@ import { createTileMotion } from './tileMotion'
 /** 아이소메트릭 기울기(40도). 평면을 눕힐 때와 높이 보정에 쓴다 */
 const ISO = (40 * Math.PI) / 180
 const COS_ISO = Math.cos(ISO)
+/**
+ * 작업실마다 책상 그림 모양이 달라, 앉았을 때 머리·몸통·손이 책상 위로 보이도록 띄우는 높이(월드 단위) [역할 책상, 가운데 큰 책상].
+ * 책상마다 눈으로 맞춘 값. 크면 떠 보이고, 작으면 상반신이 가려진다.
+ */
+const SIT_LIFT: Record<string, [number, number]> = {
+  modern: [1.6, 1.65],
+  fantasy: [1.2, 1.75],
+  steam: [1.9, 1.7],
+  cyber: [1.4, 1.65],
+  sf: [1.45, 1.75],
+  cafe: [1.6, 1.65],
+}
 
 /** 세계관별 색 7개 [어두움, 벽돌, 중간, 밝음, 하늘, 강조, 깊음] */
 const PALETTE: Record<string, string[]> = {
@@ -692,6 +704,10 @@ export interface Room {
   desk: (x: number, z: number, lead: boolean) => void
   /** 매 프레임: 먼지 입자, 포탈, 카메라 앞 가구 투명도를 갱신한다 */
   tick: (player: THREE.Vector3, time: number) => void
+  /** 내가 앉은 책상 자리(없으면 null). 그 책상은 반투명해지지 않고 하반신을 가린다 */
+  sitAt: (pos: THREE.Vector3 | null) => void
+  /** 그 자리 책상 높이에 맞춰 캐릭터를 띄울 높이(월드 단위). 책상 위로 머리·몸통·손이 보이게 한다 */
+  sitLiftAt: (pos: THREE.Vector3) => number
   /** 내 방 가구 하나를 그림으로 놓는다. 그릴 수 있으면 true */
   furniture: (id: string, x: number, z: number, turn: number, neighbor: boolean) => boolean
   /** 물건 밑에 깔리는 접지 그림자 */
@@ -719,6 +735,10 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
   const fadeList: Flat[] = []
   const glowList: [Flat, number][] = []
   const blocks: Block[] = []
+  /** 역할 책상의 그림과 그 앉는 자리 */
+  const deskMeshes: { mesh: Flat; x: number; z: number; lead: boolean }[] = []
+  /** 내가 앉은 책상 자리 (그 책상은 투명해지지 않게 둔다) */
+  let sitting: THREE.Vector3 | null = null
   const half = shape.w / 2
   const back = -shape.d / 2
   const front = shape.d / 2
@@ -846,7 +866,19 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
     desk: (x, z, lead) => {
       const art = lead ? OFFICE[world].lead : OFFICE[world].desk
       glowPlane(group, x, z, 5, 3.1, hue, 0.16, true)
-      place({ art, x, z: z + 1.24, w: SIZE[art] * OFFICE_SCALE * (lead ? 1 : 1.06) })
+      // 역할 책상은 좌우 상관없이 같은 방향으로 둔다. 안 그러면 책상의 높은 소품(화분 등)이 한쪽에서만 앉은 사람 상반신을 가린다
+      const mesh = place({ art, x, z: z + 1.24, w: SIZE[art] * OFFICE_SCALE * (lead ? 1 : 1.06), turn: !lead && x < 0 })
+      deskMeshes.push({ mesh, x, z, lead })
+    },
+    sitAt: (pos) => {
+      sitting = pos
+    },
+    // 앉는 자리 책상의 실제 높이에서, 하반신은 책상이 가리고 머리·몸통·손은 위로 보이도록 띄울 높이를 구한다.
+    // h = 책상 그림의 월드 높이. 책상 윗선(화면)이 캐릭터 엉덩이쯤(발에서 DOT_HIP칸)에 오게 맞춘다.
+    sitLiftAt: (pos) => {
+      const d = deskMeshes.find((m) => Math.hypot(m.x - pos.x, m.z - pos.z) < 0.6)
+      const pair = SIT_LIFT[world] ?? [1.5, 1.5]
+      return pair[d?.lead ? 1 : 0]
     },
     tick: (player, time) => {
       if (still) time = 0
@@ -861,8 +893,14 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
       glowList.forEach(([g, base], i) => {
         g.material.opacity = base * (1 + 0.18 * Math.sin(time * 2 + i))
       })
+      // 내가 앉은 책상은 투명해지지 않고 하반신을 가린다
+      const seatMesh = sitting && deskMeshes.find((d) => Math.hypot(d.x - sitting!.x, d.z - sitting!.z) < 0.6)?.mesh
       // 내 캐릭터 앞을 가리는 가구는 투명하게
       for (const m of fadeList) {
+        if (m === seatMesh) {
+          m.material.opacity += (1 - m.material.opacity) * 0.3
+          continue
+        }
         const dz = m.position.z - player.z
         const blocking = dz > 0 && dz * Math.sin(ISO) < m.scale.y * COS_ISO && Math.abs(m.position.x - player.x) < Math.abs(m.scale.x) * 0.45 + 0.43
         m.material.opacity += ((blocking ? (m === portal ? 0.7 : 0.32) : 1) - m.material.opacity) * 0.22
