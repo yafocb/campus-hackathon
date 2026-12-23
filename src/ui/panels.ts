@@ -5,6 +5,7 @@ import { gauge } from './progress'
 import { tellHidden } from './hidden'
 import { copyButton, reportText } from './share'
 import { taskRow } from './taskRow'
+import { openTa } from './ta'
 import { teamChange, teamVotes } from './teamChange'
 import { bindFiles, outputText } from './viewer'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
@@ -64,6 +65,13 @@ export const minePanel = (): HTMLElement => {
   const mine = tasks.filter((t) => works[t.id].doer === id)
   const offered = mine.filter((t) => works[t.id].help?.offers.length)
   const wrap = h('div')
+
+  // 조교에게 오늘 할 일 순서를 물어보는 버튼. 누르면 조교 창의 '오늘 할 일' 탭이 열린다
+  const todayBtn = h('button', { class: 'btn sm ghost ta-today-btn' }, '🧑\u200d🏫 오늘 우선순위')
+  todayBtn.onclick = () => openTa('today')
+  const top = h('div', { class: 'mine-top' })
+  top.appendChild(todayBtn)
+  wrap.appendChild(top)
 
   const votes = locked() ? [] : myVotes()
   if (votes.length) {

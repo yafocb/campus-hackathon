@@ -31,11 +31,11 @@ const MAX_BODY = 100_000
 
 const { limits } = prompt
 
-const json = (status, body) =>
+export const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 /** 답하지 않는 까닭. 화면에 띄울 말은 src/ai/client.ts에서 정한다 */
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(status, reason) {
     super(reason)
     this.status = status
@@ -56,7 +56,7 @@ const bazeUrl = (host) => {
  * 누구에게 어떤 열쇠로 물을지. 열쇠가 하나도 없으면 null. 열쇠는 기록하거나 돌려주지 않는다.
  * AI Gateway의 열쇠는 직접 넣은 것, Vercel이 요청마다 붙여 주는 신분증(OIDC), 개발할 때 내려받은 신분증 순서로 찾는다.
  */
-const sourceOf = (request) => {
+export const sourceOf = (request) => {
   const { env } = process
   const baze = env.BAZE_API_KEY?.trim()
   if (baze) return { by: 'baze', url: bazeUrl(env.BAZE_HOST), token: baze, model: env.BAZE_MODEL?.trim() || BAZE_MODEL, least: BAZE_LEAST }
@@ -65,7 +65,7 @@ const sourceOf = (request) => {
 }
 
 /** 다른 사이트의 화면에서 보낸 요청인지 */
-const fromElsewhere = (request) => {
+export const fromElsewhere = (request) => {
   const origin = request.headers.get('origin')
   if (!origin) return false
   const here = [new URL(request.url).host, request.headers.get('host'), request.headers.get('x-forwarded-host')]
@@ -95,7 +95,7 @@ const PRIVATE = [
 ]
 
 /** 글을 가리고, 자료를 감싼 표시를 자료 안에서 닫지 못하게 한다 */
-const clean = (text) =>
+export const clean = (text) =>
   PRIVATE.reduce((t, [find, to]) => t.replace(find, to), text).replace(/<\s*\/?\s*(?:안내문|작업|조건|결과물)\s*>/g, '')
 
 /** 글이 아니면 400, 정한 길이를 넘으면 413 */
@@ -182,7 +182,7 @@ const answerIn = (data) => {
   return Array.isArray(content) ? content.map((x) => x?.text ?? '').join('') : content
 }
 
-const askAi = async ({ by, url, token, model, least }, job) => {
+export const askAi = async ({ by, url, token, model, least }, job) => {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), WAIT)
   let status = 0

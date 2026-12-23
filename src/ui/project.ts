@@ -17,6 +17,7 @@ import type { AppState } from '../state/types'
 import { topBar } from './dashboard'
 import { paint, worldPicker } from './worlds'
 import { trophyAlt, trophyUrl } from './trophyArt'
+import { mountTa, openTa } from './ta'
 
 export const PAGES: [AppState['page'], string][] = [
   ['board', '진척도'],
@@ -37,6 +38,7 @@ export const renderProject = (): HTMLElement => {
   const root = h('div', { class: 'home' })
   paint(root, worldOf(state.project.world))
   root.append(topBar(), projectPage(), demoTools())
+  mountTa(root, 'project')
   return root
 }
 
@@ -126,6 +128,11 @@ const handInForm = (): HTMLElement => {
   const terms = finalChecks(state.plan.terms)
   const box = h('section', { class: 'card pad finish' }, `<h2>모든 작업이 끝났어요</h2>
     <p class="muted">최종본을 실제로 낸 뒤에 알려 주세요. 다른 팀원이 확인하면 프로젝트를 마쳐요.</p>`)
+  if (terms.length) {
+    const check = h('button', { class: 'btn sm ghost' }, '조교와 전체 조건 확인')
+    check.onclick = () => openTa('review', 'final')
+    box.appendChild(check)
+  }
   const form = miniForm(
     `${terms.length ? `<fieldset class="checklist"><legend>최종본이 조건에 맞는지 확인해 주세요</legend>
        ${terms.map((c) => `<label><input type="checkbox" value="${esc(c)}" /> ${esc(c)}</label>`).join('')}</fieldset>` : ''}

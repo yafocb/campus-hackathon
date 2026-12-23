@@ -13,6 +13,7 @@ import './ui/weather.css'
 import './ui/trophy.css'
 import './ui/touch.css'
 import './ui/light.css'
+import './ui/ta.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
