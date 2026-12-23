@@ -37,8 +37,9 @@ import { paintTheme } from './ui/theme'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { normalizeTrophies } from './state/trophy'
-import { applyNickname, firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
-import { auth, bindNaverApply, initNaver, onAuthChange } from './state/auth'
+import { firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
+import { restoreGuest } from './state/account'
+import { initNaver, onAuthChange } from './state/auth'
 import { syncReveal } from './ui/trophyReveal'
 import { syncAmbience } from './ambience'
 
@@ -155,22 +156,20 @@ if (firstVisit) seedDemo()
 else settle()
 // 예전·예시 저장 데이터의 트로피에 조합이 없거나 깨졌으면 메운다 (기존 기록은 그대로 둔다)
 normalizeTrophies()
+// 로그인 유지: 이 탭에 게스트가 로그인돼 있으면 그 계정으로 되돌린다 (네이버는 initNaver가 맡는다)
+const restored = restoreGuest()
 // 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
-if (!startRoute()) state.screen = 'login'
+if (!startRoute() && !restored) state.screen = 'login'
 watchFocus(app)
 watchNews()
 subscribe(render)
 watchNotices()
 
-// 네이버 로그인(설정이 있을 때만). 로그인되면 그 닉네임으로 앱 전체가 입장한다.
-bindNaverApply((_naverId, nickname) => {
-  auth.mode = 'naver'
-  applyNickname(nickname)
-})
 // 네이버 인증 상태(준비 중/오류/닉네임 필요)가 바뀌면 로그인 화면만 다시 그린다
 onAuthChange(() => {
   if (state.screen === 'login') render()
 })
+// 네이버 세션이 있으면 그 계정으로 입장하고, 없으면 게스트 로그인을 그대로 둔다
 void initNaver()
 
 render()

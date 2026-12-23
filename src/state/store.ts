@@ -330,19 +330,6 @@ export const goHome = () => {
   go('home')
 }
 
-/**
- * 로그인에서 정한 닉네임 하나를 앱 전체(나)의 이름으로 삼고 대시보드로 간다.
- * 게스트 로그인과 네이버 로그인이 함께 쓴다. 공용 서버(room-server)도 이 이름(me().name)으로 입장한다.
- */
-export const applyNickname = (nick: string) => {
-  const first = state.people[0]
-  first.name = nick
-  for (const m of state.people) m.isMe = m === first
-  state.host = first.id
-  state.panel = null
-  goHome()
-}
-
 /** 프로젝트를 연다. 처음에는 진척도를, 할 일을 눌러 들어왔으면 그 할 일을 보여 준다 */
 export const openProject = (id = state.current, page: AppState['page'] = 'board') => {
   state.current = id

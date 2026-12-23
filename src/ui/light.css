@@ -66,13 +66,7 @@
 /* 원래 색조를 지키면서 글자로 읽힐 만큼만 어둡게 한다. 이 계산을 모르는 옛 브라우저에서는 둘레의 글자색이 된다 */
 [data-theme='light'] .dyed { color: oklch(from var(--dye) 0.48 0.14 h); }
 
-[data-theme='light'] .gate {
-  --gate-card: #fffffff5;
-  --gate-line: #5d72a2;
-  --gate-field: #f3f6fd;
-  --gate-edge: #8493b8;
-  --gate-sub: #505d7c;
-}
+/* 로그인(관문)은 포크 일러스트 위 고정 디자인이라 밝은 화면에서도 색을 바꾸지 않는다 */
 
 /* 알림 한 줄(toast.css)은 바탕을 어두운 색으로 적어 두어서 여기서 맞춘다 */
 [data-theme='light'] .toast { background: #ffffff; }
