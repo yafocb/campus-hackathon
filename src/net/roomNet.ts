@@ -8,7 +8,7 @@
  *
  * 받은 값은 그대로 그림 주소나 HTML에 넣지 않는다. 닉네임은 글자로만, 겉모습 id는 앱이 가진 목록으로만 그린다.
  */
-import { Interpolator, RoomClient, type Action, type Look, type PeerState, type RoomTarget } from '../../room-client/index'
+import { Interpolator, RoomClient, type Action, type Emote, type Look, type PeerState, type RoomTarget } from '../../room-client/index'
 import { dollIn } from '../core/doll'
 import { lookFor, suitOf } from '../state/growth'
 import { me, profileOf } from '../state/store'
@@ -119,9 +119,26 @@ export class RoomNet {
     this.sig = ''
   }
 
-  /** 지금 내 자리·바라보는 쪽·동작을 알린다 (room-client가 초당 4번으로 묶고, 안 바뀌면 안 보낸다) */
+  /**
+   * 섬에서 쓰는 보내기: 좌표를 정수로 반올림하고 걷기/서 있기만 보낸다.
+   * 섬은 좌표 단위가 커서(수백) 반올림해도 티가 안 난다.
+   */
   send(x: number, y: number, face: number, moving: boolean): void {
     this.client?.move(Math.round(x), Math.round(y), face < 0 ? -1 : 1, moving ? 'walk' : ('idle' as Action))
+  }
+
+  /**
+   * 작업실에서 쓰는 보내기: 좌표가 -12~12쯤이라 반올림하면 한 걸음씩 튄다. 소수 둘째 자리까지 보내고,
+   * 걷기·뛰기·앉아서 일하기·서 있기를 그대로 보낸다. (room-client가 초당 4번으로 묶고, 안 바뀌면 안 보낸다)
+   */
+  sendPose(x: number, y: number, face: number, a: Action): void {
+    const round2 = (n: number) => Math.round(n * 100) / 100
+    this.client?.move(round2(x), round2(y), face < 0 ? -1 : 1, a)
+  }
+
+  /** 감정표현을 다른 사람에게 보낸다 (👋 👏 ❤️ ☕) */
+  sendEmote(e: Emote): void {
+    this.client?.emote(e)
   }
 
   /** 겉모습이 바뀌었으면 알린다 (안 바뀌었으면 보내지 않는다) */

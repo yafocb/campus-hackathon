@@ -29,6 +29,13 @@ class TeamNet extends RoomNet {
 
 export const team = new TeamNet()
 
+/**
+ * 이 기기의 주인 id. 서버에 보내는 uid와 "내 것 빼기"의 기준이다.
+ * me()는 "지금 보는 사람"이라 가상 팀원으로 바꿀 수 있어, 그걸 쓰면 다른 사람 화면에서 내가 사라진다.
+ * 주인은 언제나 state.people[0]이다.
+ */
+export const ownUid = (): string => state.people[0].id
+
 /** 이 프로젝트의 진짜 팀원 id 집합 (가상 팀원과 나간 사람은 뺀다) */
 export const realTeamIds = (): Set<string> => new Set(teamOf(quest()).filter((m) => isReal(m.id)).map((m) => m.id))
 
@@ -47,7 +54,7 @@ export interface TeamDrawPeer {
 export const teamDrawList = (): TeamDrawPeer[] => {
   const q = quest()
   const rows = [...team.peers.values()].map((p) => ({ id: p.state.id, uid: p.state.uid, lastMoveAt: p.lastMoveAt }))
-  const chosen = pickTeamPeers(rows, realTeamIds(), me().id)
+  const chosen = pickTeamPeers(rows, realTeamIds(), ownUid())
   const out: TeamDrawPeer[] = []
   for (const [peerId, uid] of chosen) {
     const member = q.team.includes(uid) ? teamOf(q).find((m) => m.id === uid) : undefined
@@ -68,7 +75,9 @@ export const inSharedOffice = (): boolean =>
 export const syncTeam = (): void => {
   if (inSharedOffice()) {
     const code = quest().project.inviteCode
-    team.connect(code, me().name, myLook(), me().id)
+    // uid는 이 기기의 주인(ownUid). 이름·옷은 보는 사람(me)의 것으로 보내되, 다른 사람은 그리기에
+    // 쓰지 않고(프로젝트의 그 팀원 것을 쓴다) 참고만 한다.
+    team.connect(code, me().name, myLook(), ownUid())
     team.setLook(myLook())
   } else {
     team.disconnect()

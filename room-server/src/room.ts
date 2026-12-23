@@ -183,8 +183,9 @@ export class Room extends DurableObject<Env> {
     // 들어올 때 알려 준 지금 자리(있으면). 다른 사람 화면에서 (0,0) 구석이 아니라 제자리에 바로 그려진다.
     // 형식이 틀리면 무시하고 기본값(0,0)으로 둔다 (잘못된 hello로 끊지는 않는다)
     const spawn = cleanMove(msg.at)
-    // 팀 방에서만 오는 팀원 id. 섬에서는 undefined. 형식이 틀려도 입장을 막지 않는다(그대로 undefined).
-    const uid = cleanUid(msg.uid)
+    // 팀원 id는 팀 방에서만 받는다. 섬에서는 앱이 실수로 보내도 버려서, 바뀌지 않는 이 id가
+    // 모르는 사람에게 퍼지지 않게 한다. 형식이 틀려도 입장을 막지 않는다(그대로 undefined).
+    const uid = att.meta.kind === 'team' ? cleanUid(msg.uid) : undefined
 
     // 재접속: 같은 id·비밀값을 가진 연결이 아직 있으면 그 자리를 이어받는다
     const resume = this.readResume(msg.resume)

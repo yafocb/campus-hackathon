@@ -167,6 +167,20 @@ async function main() {
     obs2.close()
   })
 
+  // C4. 섬에서는 uid를 보내도 서버가 버린다 (바뀌지 않는 id가 모르는 사람에게 퍼지지 않게)
+  await scenario('C4. 섬에서는 uid를 보내도 버려진다', async () => {
+    const obs = mk({ kind: 'island' }, '봄')
+    const leak = mk({ kind: 'island' }, '샘', 'u-should-not-leak')
+    obs.connect()
+    leak.connect()
+    await ready(obs)
+    await ready(leak)
+    await until(() => obs.getPeers().some((p) => p.id === leak.id), 4000, 'obs가 leak을 봄')
+    assert.equal(obs.getPeers().find((p) => p.id === leak.id)?.uid, undefined, '섬에서는 uid가 버려진다')
+    obs.close()
+    leak.close()
+  })
+
   // D. 잘못된 입력을 막는 동안 다른 사람은 정상으로 움직인다
   await scenario('D. 잘못된 입력을 막아도 다른 사람은 정상', async () => {
     const good1 = mk({ kind: 'island' }, 'g1')

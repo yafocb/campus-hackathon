@@ -2,7 +2,8 @@ import type * as THREE from 'three'
 import { esc, pct } from './dom'
 import { roleMeta } from '../state/roles'
 import { badgeOf, emotes, growthOf } from '../state/growth'
-import { memberProgress } from '../state/store'
+import { isReal } from '../core/shared'
+import { memberProgress, quest } from '../state/store'
 import type { Member } from '../state/types'
 import type { World } from '../scene/world'
 
@@ -67,11 +68,13 @@ export class TagLayer {
       const mp = memberProgress(m.id)
       const ratio = mp.total ? mp.done / mp.total : 0
       const mood = emotes.get(m.id)
+      // 함께 쓰는 프로젝트에서 가상 팀원은 이름 옆에 작은 표시 하나를 더해, 접속한 진짜 팀원과 구별한다
+      const npc = !!quest().shared && !isReal(m.id) ? ' <span class="npc" title="가상 팀원" style="opacity:.7;font-size:.9em">🤖</span>' : ''
       this.place(el, anchor, `
         <div class="bubble ${m.isMe ? 'mine' : ''}">${mood && mood.until > Date.now() ? mood.text : esc(m.status)}</div><br />
         <span class="who" style="border-color:${m.avatarColor}">
           <i style="width:7px;height:7px;border-radius:50%;background:${m.avatarColor};display:inline-block"></i>
-          Lv.${growthOf(m.id).level} ${badgeOf(m.id)} ${esc(m.name)}${meta ? ` · ${meta.emoji}` : ''}
+          Lv.${growthOf(m.id).level} ${badgeOf(m.id)} ${esc(m.name)}${npc}${meta ? ` · ${meta.emoji}` : ''}
         </span>
         <div class="bar statusbar"><i style="width:${pct(ratio)}"></i></div>
       `)
