@@ -106,6 +106,8 @@ export interface Quest {
   mode: 'ai' | 'game'
   /** 함께하는 사람의 id. 프로젝트마다 다르다 */
   team: string[]
+  /** 나간 팀원과 나간 때. 끝낸 일과 기록은 남지만 투표, 확인, 1인 몫에서는 빠진다 */
+  gone?: { id: string; at: number }[]
   project: Project
   /** 안내문에서 뽑은 할 일과 배정 결과 */
   plan: Plan

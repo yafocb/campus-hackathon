@@ -4,6 +4,7 @@ import { changeText, editText, needed, type Change, type Edit, type Motion } fro
 import { dropTask } from '../core/plan'
 import { progressOf } from '../core/progress'
 import { propose, vote } from '../state/project'
+import { teamEffect } from '../state/team'
 import { me, memberById, motionTask, quest, state, votersIn, within } from '../state/store'
 import type { Quest } from '../state/types'
 
@@ -70,6 +71,7 @@ const effect = (m: Motion, q: Quest): string => {
   if (m.change.kind === 'edit') return editEffect(m.change, q)
   if (m.change.kind === 'handover') return '통과되면 맡을 사람을 새로 찾아요.'
   if (m.change.kind === 'due') return '통과되면 남은 작업의 목표일도 다시 잡아요.'
+  if (m.change.kind === 'leave' || m.change.kind === 'join') return `통과되면 ${esc(teamEffect(m.change, q))}`
   if (m.change.kind === 'scrap') return '통과되면 작업, 결과물, 토론이 모두 지워져요.'
   return ''
 }

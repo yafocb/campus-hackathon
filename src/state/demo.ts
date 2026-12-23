@@ -53,7 +53,8 @@ const sample = (title: string): Upload =>
  */
 const step = (withMe: boolean): boolean => {
   const { tasks, works, result } = state.plan
-  const actors = state.members.filter((m) => withMe || !m.isMe).map((m) => m.id)
+  const crew = () => state.members.filter((m) => withMe || !m.isMe).map((m) => m.id)
+  let actors = crew()
   const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id].doer === id ? result!.points[t.id] : 0), 0)
   const lightest = (ids: string[]): string | undefined => [...ids].sort((a, b) => burden(a) - burden(b))[0]
   let moved = false
@@ -66,6 +67,8 @@ const step = (withMe: boolean): boolean => {
     const voter = votersIn(m).find((id) => actors.includes(id) && !(id in m.votes))
     if (voter) act(voter, () => vote(m.id, true))
   }
+  // 방금 통과된 제안으로 팀원이 바뀌었을 수 있다
+  actors = crew()
   for (const { id } of tasks) {
     const w = works[id]
     if (!w) continue

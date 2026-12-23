@@ -63,9 +63,13 @@ const multOf = (plan: Plan): Record<string, number> => {
   return Object.fromEntries(plan.tasks.map((t) => [t.id, byRoot.get(rootOf(t)) ?? 1]))
 }
 
+/** 맡길 수 없는 조합: 거부권과 이의. 나누기 전에 거부한 작업은 두 조각 모두에 걸린다 */
+export const refusedOf = (plan: Plan): { personId: string; taskId: string }[] =>
+  [...Object.entries(plan.vetoes).map(([personId, taskId]) => ({ personId, taskId })), ...plan.refusals]
+    .flatMap((b) => plan.tasks.filter((t) => rootOf(t) === b.taskId || t.id === b.taskId).map((t) => ({ personId: b.personId, taskId: t.id })))
+
 export const assignPlan = (plan: Plan, people: Person[]): AssignResult => {
   const piecesOf = (root: string) => plan.tasks.filter((t) => rootOf(t) === root).map((t) => t.id)
-  const blocked = [...Object.entries(plan.vetoes).map(([personId, taskId]) => ({ personId, taskId })), ...plan.refusals]
   return assignFairly({
     people,
     tasks: plan.tasks,
@@ -73,7 +77,7 @@ export const assignPlan = (plan: Plan, people: Person[]): AssignResult => {
     fixed: Object.fromEntries(
       plan.auctions.flatMap((a) => (a.winner && a.by ? piecesOf(a.taskId).map((id) => [id, { personId: a.winner!, by: a.by! }]) : [])),
     ),
-    blocked: blocked.flatMap((b) => piecesOf(b.taskId).map((taskId) => ({ ...b, taskId }))),
+    blocked: refusedOf(plan),
   })
 }
 
