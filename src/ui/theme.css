@@ -178,13 +178,6 @@ button.frame:hover { border-color: var(--mint); }
 .tag.desk b { font-family: var(--head); font-weight: 400; font-size: 16px; color: var(--mint); }
 .tag kbd { padding: 1px 6px; border: 1.5px solid var(--mint); border-radius: 6px; font: inherit; }
 @media (hover: none) { .tag kbd { display: none; } }
-/* 평소엔 말풍선을 숨기고(마우스 올리면 보임), 이름표만 둔다 */
-.tag.quiet:not(.desk) .who { pointer-events: auto; }
-.tag.quiet:not(:hover) .bubble, .tag.quiet:not(:hover) br { display: none; }
-.tag .who { font-size: 14px; padding: 4px 9px; }
-.tag .statusbar { width: 82px; height: 3px; margin-top: 2px; }
-/* 공간 가장자리를 살짝 어둡게 (비네트) */
-#stage:after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 53%, rgba(18, 8, 36, 0.12) 83%, rgba(15, 7, 31, 0.32)); }
 
 @media (max-width: 1140px) {
   .dock button { width: 66px; font-size: 14px; }
