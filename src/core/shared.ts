@@ -128,6 +128,8 @@ export const putPack = (s: Saved, pack: Pack): void => {
 const enter = (pack: Pack, me: Member, profile: Profile, what: string, now: number) => {
   pack.people[me.id] = personOf(me)
   pack.profiles[me.id] = profile
+  // 나갔던 사람이 돌아오면 나간 사람에서 뺀다. 두 곳에 다 있으면 마칠 때 경험치를 두 번 받는다
+  if (pack.quest.gone) pack.quest.gone = pack.quest.gone.filter((g) => g.id !== me.id)
   pack.quest.log.push({ at: now, who: me.id, what })
   return pack
 }

@@ -322,6 +322,19 @@ test('자리: 가상 팀원의 일을 이어받고, 아무도 남의 자리를 �
   assert.throws(() => addSeat(after, late, newProfile(), 7), /이미 시작한/)
 })
 
+test('자리: 나갔던 사람이 초대 코드로 돌아오면 나간 사람에서 빠진다', () => {
+  const left = copy(pack(base))
+  left.quest.gone = [{ id: 'u-guest', at: 1 }, { id: 'u-other', at: 2 }]
+  left.people['u-guest'] = { ...left.people.m2, id: 'u-guest', name: '민트' }
+  const back = takeSeat(left, 'm2', guest, newProfile())
+  assert.deepEqual(back.quest.gone, [{ id: 'u-other', at: 2 }])
+  assert.equal(back.quest.team.filter((id) => id === 'u-guest').length, 1)
+  // 그사이 다른 기기가 고친 것과 합쳐도 되살아나지 않는다
+  const other = copy(left)
+  other.quest.log.push({ at: 9, who: 'm1', what: '이름을 바꿨어요' })
+  assert.deepEqual(mergePack(left, back, other).quest.gone, [{ id: 'u-other', at: 2 }])
+})
+
 test('자리: 들어오는 순간 다른 기기에서 그 가상 팀원으로 한 일도 들어온 사람의 것이 된다', () => {
   open(base)
   const t = allTasks().find((x) => x.ownerId === 'm2' && turn(x.id).kind === 'doer') ?? allTasks().find((x) => x.ownerId === 'm2')!

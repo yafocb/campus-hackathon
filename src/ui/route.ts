@@ -54,7 +54,12 @@ const leave = () => {
 
 /* ---------------- 상태 ↔ 주소 ---------------- */
 
-const draft = () => state.quests.find((q) => !q.startedAt)
+/** 만들던 프로젝트. 초대받은 것까지 둘이면 마지막으로 보던 것이다 */
+let making = ''
+const draft = () => {
+  const drafts = state.quests.filter((q) => !q.startedAt)
+  return drafts.find((q) => q.id === state.current) ?? drafts.find((q) => q.id === making) ?? drafts[0]
+}
 
 /** 주소가 가리키는 화면이 아직 있는지 */
 const alive = (address: string): boolean => {
@@ -65,6 +70,7 @@ const alive = (address: string): boolean => {
 
 const routeNow = (screen: Route['screen']): Route => {
   const { current, page, place, panel } = state
+  if (isMaking(screen)) making = current
   if (screen === 'project') return { screen, quest: current, page }
   if (screen === 'workspace') return { screen, place, panel: panel ?? '', page: panel === 'tasks' && page === 'all' ? page : '' }
   return { screen, step: inner?.screen === screen ? inner.now + 1 : 0 }

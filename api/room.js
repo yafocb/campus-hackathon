@@ -157,7 +157,8 @@ const answer = async (request) => {
 export default {
   async fetch(request) {
     const { url, token } = store()
-    if (!url || !token) return json({ ready: false }, 503)
+    // 저장소를 연결하지 않은 것은 고장이 아니다. 쓸 수 있는지 묻는 말에는 그대로 답하고, 나머지만 거절한다
+    if (!url || !token) return json({ ready: false }, request.method === 'GET' && !new URL(request.url).search ? 200 : 503)
     return answer(request).catch(() => json({ ready: false, error: 'store' }, 503))
   },
 }

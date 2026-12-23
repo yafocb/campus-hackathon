@@ -653,7 +653,7 @@ export const finishProject = (title: string) => {
   const name = hide(title.trim() || q.project.name).slice(0, TITLE_MAX)
   const won = winners()
   // 나간 사람은 트로피는 없지만, 끝낸 일의 경험치는 그대로 가져간다
-  for (const m of [...teamOf(q), ...goneOf(q)]) {
+  for (const m of new Set([...teamOf(q), ...goneOf(q)])) {
     const p = profileOf(m.id)
     const got = contribution(m.id, q).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
     p.xp += got

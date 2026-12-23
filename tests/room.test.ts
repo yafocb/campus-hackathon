@@ -34,7 +34,11 @@ const CODE = 'ABC234'
 
 test('저장소를 연결하지 않았으면 준비되지 않았다고 알린다', async () => {
   delete process.env.KV_REST_API_URL
-  for (const r of [await get(), await get(`?code=${CODE}`), await post({ code: CODE, v: 0, data: data(1) })]) {
+  // 쓸 수 있는지 묻기만 하는 것은 오류가 아니다. 브라우저 기록에 빨간 줄을 남기지 않는다
+  const asked = await get()
+  assert.equal(asked.status, 200)
+  assert.deepEqual(await asked.json(), { ready: false })
+  for (const r of [await get(`?code=${CODE}`), await post({ code: CODE, v: 0, data: data(1) })]) {
     assert.equal(r.status, 503)
     assert.deepEqual(await r.json(), { ready: false })
   }

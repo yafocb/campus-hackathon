@@ -7,6 +7,7 @@ import { suitOf } from './growth'
 import { fileKey, TEAM_MAX } from './project'
 import { FILE_MAX, getRoom, isReady, postRoom, sendFile, type Reply } from './remote'
 import { getFile, ownerId } from './save'
+import { alertsWanted } from './seen'
 import { emit, go, lookAs, openProject, profileOf, quest, state, subscribe, teamOf } from './store'
 import { edit, stored } from './sync'
 
@@ -20,6 +21,8 @@ import { edit, stored } from './sync'
 export const online = { ready: null as boolean | null, linked: true, at: 0 }
 
 const POLL = 4000
+/** 다른 창을 보는 동안 묻는 간격. 알림을 켜 둔 사람만 묻는다 */
+const AWAY = 60_000
 const SOON = 500
 
 /* ---------------- 이 기기의 주인 ---------------- */
@@ -261,8 +264,11 @@ export const startRooms = (fn: () => void): void => {
   void sync('look')
   subscribe(soon)
   let turn = 0
+  let asked = Date.now()
   setInterval(() => {
-    if (document.visibilityState !== 'visible') return
+    const away = document.visibilityState !== 'visible'
+    if (away && !(alertsWanted() && Date.now() - asked >= AWAY)) return
+    asked = Date.now()
     void sync('tick')
     // 처음에 연결이 안 됐으면 가끔 다시 물어본다
     if (!online.ready && ++turn % 8 === 0) void check()
