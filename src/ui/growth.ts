@@ -147,7 +147,7 @@ const dollSection = (): string => {
       <p class="muted small">부위를 눌러 꾸며 보세요.</p>
       <button class="btn sm" data-key="doll-reset" data-dollreset ${cur ? '' : 'disabled'}>원래 캐릭터로</button>
     </div></div>
-    <nav class="tabs doll-tabs">${TABS.map(([title], i) =>
+    <nav class="tabs doll-tabs" aria-label="꾸밀 부위">${TABS.map(([title], i) =>
       `<button data-dolltab="${i}" data-key="dolltab-${i}" aria-selected="${i === dollTab}">${esc(title)}</button>`).join('')}</nav>
   </div>`
   const body = dollTab === 0 ? setsGrid(cat, cur) : slotsGrid(cat, cur, dollTab)
@@ -161,11 +161,11 @@ export const lookPanel = (): HTMLElement => {
     autoTab = false
   }
   wrap.innerHTML = `
-    <nav class="tabs look-tabs">
+    <nav class="tabs look-tabs" aria-label="옷장">
       <button data-look="char" data-key="tab-char" aria-selected="${lookTab === 'char'}">캐릭터</button>
       <button data-look="doll" data-key="tab-doll" aria-selected="${lookTab === 'doll'}">꾸미기</button>
     </nav>
-    ${lookTab === 'char' ? charSection() : dollSection()}`
+    <div>${lookTab === 'char' ? charSection() : dollSection()}</div>`
 
   wrap.querySelectorAll<HTMLButtonElement>('[data-look]').forEach((b) => (b.onclick = () => {
     lookTab = b.dataset.look as 'char' | 'doll'
@@ -242,7 +242,7 @@ export const roomPanel = (): HTMLElement => {
     const there = itemAt(room, x, z)
     const name = there ? nameOf(there.id) : ''
     return `<button data-x="${x}" data-z="${z}" data-item="${there?.id ?? ''}" aria-pressed="${!!there && there.id === picked}"
-      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" ${mine ? '' : 'disabled'}>${esc(name.replace('🏆 ', '🏆'))}</button>`
+      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" title="${esc(name)}" ${mine ? '' : 'disabled'}><span>${esc(name.replace('🏆 ', '🏆'))}</span></button>`
   }).join('')
 
   wrap.innerHTML = `
@@ -254,7 +254,7 @@ export const roomPanel = (): HTMLElement => {
         <div class="chips">${things.map((b) => `<button class="chip pick" data-pick="${b.id}" aria-pressed="${b.id === picked}">
           ${esc(b.name)}${room.some((p) => p.id === b.id) ? ' ✓' : ''}</button>`).join('')}</div>`
       : `<p class="muted small">${esc(host.name)}님의 방이에요. 구경만 할 수 있어요.</p>`}
-    <div class="cells" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
+    <div class="cells ${size.w > 6 ? 'big' : ''}" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
     ${mine ? `<div class="pair">
       <button class="btn sm" id="turn" ${placed ? '' : 'disabled'}>돌리기</button>
       <button class="btn sm" id="take" ${placed ? '' : 'disabled'}>치우기</button>

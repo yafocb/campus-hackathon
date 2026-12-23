@@ -1,13 +1,14 @@
 import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
+import { basis, gauge } from './progress'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { soundButton } from './soundButton'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
 import {
-  daysLeft, emit, enterSpace, goHome, inbox, joined, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
+  canLookAs, daysLeft, emit, enterSpace, goHome, inbox, joined, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
   switchOffice, VIEW_NAMES, worldHere,
 } from '../state/store'
 import type { AppState } from '../state/types'
@@ -18,7 +19,7 @@ let lookWasOpen = false
 type Panel = NonNullable<AppState['panel']>
 
 /** 창마다 쓰는 아이콘(theme.css의 .ico)과 제목 */
-const PANELS: Record<Panel, [icon: string, title: string]> = {
+export const PANELS: Record<Panel, [icon: string, title: string]> = {
   space: ['house', '공간'],
   tasks: ['tasks', '내 할 일'],
   team: ['team', '팀'],
@@ -29,7 +30,7 @@ const PANELS: Record<Panel, [icon: string, title: string]> = {
 }
 
 /** 아래쪽 메뉴. 작업실은 팀이 함께 보는 곳, 내 방은 레벨과 트로피로 꾸미는 곳이다 */
-const DOCK: Record<AppState['place'], Panel[]> = {
+export const DOCK: Record<AppState['place'], Panel[]> = {
   office: ['space', 'tasks', 'team', 'chat', 'look'],
   room: ['space', 'room', 'trophy', 'look'],
 }
@@ -52,17 +53,18 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
     <div class="hud-l">
       <button class="frame" id="leave">← 나가기 <kbd>Esc</kbd></button>
       <button class="frame" id="toMain">메인 <kbd>H</kbd></button>
-      <button class="frame" id="here" aria-label="${esc(land.place)}, 공간 바꾸기"><i class="ico cup"></i>${esc(land.place)}<i class="caret"></i></button>
+      <button class="frame" id="here" aria-label="${esc(land.place)}, 공간 바꾸기"><i class="ico cup"></i><span>${esc(land.place)}</span><i class="caret"></i></button>
       ${started && office ? `<label class="frame"><i class="dot"></i><select id="quest" aria-label="프로젝트">${startedQuests()
         .map((q) => `<option value="${q.id}" ${q.id === state.current ? 'selected' : ''}>${esc(q.project.name)}</option>`)
         .join('')}</select></label>` : ''}
     </div>
-    ${started && office && !quest().finishedAt ? `<span class="frame due"><i class="ico timer"></i>마감 <b class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</b></span>` : '<span></span>'}
+    ${started && office && !quest().finishedAt ? `<span class="frame due"><i class="ico timer"></i><span class="word">마감</span> <b class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</b></span>` : '<span></span>'}
     <div class="hud-r">
       <span class="frame" id="level"><i class="ico star"></i>Lv.${grown.level}
         <span class="bar"><i style="width:${pct(grown.ratio)}"></i></span>
-        ${grown.next === null ? '최고 레벨' : `${grown.xp}/${grown.next}`}</span>
-      <label class="frame"><select id="lookAs" aria-label="보는 사람">${state.members
+        <span class="xp">${grown.next === null ? '최고 레벨' : `${grown.xp}/${grown.next}`}</span></span>
+      ${started && office ? `<span class="frame team-mini" title="${basis()} 끝">팀 <b>${pct(prog)}</b>${gauge()}</span>` : ''}
+      <label class="frame"><select id="lookAs" aria-label="보는 사람">${state.members.filter(canLookAs)
         .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`)
         .join('')}</select></label>
     </div>`
@@ -131,7 +133,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
 }
 
 const teamRate = (ratio: number) =>
-  `<span class="between">팀 진행률 <b>${pct(ratio)}</b></span><span class="bar"><i style="width:${pct(ratio)}"></i></span>`
+  `<span class="between" title="${basis()} 끝">팀 진행률 <b>${pct(ratio)}</b></span>${gauge()}<small class="muted">${basis()} 끝</small>`
 
 /** 메뉴를 누르면 열리는 창 */
 const openWindow = (panel: Panel): HTMLElement => {
@@ -144,7 +146,7 @@ const openWindow = (panel: Panel): HTMLElement => {
   if (panel === 'space') body.appendChild(spacePanel())
   else if (panel === 'tasks') {
     const all = state.page === 'all'
-    const tabs = h('nav', { class: 'tabs' })
+    const tabs = h('nav', { class: 'tabs', 'aria-label': '할 일 보기' })
     tabs.innerHTML = [['mine', '내 할 일'], ['all', '전체 작업']]
       .map(([k, label]) => `<button data-page="${k}" aria-selected="${(k === 'all') === all}">${label}</button>`)
       .join('')

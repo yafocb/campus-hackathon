@@ -1,0 +1,43 @@
+/* 결과물 보기와 확인 (viewer.ts), 작업 고치기 (taskEdit.ts) */
+
+/* 올린 결과물. 파일 이름과 할 수 있는 일을 한 버튼에 담는다 */
+.result { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; padding: 5px 11px; border: 1.5px solid var(--line-strong); border-radius: 9px; background: var(--panel-solid); color: var(--text); text-align: left; text-decoration: none; overflow-wrap: anywhere; }
+/* 테두리가 있어서, 글자 버튼처럼 바깥 여백을 줄이면 위아래 글을 덮는다 */
+.link.result { margin-block: 0; }
+.result b { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.result:hover { border-color: var(--mint); }
+.need { color: var(--amber); }
+.need:empty { display: none; }
+
+/* ---------- 결과물 창 ---------- */
+.viewer { width: min(880px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; overflow: hidden; border: 2px solid var(--frame); border-radius: var(--radius); background: var(--panel-solid); color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.viewer[open] { display: flex; flex-direction: column; }
+.viewer::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.viewer header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 8px 12px 18px; border-bottom: 2px solid var(--line); }
+.viewer header > div { min-width: 0; }
+.viewer h2 { margin: 0; font: 700 18px/1.4 var(--sans); }
+.viewer p { margin: 0; font-size: 14px; line-height: 1.6; }
+.viewer .x { flex: 0 0 auto; min-width: 40px; min-height: 40px; color: var(--cream); font-size: 17px; line-height: 1; }
+.viewer .view { flex: 1 1 auto; display: grid; gap: 12px; min-height: 120px; padding: 18px; overflow: auto; overscroll-behavior: contain; }
+.viewer .view > p { place-self: center; text-align: center; }
+.viewer .view:focus-visible { outline-offset: -4px; }
+.viewer img { max-width: 100%; max-height: 68dvh; margin: auto; border-radius: 8px; object-fit: contain; }
+.viewer iframe { width: 100%; height: 68dvh; border: 0; border-radius: 8px; background: var(--row); }
+.viewer pre { margin: 0; font: 15px/1.7 var(--sans); white-space: pre-wrap; }
+.viewer footer { display: flex; justify-content: flex-end; padding: 12px 18px; border-top: 2px solid var(--line); }
+.viewer footer .btn { text-decoration: none; }
+
+/* ---------- 작업 고치기 ---------- */
+.conds { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.conds legend { margin-bottom: 6px; padding: 0; color: var(--muted); }
+.conds ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.conds .line { flex-wrap: nowrap; }
+.conds .link { justify-self: start; }
+
+/* 손가락으로 누르는 기기에서는 44px보다 작은 버튼을 두지 않는다 */
+@media (pointer: coarse) {
+  .result, .viewer .x, .viewer footer .btn, .conds .link, .conds .x, .task .x, .task .act .btn, .task .checklist label, .mini-form :is(.line, .hours) input { min-height: 44px; }
+  .viewer .x, .conds .x, .task .x { min-width: 44px; }
+  .conds .link { padding: 0 4px; }
+  .task .checklist label { align-items: center; }
+}

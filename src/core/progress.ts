@@ -38,8 +38,8 @@ export interface Round extends Output {
   at: number
   /** 다시 부탁받은 내용 */
   back?: { by: string; at: number; missing: string[]; note: string }
-  /** 확인한 사람 */
-  ok?: { by: string; at: number }
+  /** 확인한 사람. days는 늦게 올라온 만큼 함께 밀린 목표일의 [밀리기 전, 밀린 뒤] */
+  ok?: { by: string; at: number; days?: Record<string, [was: string, now: string]> }
 }
 
 /** 이만큼 되돌아온 작업은 다른 팀원에게 판단을 맡길 수 있다 */
@@ -93,6 +93,22 @@ export const accept = (w: Work, by: string, reviewers: string[], missing: string
   return { ...w, status: 'done', rounds }
 }
 
+/** 확인을 취소할 수 없는 이유. 취소할 수 있으면 빈 글자. next는 이 작업을 이어받는 작업들 */
+export const cancelBlock = (w: Work, by: string, next: Work[]): string => {
+  const ok = w.status === 'done' ? w.rounds.at(-1)?.ok : undefined
+  if (!ok) return '확인이 끝난 작업이 아니에요'
+  if (ok.by !== by) return '확인한 사람만 취소할 수 있어요'
+  return next.some((x) => x.rounds.length) ? '이어받은 작업에 결과물이 올라와서 취소할 수 없어요' : ''
+}
+
+/** 잘못 누른 확인을 거둔다. 진척도와 경험치는 끝난 작업에서 계산하므로 함께 내려간다 */
+export const unaccept = (w: Work, by: string, next: Work[]): Work => {
+  const no = cancelBlock(w, by, next)
+  if (no) throw new Error(no)
+  const { ok: _ok, ...last } = w.rounds.at(-1)!
+  return { ...w, status: 'submitted', rounds: [...w.rounds.slice(0, -1), last] }
+}
+
 /** 완료 조건에 없는 취향은 되돌릴 이유가 되지 않는다. 채우지 못한 조건이 하나는 있어야 한다 */
 export const sendBack = (w: Work, by: string, reviewers: string[], missing: string[], note: string, now = Date.now()): Work => {
   const rounds = answer(w, by, reviewers, { back: { by, at: now, missing, note: note.trim() } })
@@ -142,12 +158,36 @@ export const turnOf = (task: PlanTask, tasks: PlanTask[], works: Works, people: 
   return { kind: 'doer', who: [w.doer] }
 }
 
+/** 진척도 화면에서 쓰는 작업의 상태: 완료, 확인 대기, 늦음, 지금 할 일, 맡을 사람 없음, 다음 차례 */
+export type Phase = 'done' | 'review' | 'late' | 'now' | 'open' | 'next'
+
+export const phaseOf = (kind: Turn['kind'], late: boolean): Phase => {
+  if (kind === 'done') return 'done'
+  if (late) return 'late'
+  return kind === 'review' ? 'review' : kind === 'open' ? 'open' : kind === 'before' ? 'next' : 'now'
+}
+
+/**
+ * 오늘이 되기 전에 끝냈어야 하는 몫 0~1 (작업 시간 가중).
+ * 진척도와 나란히 놓으면 계획보다 앞섰는지 뒤처졌는지 보인다.
+ */
+export const plannedRatio = (tasks: Pick<PlanTask, 'id' | 'hours'>[], days: Record<string, string>, today: string): number => {
+  const sum = (xs: Pick<PlanTask, 'hours'>[]) => xs.reduce((a, t) => a + t.hours, 0)
+  return tasks.length ? sum(tasks.filter((t) => !!days[t.id] && days[t.id] < today)) / sum(tasks) : 0
+}
+
 /* ---------------- 진척도와 기여 ---------------- */
 
 /** 0~1. 작업 시간으로 가중한다 */
 export const progressOf = (tasks: PlanTask[], works: Works): number => {
   const all = tasks.reduce((a, t) => a + t.hours, 0)
   return all ? tasks.filter((t) => works[t.id].status === 'done').reduce((a, t) => a + t.hours, 0) / all : 0
+}
+
+/** 퍼센트의 근거. 작업 수가 아니라 시간으로 세기 때문에, 화면에서는 두 시간을 함께 적는다 */
+export const hoursOf = (tasks: PlanTask[], works: Works): { done: number; all: number } => {
+  const sum = (xs: PlanTask[]) => xs.reduce((a, t) => a + t.hours, 0)
+  return { done: sum(tasks.filter((t) => works[t.id].status === 'done')), all: sum(tasks) }
 }
 
 /** 캐릭터 상태창에 띄울 한 줄 */

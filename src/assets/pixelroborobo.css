@@ -6,9 +6,13 @@
  * 글꼴: 픽셀로보로보체(Pixelroborobo), © babaisyou531@gmail.com, SIL Open Font License 1.1
  *   제작자: https://babaisyou531.wixsite.com/pixelroborobo
  *   라이선스 전문: 같은 폴더의 OFL.txt
+ *
+ * 잘못 그려진 문장 부호는 쓰지 않고 본문 글꼴에 맡긴다:
+ *   · 는 마침표로, ` 는 말줄임표로, + 와 * 는 뭉개진 점으로, ★ 은 고양이 얼굴로 나오고, 따옴표는 여는 것과 닫는 것이 같다.
  */
 @font-face {
   font-family: Pixelroborobo;
   src: url('./pixelroborobo.woff') format('woff');
   font-display: swap;
+  unicode-range: U+20-21, U+23-26, U+28-29, U+2C-5F, U+61-7E, U+2026, U+3131-3163, U+AC00-D7A3;
 }

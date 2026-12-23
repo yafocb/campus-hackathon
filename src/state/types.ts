@@ -102,10 +102,14 @@ export interface Activity {
 /** 프로젝트 하나에 딸린 모든 것 */
 export interface Quest {
   id: string
+  /** 처음 온 사람이 둘러보게 채워 둔 예시 (demo.ts) */
+  demo?: true
   /** ai: 역량 테스트부터, game: 테스트 없이 기피 업무 게임부터 */
   mode: 'ai' | 'game'
   /** 함께하는 사람의 id. 프로젝트마다 다르다 */
   team: string[]
+  /** 나간 팀원과 나간 때. 끝낸 일과 기록은 남지만 투표, 확인, 1인 몫에서는 빠진다 */
+  gone?: { id: string; at: number }[]
   project: Project
   /** 안내문에서 뽑은 할 일과 배정 결과 */
   plan: Plan
@@ -118,6 +122,8 @@ export interface Quest {
   /** 최종 결과물을 실제로 냈다고 알린 사람. 다른 팀원이 확인해야 프로젝트를 마친다 */
   handed?: { by: string; at: number; where: string }
   finishedAt?: number
+  /** 초대 코드로 함께 쓰는 프로젝트. seats는 가상 팀원의 자리에 들어온 사람(옛 id → 새 id), files는 서버에도 올려 둔 결과물 */
+  shared?: { seats: Record<string, string>; files: string[] }
 }
 
 /**
@@ -130,7 +136,7 @@ export type Screen = 'login' | 'home' | 'project' | 'landing' | 'brief' | 'surve
 export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'chat'> {
   screen: Screen
   /** 프로젝트 화면에서 보는 탭 */
-  page: 'mine' | 'all' | 'team' | 'files' | 'chat'
+  page: 'board' | 'mine' | 'all' | 'team' | 'files' | 'chat'
   /** 3D 공간에서 있는 곳과, 방에 있을 때 그 방의 주인 */
   place: 'office' | 'room'
   host: string
