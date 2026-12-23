@@ -18,6 +18,15 @@ const DEFAULT_URL = 'wss://mogak-room-server.spartzros.workers.dev'
 const envUrl = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ROOM_SERVER_URL
 export const ROOM_URL = (envUrl && envUrl.trim()) || DEFAULT_URL
 
+/** 받은 감정표현이 떠 있는 시간(ms) */
+export const EMOTE_MS = 2500
+/**
+ * 감정표현이 사라질 시각. 반드시 벽시계(Date.now)로 적는다.
+ * 이름표(tags.ts)와 포즈(space.ts)·로컬 emotes 표(growth.ts)가 모두 Date.now로 견주기 때문이다.
+ * performance.now로 적으면 값이 훨씬 작아 받자마자 "이미 지난 것"이 되어 화면에 안 뜬다.
+ */
+export const emoteUntil = (now = Date.now()): number => now + EMOTE_MS
+
 export interface NetPeer {
   state: PeerState
   interp: Interpolator
@@ -94,7 +103,7 @@ export class RoomNet {
       const peer = this.peers.get(id)
       if (peer) peer.state.look = lk
     })
-    client.on('emote', ({ id, e }) => this.emotes.set(id, { e, until: performance.now() + 2500 }))
+    client.on('emote', ({ id, e }) => this.emotes.set(id, { e, until: emoteUntil() }))
     client.on('leave', (id) => {
       this.peers.delete(id)
       this.emotes.delete(id)

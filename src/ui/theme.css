@@ -228,6 +228,13 @@ button.frame:hover { border-color: var(--mint); }
 .tag.desk b { font-size: 15px; color: var(--mint); }
 .tag kbd { padding: 1px 6px; border: 1.5px solid var(--mint); border-radius: 6px; font: inherit; }
 @media (hover: none) { .tag kbd { display: none; } }
+/* 긴 닉네임은 이름 칸에서만 끝을 …로 줄인다(레벨·역할은 그대로). 섬 이름표와 같은 방식 */
+.tag .who .nm { display: inline-block; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* 가상 팀원 표시: 작아도 읽히는 글자 칸 */
+.tag .who .npc { margin-left: 2px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--frame); background: color-mix(in srgb, var(--frame) 20%, transparent); vertical-align: 1px; }
+/* 서 있을 때 내 책상 위 '내 자리' 표시(누를 수 없음) */
+.tag.spot { display: grid; justify-items: center; padding: 5px 11px; border: 2px dashed var(--mint); border-radius: 11px; background: rgba(15, 23, 41, 0.82); color: var(--mint); font-size: 13px; opacity: 0.9; pointer-events: none; }
+.tag.spot b { color: var(--mint); font-size: 13px; }
 
 @media (max-width: 1140px) {
   .dock button { width: 66px; font-size: 14px; }
