@@ -155,7 +155,11 @@ export class Room extends DurableObject<Env> {
     }
   }
 
-  private async onHello(ws: WebSocket, att: Att, msg: { v?: unknown; nick?: unknown; look?: unknown; resume?: unknown }): Promise<void> {
+  private async onHello(
+    ws: WebSocket,
+    att: Att,
+    msg: { v?: unknown; nick?: unknown; look?: unknown; at?: unknown; resume?: unknown },
+  ): Promise<void> {
     if (att.pid) return this.strike(ws, true) // 이미 입장함
 
     if (msg.v !== PROTOCOL_VERSION) {
@@ -173,6 +177,9 @@ export class Room extends DurableObject<Env> {
       this.sendTo(ws, { t: 'error', code: 'bad-look' })
       return this.closeSoon(ws, CLOSE.BAD_HELLO)
     }
+    // 들어올 때 알려 준 지금 자리(있으면). 다른 사람 화면에서 (0,0) 구석이 아니라 제자리에 바로 그려진다.
+    // 형식이 틀리면 무시하고 기본값(0,0)으로 둔다 (잘못된 hello로 끊지는 않는다)
+    const spawn = cleanMove(msg.at)
 
     // 재접속: 같은 id·비밀값을 가진 연결이 아직 있으면 그 자리를 이어받는다
     const resume = this.readResume(msg.resume)
@@ -180,8 +187,19 @@ export class Room extends DurableObject<Env> {
       const old = this.ctx.getWebSockets().find((w) => w !== ws && this.getAtt(w)?.pid === resume.id && this.getAtt(w)?.key === resume.key)
       if (old) {
         const oldAtt = this.getAtt(old)!
-        // 마지막 위치를 이어받고, 이번에 보낸 닉네임·겉모습으로 갱신
-        const next: Att = { ...att, pid: oldAtt.pid, key: oldAtt.key, nick, look, x: oldAtt.x, y: oldAtt.y, dir: oldAtt.dir, a: oldAtt.a }
+        // 자리를 이어받고, 이번에 보낸 닉네임·겉모습으로 갱신.
+        // 끊긴 사이 앱은 혼자 움직였을 수 있으므로, 알려 준 지금 자리(at)가 있으면 그 값을 쓴다.
+        const next: Att = {
+          ...att,
+          pid: oldAtt.pid,
+          key: oldAtt.key,
+          nick,
+          look,
+          x: spawn?.x ?? oldAtt.x,
+          y: spawn?.y ?? oldAtt.y,
+          dir: spawn?.dir ?? oldAtt.dir,
+          a: spawn?.a ?? oldAtt.a,
+        }
         ws.serializeAttachment(next)
         // 옛 연결에게 "다른 창이 이어받음"을 알리고 닫는다 (옛 창은 비밀값으로 다시 붙지 않는다)
         try {
@@ -213,7 +231,17 @@ export class Room extends DurableObject<Env> {
 
     const pid = this.newPid()
     const key = crypto.randomUUID().replace(/-/g, '')
-    const next: Att = { ...att, pid, key, nick, look, x: 0, y: 0, dir: 0, a: 'idle' }
+    const next: Att = {
+      ...att,
+      pid,
+      key,
+      nick,
+      look,
+      x: spawn?.x ?? 0,
+      y: spawn?.y ?? 0,
+      dir: spawn?.dir ?? 0,
+      a: spawn?.a ?? 'idle',
+    }
     ws.serializeAttachment(next)
     this.sendTo(ws, this.welcome(next))
     this.broadcast({ t: 'joined', peer: this.peerOf(next) }, ws)

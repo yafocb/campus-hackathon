@@ -12,7 +12,7 @@
  *  - Emote:  src/state/growth.ts 의 EMOTES
  */
 
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 
 /* ──────────────────────────────── 값의 종류 ──────────────────────────────── */
 
@@ -120,6 +120,8 @@ export interface HelloMsg {
   v: number
   nick: string
   look: Look
+  /** 들어올 때의 지금 자리(알면). 서버가 이 값으로 처음 위치를 잡아 다른 사람 화면의 (0,0) 구석 깜빡임을 없앤다 */
+  at?: { x: number; y: number; dir: number; a: Action }
   /** 재접속이면 지난 번 받은 id와 비밀값 */
   resume?: { id: string; key: string }
 }

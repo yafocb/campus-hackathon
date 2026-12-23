@@ -20,6 +20,8 @@ const BASE = process.env.ROOM_WS ?? 'ws://localhost:8787'
 const ORIGIN = 'http://localhost:5174'
 const N = Number(process.env.N ?? 30)
 const DURATION_S = Number(process.env.DURATION_S ?? 180)
+// 가만히 서 있는 사람 수. 이들은 초당 60번 같은 자리에서 move(idle)를 불러도 메시지를 거의 안 보내고 끊기지 않아야 한다
+const STAND = Number(process.env.STAND ?? Math.min(5, Math.max(0, N - 2)))
 const WS = makeNodeWS(ORIGIN)
 const look: Look = { suit: 'varsity' }
 const now = () => performance.now()
@@ -45,6 +47,17 @@ async function main() {
   console.log('\n[섬 넘침 확인]')
   const clients: RoomClient[] = []
   for (let i = 0; i < N; i++) clients.push(mk(`u${i}`))
+  // 서 있는 사람: u0(관찰자)과 맨 끝(빈자리 채우기에서 바뀜)을 뺀 앞쪽 몇 명
+  const standers = new Set<number>()
+  for (let i = 1; i <= STAND && i < N - 1; i++) standers.add(i)
+  const standPos = new Map<number, { x: number; y: number }>()
+  for (const i of standers) {
+    const pos = { x: 100 + i * 20, y: 300 }
+    standPos.set(i, pos)
+    // 붙기 전에 자리를 알려 제자리에서 그려지고(at), 첫 move도 0개가 되게 한다
+    clients[i].move(pos.x, pos.y, 0, 'idle')
+  }
+  console.log(`  (그중 서 있는 사람 ${standers.size}명: ${[...standers].map((i) => 'u' + i).join(', ') || '없음'})`)
   clients.forEach((c) => c.connect())
   for (const c of clients) await until(() => c.state === 'online', 20000, `u 온라인`)
   const islandNos = clients.map((c) => c.islandNo)
@@ -106,10 +119,21 @@ async function main() {
   let sentByOthers = 0
   const beforeMoves = clients.map((c) => c.stats.moves)
 
+  // 서 있는 사람: 초당 60번 같은 자리에서 move(idle)를 부른다 (브라우저 매 프레임 흉내)
+  const standTick = setInterval(() => {
+    for (const i of standers) {
+      const c = clients[i]
+      if (c.state !== 'online') continue
+      const p = standPos.get(i)!
+      c.move(p.x, p.y, 0, 'idle')
+    }
+  }, 16)
+
   const tick = setInterval(() => {
     const t = Date.now() / 1000
     clients.forEach((c, i) => {
       if (c.state !== 'online') return
+      if (standers.has(i)) return // 서 있는 사람은 standTick이 따로 돌본다
       const st = starts[i]
       // 완만한 원 궤도로 돌아다닌다 (좌표가 매번 달라 지연 측정 키가 겹치지 않게)
       st.a += 0.08
@@ -129,11 +153,16 @@ async function main() {
     console.log(`  … ${left}초 남음, 지금까지 지연 샘플 ${latencies.length}개, 끊김 ${disconnects}`)
   }
   clearInterval(tick)
-  // 모두 멈춤
-  clients.forEach((c) => c.move(0, 0, 0, 'idle'))
+  clearInterval(standTick)
+  // 서 있던 사람이 이 구간에 보낸 위치 수 (초당 60번 불렀어도 0에 가까워야 한다)
+  const standMovesDuring = [...standers].reduce((a, i) => a + (clients[i].stats.moves - beforeMoves[i]), 0)
+  // 걷던 사람만 멈춤
+  clients.forEach((c, i) => {
+    if (!standers.has(i)) c.move(0, 0, 0, 'idle')
+  })
   await sleep(500)
 
-  sentByOthers = clients.reduce((a, c, i) => a + (i === 0 ? 0 : c.stats.moves - beforeMoves[i]), 0)
+  sentByOthers = clients.reduce((a, c, i) => a + (i === 0 || standers.has(i) ? 0 : c.stats.moves - beforeMoves[i]), 0)
 
   // ── 결과 ──
   const totalMoves = clients.reduce((a, c) => a + c.stats.moves, 0)
@@ -150,6 +179,13 @@ async function main() {
   const dropRate = sentByOthers ? (1 - received / sentByOthers) * 100 : 0
   console.log(`  빠진(또는 묶이며 합쳐진) 이동: ${(sentByOthers - received).toLocaleString()}개 (${dropRate.toFixed(1)}%)`)
   console.log(`  끊긴 연결: ${disconnects}`)
+  if (standers.size) {
+    const perStander = standMovesDuring / standers.size
+    console.log(
+      `  서 있는 사람 ${standers.size}명이 ${DURATION_S}초 동안 초당 60번 move(idle)를 불렀을 때 실제로 보낸 위치: ${standMovesDuring}개 (1인당 ${perStander.toFixed(2)}개)` +
+        ` ${standMovesDuring === 0 ? 'OK (가만히=0개)' : perStander <= 1 ? 'OK (거의 0)' : 'NO — 너무 많음'}`,
+    )
+  }
 
   // ── 시험 #7: 무료 한도 계산 ──
   // 들어오는 메시지만 요금(요청 수)에 들어간다: 이동 + hello 등. ping은 자동 응답이라 방을 깨우지 않는다.

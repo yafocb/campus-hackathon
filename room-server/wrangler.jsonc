@@ -16,8 +16,10 @@
   "vars": {
     // 연결을 받을 웹페이지 주소 (쉼표로 여러 개). localhost와 아래 프리뷰 정규식은 코드에서 따로 허용한다
     "ALLOWED_ORIGINS": "https://campus-hackathon-wine.vercel.app",
-    // 이 프로젝트의 Vercel 프리뷰 주소 형태
-    "PREVIEW_ORIGIN_RE": "^https://campus-hackathon-[a-z0-9-]+\\.vercel\\.app$",
+    // 이 프로젝트의 Vercel 프리뷰 주소만. 끝이 반드시 "-campus-hackathon.vercel.app"(이 팀의 고유 스코프).
+    // 스코프 이름은 Vercel 전체에서 유일하므로, 이름이 비슷한 남의 프로젝트(campus-hackathon-*.vercel.app)는 걸러진다.
+    // 실제 형태: campus-hackathon-<배포해시>-campus-hackathon.vercel.app
+    "PREVIEW_ORIGIN_RE": "^https://campus-hackathon-[a-z0-9-]+-campus-hackathon\\.vercel\\.app$",
     // 섬 하나 정원, 팀 작업실 정원(책상 7개), 섬 번호 상한
     "ISLAND_CAP": "30",
     "TEAM_CAP": "7",

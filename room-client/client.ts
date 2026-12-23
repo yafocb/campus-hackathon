@@ -51,6 +51,14 @@ export interface RoomClientOptions {
   WebSocketImpl?: typeof WebSocket
 }
 
+/** 위치·방향·동작 한 묶음 (보냄 여부 판단과 입장 시 제자리 표시에 쓴다) */
+interface PosState {
+  x: number
+  y: number
+  dir: number
+  a: Action
+}
+
 /** 다른 사람의 움직임 한 건 */
 export interface PeerMove {
   id: string
@@ -102,13 +110,21 @@ export class RoomClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private pingTimer: ReturnType<typeof setInterval> | null = null
 
-  // 이동 묶어 보내기
+  // 이동 묶어 보내기 (최대 초당 4번, 안 바뀌면 안 보냄, 마지막 상태는 꼭 전달)
   private moveTimer: ReturnType<typeof setTimeout> | null = null
   private pendingMove: MoveMsg | null = null
-  private lastSentAction: Action | null = null
+  /** 마지막으로 실제 보낸 위치·방향·동작. 같은 값이면 다시 보내지 않는다 */
+  private lastSent: PosState | null = null
+  /** move()로 마지막에 알린 지금 상태. 입장·재접속 때 hello에 담아 제자리에서 그려지게 한다 */
+  private lastState: PosState | null = null
+  /** 마지막으로 보낸 시각(ms). 이동 전송 속도를 초당 4번으로 막는다 */
+  private lastSendAt = 0
 
   /** 보낸 메시지 수 (무료 한도 가늠용). ping은 서버가 자동 응답으로 받아 방을 깨우지 않는다 */
   readonly stats = { moves: 0, pings: 0, other: 0 }
+
+  /** 마지막으로 서버가 보낸(또는 전송이 끊긴) 종료 코드. 시험·점검에서 끊김 원인을 센다 */
+  private _lastCloseCode: number | null = null
 
   constructor(options: RoomClientOptions) {
     this.opts = { maxIsland: 50, ...options }
@@ -130,6 +146,11 @@ export class RoomClient {
 
   get id(): string | null {
     return this.selfId
+  }
+
+  /** 마지막 종료 코드 (끊긴 적 없으면 null). 시험·점검 스크립트가 끊김 종류를 센다 */
+  get lastCloseCode(): number | null {
+    return this._lastCloseCode
   }
 
   /**
@@ -232,10 +253,18 @@ export class RoomClient {
     // 지난 소켓의 뒤늦은 이벤트가 새 소켓을 건드리지 않도록 identity로 거른다
     ws.onopen = () => {
       if (this.ws !== ws) return
-      // 버전·닉네임·겉모습·(재접속이면) 비밀값을 보낸다
+      // 버전·닉네임·겉모습·(아는 경우) 지금 자리·(재접속이면) 비밀값을 보낸다.
+      // at을 담으면 다른 사람 화면에서 (0,0) 구석이 아니라 제자리에서 바로 그려진다.
       this.stats.other++
       this.safeSend(
-        JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, nick: this.nick, look: this.look, ...(this.resume && { resume: this.resume }) }),
+        JSON.stringify({
+          t: 'hello',
+          v: PROTOCOL_VERSION,
+          nick: this.nick,
+          look: this.look,
+          ...(this.lastState && { at: this.lastState }),
+          ...(this.resume && { resume: this.resume }),
+        }),
       )
     }
     ws.onmessage = (ev: MessageEvent) => {
@@ -271,6 +300,7 @@ export class RoomClient {
 
   private onClose(code: number): void {
     this.ws = null
+    this._lastCloseCode = code
     this.stopTimers()
     // 이미 끝난 상태(가득 참·이어받김)면 닫힘 신호로 덮어쓰지 않는다
     if (this._state === 'full' || this._state === 'replaced') {
@@ -332,7 +362,10 @@ export class RoomClient {
         this.peers.clear()
         for (const p of msg.peers) this.peers.set(p.id, p)
         this.backoff = TIMING.BACKOFF_MIN_MS
-        this.lastSentAction = null
+        // 새 연결이므로 "지난번 보낸 값"을 비운다. 다음 move()는 바로 한 번 보낸다.
+        // (제자리 좌표는 입장 때 hello의 at으로 서버에 이미 전했다)
+        this.lastSent = this.lastState
+        this.lastSendAt = 0
         this.setState('online')
         this.startPing()
         this.emit('ready', { self: msg.self, peers: msg.peers, island: msg.island, cap: msg.cap })
@@ -397,21 +430,26 @@ export class RoomClient {
   /* ───────────── 보내기 ───────────── */
 
   /**
-   * 지금 위치·방향·동작을 보낸다. 걷는 중이면 초당 4번으로 묶고, 멈추면 바로 보낸다.
-   * 오프라인이면 조용히 무시한다 (앱은 혼자 계속 움직인다).
+   * 지금 위치·방향·동작을 알린다. 앱은 프레임마다(초당 수십 번) 불러도 된다.
+   *  - 지난번 보낸 값과 같으면 아무것도 보내지 않는다 → 가만히 서 있으면 메시지 0개.
+   *  - 값이 바뀌면 보내되, 걷든 멈추든 초당 4번을 넘지 않게 묶는다(규칙 위반 끊김 방지).
+   *  - 마지막으로 바뀐 값은 늦어도 한 묶음 안에 꼭 전달돼 위치가 어긋나지 않는다.
+   *  - 오프라인이면 지금 상태만 기억하고 조용히 무시한다 (앱은 혼자 계속 움직이고,
+   *    다시 붙을 때 이 값을 hello에 담아 제자리에서 그려진다).
    */
   move(x: number, y: number, dir: number, a: Action): void {
-    this.pendingMove = { t: 'move', x, y, dir, a }
-    const moving = a === 'walk' || a === 'run'
-    const changed = a !== this.lastSentAction
-    if (!moving || changed) {
-      // 멈춤이나 동작 바뀜은 바로 보내 마지막 위치를 맞춘다
-      this.flushMove()
-      if (moving) this.ensureMoveTimer()
-      else this.stopMoveTimer()
-    } else {
-      this.ensureMoveTimer()
+    const next: PosState = { x, y, dir, a }
+    this.lastState = next
+    // 입장(welcome)이 끝나 online일 때만 보낸다. 그 전(connecting)에는 기억만 한다.
+    // 다음 입장/재접속의 hello가 이 값(at)으로 제자리를 맞추므로 미리 보낼 필요가 없다.
+    if (this._state !== 'online') return
+    if (this.lastSent && posEq(this.lastSent, next)) {
+      // 지난번 보낸 값 그대로면 보낼 것이 없다 (예약돼 있던 묶음도 치운다)
+      this.pendingMove = null
+      return
     }
+    this.pendingMove = { t: 'move', x, y, dir, a }
+    this.scheduleFlush()
   }
 
   emote(e: Emote): void {
@@ -419,27 +457,26 @@ export class RoomClient {
     this.safeSend(JSON.stringify({ t: 'emote', e }))
   }
 
-  private ensureMoveTimer(): void {
+  /** 다음 전송을 예약한다. 이미 예약돼 있으면 그대로 둔다 (초당 4번 상한을 지킨다) */
+  private scheduleFlush(): void {
     if (this.moveTimer) return
-    this.moveTimer = setInterval(() => this.flushMove(), TIMING.MOVE_INTERVAL_MS)
-  }
-
-  private stopMoveTimer(): void {
-    if (this.moveTimer) {
-      clearInterval(this.moveTimer)
+    const wait = Math.max(0, TIMING.MOVE_INTERVAL_MS - (Date.now() - this.lastSendAt))
+    this.moveTimer = setTimeout(() => {
       this.moveTimer = null
-    }
+      this.flushMove()
+    }, wait)
   }
 
   private flushMove(): void {
     const m = this.pendingMove
     if (!m) return
+    const next: PosState = { x: m.x, y: m.y, dir: m.dir, a: m.a }
     this.pendingMove = null
-    this.lastSentAction = m.a
+    if (this.lastSent && posEq(this.lastSent, next)) return // 그새 같은 값이 됨
+    this.lastSent = next
+    this.lastSendAt = Date.now()
     this.stats.moves++
     this.safeSend(JSON.stringify(m))
-    // 더 보낼 움직임이 없으면 타이머를 멈춰 둔다 (다음 move가 다시 켠다)
-    if (m.a !== 'walk' && m.a !== 'run') this.stopMoveTimer()
   }
 
   private startPing(): void {
@@ -461,7 +498,10 @@ export class RoomClient {
 
   private stopTimers(): void {
     this.stopPing()
-    this.stopMoveTimer()
+    if (this.moveTimer) {
+      clearTimeout(this.moveTimer)
+      this.moveTimer = null
+    }
     this.pendingMove = null
   }
 
@@ -475,4 +515,9 @@ export class RoomClient {
       // 보내다 끊기면 onclose가 뒤처리한다
     }
   }
+}
+
+/** 두 위치·방향·동작이 같은지 */
+function posEq(a: PosState, b: PosState): boolean {
+  return a.x === b.x && a.y === b.y && a.dir === b.dir && a.a === b.a
 }

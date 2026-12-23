@@ -71,7 +71,10 @@ export default {
     headers.set('x-room-max-islands', String(maxIslands(env)))
 
     const id = env.ROOM.idFromName(route.name)
-    const stub = env.ROOM.get(id)
+    // 데이터·실행 위치를 한국과 가까운 동북아시아로 둔다 (이용자가 한국에 몰려 있다).
+    // locationHint는 방이 "처음 만들어질 때"만 반영되고, 그 뒤에는 무시된다 → 첫 배포 전에 넣어 둬야 한다.
+    // 보장이 아니라 최선의 힌트다. 한국만 콕 집는 jurisdiction은 없다(eu/us/fedramp뿐).
+    const stub = env.ROOM.get(id, { locationHint: 'apac-ne' })
     return stub.fetch(new Request(url.toString(), { method: request.method, headers }))
   },
 }

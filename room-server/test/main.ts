@@ -40,6 +40,43 @@ const floats = new Map<string, { e: string; until: number }>() // 머리 위 감
 
 let client: RoomClient | null = null
 
+/** 점검용 숫자. Playwright가 window.__room으로 읽어 끊김·구석 깜빡임·보낸 수를 센다 */
+const dbg = { disconnects: 0, cornerHits: 0 }
+/** 서버 기본 자리(0,0)로 들어온 것을 센다 — at 수정이 들으면 0이어야 한다 */
+const cornerCheck = (p: { x: number; y: number }) => {
+  if (p.x === 0 && p.y === 0) dbg.cornerHits++
+}
+;(window as unknown as { __room: unknown }).__room = {
+  get state() {
+    return client?.state ?? 'none'
+  },
+  get peers() {
+    return peers.size
+  },
+  get moves() {
+    return client?.stats.moves ?? 0
+  },
+  get lastCloseCode() {
+    return client?.lastCloseCode ?? null
+  },
+  get disconnects() {
+    return dbg.disconnects
+  },
+  get cornerHits() {
+    return dbg.cornerHits
+  },
+  // 점검용: 화면 잠금·네트워크 깜빡임처럼 "지금 소켓만" 끊는다. client 객체·resume 값은 남아
+  // 스스로 다시 붙는다(이어받기). 시험 하네스가 setOffline보다 확실히 끊기 위해 쓴다.
+  forceDrop() {
+    const sock = (client as unknown as { ws: WebSocket | null })?.ws
+    try {
+      sock?.close(1001, 'test-drop')
+    } catch {
+      /* 무시 */
+    }
+  },
+}
+
 /* ───────────── 입장 ───────────── */
 goEl.onclick = () => {
   if (client) {
@@ -55,16 +92,27 @@ goEl.onclick = () => {
     nick,
     look,
   })
-  client.on('state', (s: ConnState) => drawStatus(s))
+  client.on('state', (s: ConnState) => {
+    drawStatus(s)
+    if (s === 'offline' || s === 'replaced' || s === 'full') dbg.disconnects++
+  })
   client.on('ready', ({ peers: ps }) => {
     peers.clear()
-    for (const p of ps) peers.set(p.id, { state: p, interp: seeded(p) })
+    for (const p of ps) {
+      cornerCheck(p)
+      peers.set(p.id, { state: p, interp: seeded(p) })
+    }
     drawStatus(client!.state)
   })
-  client.on('join', (p) => peers.set(p.id, { state: p, interp: seeded(p) }))
+  client.on('join', (p) => {
+    cornerCheck(p)
+    peers.set(p.id, { state: p, interp: seeded(p) })
+    drawStatus(client!.state) // 들어오면 사람 수를 바로 고친다
+  })
   client.on('move', (m) => {
     const peer = peers.get(m.id)
     if (!peer) return
+    cornerCheck(m)
     peer.state.x = m.x
     peer.state.y = m.y
     peer.state.dir = m.dir
@@ -79,7 +127,10 @@ goEl.onclick = () => {
   client.on('leave', (id) => {
     peers.delete(id)
     floats.delete(id)
+    drawStatus(client!.state) // 나가면 사람 수를 바로 고친다
   })
+  // 붙기 전에 지금 자리를 먼저 알려, hello의 at으로 다른 화면에서 제자리에 바로 그려지게 한다
+  client.move(Math.round(me.x), Math.round(me.y), Math.round(me.dir * 100) / 100, me.a)
   client.connect()
 }
 
