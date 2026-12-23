@@ -1,0 +1,3314 @@
+{
+  "version": 2,
+  "atlas": "atlas.png",
+  "format": "RGBA",
+  "pose": "idle-front",
+  "frameSize": [
+    128,
+    128
+  ],
+  "origin": "top-left",
+  "anchorPx": [
+    64,
+    122
+  ],
+  "characters": [
+    {
+      "id": "ta-fantasy",
+      "theme": "중세 판타지",
+      "prop": "마법책",
+      "file": "sprites/fantasy.png",
+      "original": "original/fantasy.png",
+      "frame": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-fantasy.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ta-modern",
+      "theme": "현대",
+      "prop": "클립보드",
+      "file": "sprites/modern.png",
+      "original": "original/modern.png",
+      "frame": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-modern.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-modern.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-modern.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-modern.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-modern.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-modern.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ta-steam",
+      "theme": "스팀펑크",
+      "prop": "황동 렌치",
+      "file": "sprites/steam.png",
+      "original": "original/steam.png",
+      "frame": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-steam.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-steam.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-steam.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-steam.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-steam.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-steam.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ta-cyber",
+      "theme": "사이버펑크",
+      "prop": "발광 태블릿",
+      "file": "sprites/cyber.png",
+      "original": "original/cyber.png",
+      "frame": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-cyber.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-cyber.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-cyber.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-cyber.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-cyber.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-cyber.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ta-sf",
+      "theme": "SF 펑크",
+      "prop": "행성 모형",
+      "file": "sprites/sf.png",
+      "original": "original/sf.png",
+      "frame": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-sf.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-sf.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-sf.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-sf.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-sf.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-sf.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ta-cafe",
+      "theme": "새벽 카페",
+      "prop": "커피 컵",
+      "file": "sprites/cafe.png",
+      "original": "original/cafe.png",
+      "frame": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "animations": {
+        "idle": {
+          "file": "sheets/ta-cafe.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 850
+            },
+            {
+              "rect": [
+                128,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 500
+            },
+            {
+              "rect": [
+                256,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 650
+            },
+            {
+              "rect": [
+                384,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 350
+            },
+            {
+              "rect": [
+                512,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                640,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                768,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                896,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 60
+            },
+            {
+              "rect": [
+                1024,
+                0,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "greet": {
+          "file": "sheets/ta-cafe.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                256,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                512,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 280
+            },
+            {
+              "rect": [
+                640,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                768,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                1024,
+                128,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "thinking": {
+          "file": "sheets/ta-cafe.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                256,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                384,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 380
+            },
+            {
+              "rect": [
+                512,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                640,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 240
+            },
+            {
+              "rect": [
+                768,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                896,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                1024,
+                256,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "speaking": {
+          "file": "sheets/ta-cafe.png",
+          "loop": true,
+          "onEnd": "repeat",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                256,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                384,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                512,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                640,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                896,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 110
+            },
+            {
+              "rect": [
+                1024,
+                384,
+                128,
+                128
+              ],
+              "durationMs": 90
+            }
+          ]
+        },
+        "success": {
+          "file": "sheets/ta-cafe.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                128,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 120
+            },
+            {
+              "rect": [
+                256,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 100
+            },
+            {
+              "rect": [
+                384,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                512,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                640,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 140
+            },
+            {
+              "rect": [
+                768,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 160
+            },
+            {
+              "rect": [
+                896,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 220
+            },
+            {
+              "rect": [
+                1024,
+                512,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        },
+        "error": {
+          "file": "sheets/ta-cafe.png",
+          "loop": false,
+          "onEnd": "idle",
+          "reducedMotionFrame": 0,
+          "frames": [
+            {
+              "rect": [
+                0,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            },
+            {
+              "rect": [
+                128,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 130
+            },
+            {
+              "rect": [
+                256,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                384,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                512,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 170
+            },
+            {
+              "rect": [
+                640,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 230
+            },
+            {
+              "rect": [
+                768,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 180
+            },
+            {
+              "rect": [
+                896,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 150
+            },
+            {
+              "rect": [
+                1024,
+                640,
+                128,
+                128
+              ],
+              "durationMs": 200
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "staticCatalog": "catalog-static.json",
+  "timeUnit": "ms",
+  "rectFormat": "xywh"
+}

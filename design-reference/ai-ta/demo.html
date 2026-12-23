@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mogak · AI TA</title>
+<style>
+body{background:#14172b;color:white;font:16px system-ui;max-width:980px;margin:6vh auto;padding:16px}
+button{font:inherit;border:0;border-radius:8px;padding:9px 13px;margin:4px;background:#303755;color:white;cursor:pointer}
+button[aria-pressed=true]{background:#7af1da;color:#14172b}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(256px,100%),1fr));gap:12px;margin:20px 0}
+figure{margin:0;text-align:center;background:#252a44;padding:12px 0;border-radius:12px;color:#b6c4e4}
+canvas{width:min(256px,100%);image-rendering:pixelated;display:block;margin:auto}
+</style>
+<h1>Mogak · AI TA</h1><nav></nav><main></main>
+<button id="pause">Pause</button><label><input type="checkbox" id="reduce"> Reduced motion</label>
+<script>
+const timing={"idle": [850, 500, 650, 350, 200, 60, 110, 60, 200], "greet": [100, 110, 100, 100, 280, 110, 100, 180, 200], "thinking": [200, 180, 220, 380, 240, 240, 220, 120, 200], "speaking": [100, 100, 140, 110, 100, 140, 100, 110, 90], "success": [100, 120, 100, 160, 150, 140, 160, 220, 200], "error": [200, 130, 170, 230, 170, 230, 180, 150, 200]}, names=["FANTASY", "MODERN", "STEAM", "CYBER", "SF", "CAFE"], keys=Object.keys(timing)
+const pause=document.querySelector('#pause'),reduce=document.querySelector('#reduce')
+reduce.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
+let state='idle', elapsed=0, last=performance.now(), paused=false
+const buttons=keys.map(key=>{
+ const b=document.createElement('button')
+ b.textContent=key
+ b.onclick=()=>select(key)
+ document.querySelector('nav').append(b)
+ return b
+})
+function select(key){
+ state=key;elapsed=0
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b.textContent===key))
+}
+pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause'}
+reduce.onchange=()=>select(state)
+const actors=names.map(name=>{
+ const card=document.createElement('figure'),canvas=document.createElement('canvas'),img=new Image()
+ canvas.width=canvas.height=128
+ card.append(canvas,name)
+ document.querySelector('main').append(card)
+ img.src='sheets/ta-'+name.toLowerCase()+'.png'
+ return {img,ctx:canvas.getContext('2d')}
+})
+function tick(now){
+ if(!paused&&!reduce.checked)elapsed+=now-last
+ last=now
+ const duration=timing[state].reduce((a,b)=>a+b)
+ if(elapsed>=duration){
+  if(['success','error','greet'].includes(state))select('idle')
+  else elapsed%=duration
+ }
+ let n=0,t=elapsed
+ while(t>=timing[state][n])t-=timing[state][n++]
+ for(const {img,ctx} of actors){
+  ctx.clearRect(0,0,128,128)
+  ctx.drawImage(img,n*128,keys.indexOf(state)*128,128,128,0,0,128,128)
+ }
+ requestAnimationFrame(tick)
+}
+select('idle')
+Promise.all(actors.map(a=>a.img.decode())).then(()=>{last=performance.now();requestAnimationFrame(tick)})
+</script></html>
