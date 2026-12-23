@@ -169,11 +169,11 @@ const refusalOf = (status, type) => {
   return new Refusal(502, 'failed')
 }
 
-/** 거절하면서 보낸 말. AI Gateway는 error, 베이즈는 detail에 담는다. 열쇠가 섞여 와도 남기지 않는다 */
+/** 거절하면서 보낸 말. AI Gateway는 error, 베이즈는 detail에 담는다. 베이즈가 IP를 막았으면 이 서버의 IP도 온다. 열쇠가 섞여 와도 남기지 않는다 */
 const wordsOf = (data, token) => {
   const { error, detail } = data ?? {}
-  const parts = [error?.type, detail?.code, typeof detail === 'string' ? detail : detail?.message]
-  return parts.filter((x) => typeof x === 'string' || typeof x === 'number').join(' ').replaceAll(token, '[열쇠]').slice(0, 120)
+  const parts = [error?.type, detail?.code, typeof detail === 'string' ? detail : detail?.message, detail?.data?.ip]
+  return parts.filter((x) => typeof x === 'string' || typeof x === 'number').join(' ').replaceAll(token, '[열쇠]').slice(0, 160)
 }
 
 /** 답이 글 하나가 아니라 조각으로 나뉘어 오기도 한다 */

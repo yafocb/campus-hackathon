@@ -207,7 +207,7 @@ test('베이즈: 거절한 까닭을 나눠서 알리고, 답이 조각으로 �
   const cases: [status: number, body: object, expected: ReturnType<typeof no>, logged: string][] = [
     [401, { detail: `Invalid API key. ${KEY}` }, no(503, 'not-ready'), 'Invalid API key. [열쇠]'],
     [402, { detail: { code: 6004, message: '크레딧이 없습니다' } }, no(503, 'no-credit'), '6004 크레딧이 없습니다'],
-    [403, { detail: { code: 8016, data: { ip: '10.0.0.1' } } }, no(503, 'not-ready'), '8016'],
+    [403, { detail: { code: 8016, message: 'not allowed', data: { ip: '10.0.0.1' } } }, no(503, 'not-ready'), '8016 not allowed 10.0.0.1'],
     [404, { detail: "Model 'x' not found" }, no(502, 'failed'), "Model 'x' not found"],
     [429, { detail: { code: 6005 } }, no(429, 'too-many'), '6005'],
   ]

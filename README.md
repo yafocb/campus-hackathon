@@ -67,6 +67,8 @@ AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조�
 | `BAZE_HOST` | 그 화면에 적힌 주소. `aws`나 `ncp`로 적어도 되고, 비우면 `aws`(factchat-cloud.mindlogic.ai) |
 | `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `BAZE_MODEL` |
 
+베이즈를 쓰는 기관은 접속할 수 있는 IP를 정해 둘 수 있다. Vercel 무료 요금제는 서버의 IP가 고정되지 않아서 IP 하나만 허용해서는 안 되고, 그 기관의 관리자가 이 열쇠의 IP 제한을 풀어 주어야 한다.
+
 **Vercel AI Gateway로 켜기** — 프로젝트의 신분증(OIDC)으로 묻기 때문에 따로 넣을 열쇠가 없다. 대신 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. `/api/ai`에는 `"by":"gateway"`로 나온다.
 
 | 환경 변수 (모두 안 넣어도 된다) | 쓰임 |
@@ -81,7 +83,7 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 
 | `reason` | 까닭 |
 | --- | --- |
-| `not-ready` | 열쇠가 틀렸거나 막혀 있음, 열쇠와 `BAZE_HOST`가 다른 기관의 것임, OIDC가 꺼져 있음 |
+| `not-ready` | 열쇠가 틀렸거나 꺼져 있음, 베이즈 쪽 접속 IP 규칙에 막힘(기록에 `8016`과 막힌 IP가 남는다), OIDC가 꺼져 있음 |
 | `no-credit` | 크레딧을 다 썼거나 결제 수단을 등록하지 않음 |
 | `too-many` | 한 곳에서 10분에 20번을 넘게 물었거나 AI Gateway의 한도에 걸림 |
 | `too-slow`, `failed` | 45초 안에 답이 없음, 모델 이름이 틀렸거나 AI가 잘못 답함 |
