@@ -363,8 +363,6 @@ export const createTileMotion = (): TileMotion => {
         const tex = new THREE.CanvasTexture(canvas)
         tex.colorSpace = THREE.SRGBColorSpace
         tex.magFilter = THREE.NearestFilter
-        tex.minFilter = THREE.LinearFilter
-        tex.generateMipmaps = false
         const entry: Entry = { tex, painter: null, last: -1e9, disposed: false }
         byKey.set(key, entry)
         list.push(entry)
