@@ -61,7 +61,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 기능 | 위치 |
 | --- | --- |
 | 닉네임으로 들어오기 (빈 이름, 다른 팀원과 같은 이름은 막는다) | `src/ui/gate.ts` |
-| 캠퍼스 지도 걷기: 방향키, 지도 누르기, 문 앞에서 들어가기. 포털과 등불이 움직인다 | `src/ui/campus.ts`, `src/ui/campusMotion.ts` |
+| 캠퍼스 지도 자유롭게 걷기: 방향키·WASD 8방향, 지도 눌러 길찾기, 문 앞에서 들어가기. 바다·포털·등불이 움직인다 | `src/ui/campus.ts`, `src/ui/campusLand.ts`(걸을 수 있는 땅), `src/ui/campusSea.ts`(바다), `src/ui/campusMotion.ts` |
 
 ### 역할 분담
 
@@ -182,7 +182,7 @@ src/
 │  ├─ doll.ts         파츠로 꾸민 차림의 동작 그림 (2D 동작 시트)
 │  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
-└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
+└─ ui/                gate(닉네임) · campus(지도) · campusLand(걸을 수 있는 땅) · campusSea(바다) · campusMotion(지도 움직임) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       features.css(배치) · theme.css(디자인) · campus.css(닉네임 화면과 지도)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
