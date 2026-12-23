@@ -122,7 +122,9 @@ export const mountTa = (root: HTMLElement, variant: 'workspace' | 'project') => 
   if (current) {
     root.appendChild(current.el)
     current.sync()
-    current.restoreView()
+    // 스크롤·초점은 문서에 붙은 다음 프레임에 되살린다 (붙기 전에는 먹지 않는다). 그때도 같은 창일 때만
+    const win = current
+    requestAnimationFrame(() => current === win && win.restoreView())
     if (pending) {
       current.focus(pending.tab, pending.target)
       pending = null

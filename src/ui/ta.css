@@ -3,6 +3,11 @@
  * 그림은 정수 배율·최근접 보간으로 또렷하게.
  */
 
+/* "오늘 우선순위" 버튼 줄. 바로 밑 카드에 붙지 않게 아래 여백을 둔다 */
+.mine-top {
+  margin-bottom: 10px;
+}
+
 /* ---------------- 여는 버튼 ---------------- */
 .ta-open {
   position: fixed;
@@ -378,6 +383,15 @@
     min-height: 0;
     padding: 6px;
     border-radius: 13px;
+  }
+  /* 작업실 버튼은 PC에서 .ta-open.workspace가 bottom:14px라 메뉴를 덮는다. 휴대폰에서는 메뉴 바로 위로 올린다 */
+  .ta-open.workspace {
+    right: 10px;
+    bottom: 84px;
+  }
+  /* 다른 창(패널)이 열리면 그 내용을 가리지 않게 조교 버튼을 숨긴다. 조교 창 자신 때문에는 숨지 않게 제외한다 */
+  .window:not(.ta-window) ~ .ta-open {
+    display: none;
   }
   .ta-open .ta-open-label,
   .ta-open kbd {

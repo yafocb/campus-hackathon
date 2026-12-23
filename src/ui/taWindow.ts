@@ -133,11 +133,21 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     }))
   }
 
+  /** 요청이 끝난 뒤(멈춤·오류 포함) 자료가 바뀌었으면 snap·mem을 새것으로 맞춘다 (다시 누르면 한 번에 되도록) */
+  const resync = () => {
+    const now = snapshotNow()
+    if (now.userId !== snap.userId || now.questId !== snap.questId) return
+    if (revisionOf(now) === revisionOf(snap)) return
+    snap = now
+    mem = memFor(snap)
+  }
+
   /* ---- 요청 보내기 (로컬 모의 전송: 바깥으로 나가지 않는다) ---- */
   const cancel = () => {
     ctrl?.abort()
     ctrl = null
     busy = false
+    resync()
     setNote('멈췄어요. 다시 해볼까요?', 'idle')
     renderBody()
   }
@@ -165,6 +175,7 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
         snap = now
         mem = memFor(snap)
         setNote('그사이 자료가 바뀌었어요. 다시 해 주세요.', 'idle')
+        renderTabs()
         renderBody()
         return
       }
@@ -172,6 +183,18 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
       if (mine.aborted) return
       busy = false
       ctrl = null
+      // 답이 온 뒤, 기다리는 사이 사람·프로젝트·버전이 바뀌지 않았는지 다시 본다
+      const fresh = snapshotNow()
+      if (fresh.userId !== snap.userId || fresh.questId !== snap.questId) return
+      if (revisionOf(fresh) !== req.revision) {
+        // 그사이 자료가 바뀌었다 → 옛 답을 버리고 새 자료로 맞춘 뒤 다시 하라고 안내한다
+        snap = fresh
+        mem = memFor(snap)
+        setNote('그사이 자료가 바뀌었어요. 다시 해 주세요.', 'idle')
+        renderTabs()
+        renderBody()
+        return
+      }
       setNote('답을 정리했어요.', 'speaking')
       after(res)
       renderBody()
@@ -184,6 +207,7 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
       if (mine.aborted) return
       busy = false
       ctrl = null
+      resync()
       setNote('지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'error')
       renderBody()
     }
@@ -602,6 +626,9 @@ export const createTaWindow = (onClose: () => void): TaWindow => {
     restoreView: () => {
       body.scrollTop = keepScroll
       if (!keepFocus) return
+      // 그사이 다른 곳을 직접 눌러 초점이 옮겨갔으면 뺏지 않는다. 초점이 비어 있을 때(body)만 글 칸으로 돌려놓는다
+      const active = document.activeElement
+      if (active && active !== document.body) return
       const t = body.querySelector<HTMLTextAreaElement>(keepFocus)
       if (t) {
         t.focus()

@@ -131,6 +131,8 @@ const handInForm = (): HTMLElement => {
   if (terms.length) {
     const check = h('button', { class: 'btn sm ghost' }, '조교와 전체 조건 확인')
     check.onclick = () => openTa('review', 'final')
+    // 아래 제출 상자와 너무 붙지 않게 간격을 둔다
+    check.style.marginBottom = '12px'
     box.appendChild(check)
   }
   const form = miniForm(
