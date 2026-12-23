@@ -1,6 +1,8 @@
 import { DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
-import { HALL_HALF } from './office.js'
-import { FRAMES, POSES, TALL, loadSuit, newPaper, setPaper, standPaper } from './sprites.js'
+import { FRAMES, POSES, TALL, UNIT, loadBacks, loadSuit, newPaper, setPaper, showBack, standPaper } from './sprites.js'
+
+/** 넓은 공간의 반쪽 길이 (방마다 bounds 로 다시 좁힌다) */
+const HALL_HALF = 13
 
 export const floorRing = (n, e, t, i) => {
   const s = new MeshBasicMaterial({ color: e, transparent: true, opacity: t, side: DoubleSide, depthWrite: false })
@@ -21,19 +23,24 @@ export class Actor {
     this.busy = false
     this.paper = newPaper()
     this.ring = floorRing([0.86, 1], '#ffffff', 0.85, 0.07)
+    this.shade = floorRing([0, 0.84], '#05060d', 0.35, 0.06)
+    /** 앉은 방향. null 이면 서 있다 */
+    this.sitting = null
+    this.back = null
     this.suit = ''
     this.pose = 'idle'
     this.time = Math.random() * 2
     this.left = false
     this.drawn = ''
     this.ring.material.color.set(e)
-    this.group.add(floorRing([0, 0.84], '#05060d', 0.35, 0.06), this.ring, this.paper)
+    this.group.add(this.shade, this.ring, this.paper)
     this.warp(t)
   }
   wear(e, t) {
     this.ring.material.color.set(e)
     if (t !== this.suit) {
       this.suit = t
+      if (this.back) showBack(this.back, t)
       loadSuit(t)
         .then((i) => {
           if (this.suit === t) {
@@ -68,9 +75,39 @@ export class Actor {
     }
     i.x = MathUtils.clamp(i.x, -this.bounds.x, this.bounds.x)
     i.z = MathUtils.clamp(i.z, -this.bounds.z, this.bounds.z)
-    this.play(a ? (this.speed > 6 ? 'run' : 'walk') : (this.mood ?? (this.busy ? 'work' : 'idle')), e)
-    standPaper(this.paper, t)
-    this.anchor.set(i.x, (TALL + 0.35) * t * this.group.scale.y, i.z)
+    this.show(e, t, a, this.speed > 6)
+  }
+  /** 지금 자세를 그린다. dt 초, stretch 는 카메라 각도 보정 */
+  show(dt, stretch, moving, running) {
+    const { sitting } = this
+    const at = this.group.position
+    this.ring.visible = this.shade.visible = !sitting
+    const still = sitting ? 'idle' : this.busy ? 'work' : 'idle'
+    this.play(moving ? (running ? 'run' : 'walk') : (this.mood ?? still), dt)
+    standPaper(this.paper, stretch)
+    // 앉아서 일할 때는 타자를 치듯 살짝 들썩인다
+    const typing = sitting && this.busy && !this.mood && Math.sin(this.time * 1.7) > -0.4
+    if (typing && Math.sin(this.time * 17) > 0.2) this.paper.position.y -= UNIT * 0.8 * stretch
+    const turned = sitting === 'back' && !this.mood
+    if (turned && !this.back) this.turn()
+    if (this.back) {
+      this.back.visible = turned
+      this.back.scale.y = stretch
+      this.back.position.y = this.paper.position.y
+    }
+    this.paper.visible = !turned && !!this.paper.material.map
+    this.anchor.set(at.x, (TALL + 0.35) * stretch * this.group.scale.y + at.y, at.z)
+  }
+  /** 뒷모습 준비 */
+  turn() {
+    this.back = newPaper()
+    this.group.add(this.back)
+    loadBacks()
+      .then((t) => {
+        setPaper(this.back, t)
+        showBack(this.back, this.suit)
+      })
+      .catch((e) => console.warn('뒷모습 그림을 읽지 못했습니다', e))
   }
   play(e, t) {
     this.time = e === this.pose ? this.time + t : 0

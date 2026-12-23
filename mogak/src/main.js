@@ -27,8 +27,9 @@ export const openSpace = async () => {
   if (!opening) {
     opening = true
     try {
-      const { createSpace } = await import('./space/space.js')
+      const { createSpace } = await import('./space/space.ts')
       space = createSpace(stage, tagLayer)
+      if (__DEBUG__) globalThis.__mogak = { state, space }
     } catch (n) {
       console.warn('3D 공간을 열지 못했습니다', n)
       failed = true

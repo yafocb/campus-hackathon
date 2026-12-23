@@ -1,4 +1,5 @@
 import { Mesh, MeshBasicMaterial, NearestFilter, PlaneGeometry, SRGBColorSpace, TextureLoader } from 'three'
+import backs from '../../assets/people/back.webp'
 import { PEOPLE } from '../assets/index.js'
 
 export const FRAME = { w: 100, h: 150, foot: 2, tall: 116 }
@@ -50,4 +51,27 @@ export const setPaper = (n, e) => {
 export const standPaper = (n, e) => {
   n.scale.y = e
   n.position.y = (FRAME.h / 2 - FRAME.foot) * UNIT * e
+}
+
+/** 뒷모습 시트의 옷차림 순서 (한 줄에 하나씩) */
+const BACK_ORDER = ['astro', 'cat', 'cyborg', 'elf', 'hoodie', 'mechanic', 'neon', 'pilot', 'varsity', 'witch']
+
+let backSheet
+
+/** 의자에 등을 보이고 앉을 때 쓰는 뒷모습 */
+export const loadBacks = () =>
+  (backSheet ??= loader.loadAsync(backs).then((t) => {
+    t.colorSpace = SRGBColorSpace
+    t.magFilter = NearestFilter
+    return t
+  }))
+
+export const showBack = (paper, suit) => {
+  const i = Math.max(0, BACK_ORDER.indexOf(suit))
+  const uv = paper.geometry.attributes.uv
+  uv.setXY(0, i / BACK_ORDER.length, 1)
+  uv.setXY(1, (i + 1) / BACK_ORDER.length, 1)
+  uv.setXY(2, i / BACK_ORDER.length, 0)
+  uv.setXY(3, (i + 1) / BACK_ORDER.length, 0)
+  uv.needsUpdate = true
 }

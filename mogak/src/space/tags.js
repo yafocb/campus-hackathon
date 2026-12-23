@@ -5,13 +5,10 @@ import { esc, percent } from '../ui/dom.js'
 export class Tags {
   constructor(e, t) {
     this.nodes = new Map()
-    this.desk = document.createElement('button')
-    this.onSit = () => {}
+    /** 0 이 아니면 거리와 상관없이 이 크기로 보여 준다 (그림 룸) */
+    this.flat = 0
     this.world = t
     this.layer = e
-    this.desk.className = 'tag desk'
-    this.desk.onclick = () => this.onSit()
-    e.appendChild(this.desk)
   }
   sync(e) {
     for (const t of e)
@@ -22,12 +19,6 @@ export class Tags {
         this.nodes.set(t.id, i)
       }
   }
-  offer(e, t = '') {
-    this.desk.hidden = !e
-    if (e) {
-      this.place(this.desk, e, `<span>${t}</span><b><kbd>E</kbd> 작업 시작</b>`)
-    }
-  }
   place(e, t, i) {
     const s = this.world.project(t)
     e.style.display = s.visible ? '' : 'none'
@@ -35,7 +26,7 @@ export class Tags {
     const r = this.world.camera.position.distanceTo(t)
     e.style.left = `${s.x}px`
     e.style.top = `${s.y}px`
-    e.style.scale = String(Math.min(1, Math.max(0.7, 15.5 / r)))
+    e.style.scale = String(this.flat || Math.min(1, Math.max(0.7, 15.5 / r)))
     e.style.zIndex = String(Math.round(1e3 - r * 10))
     if (e.dataset.sig !== i) {
       e.innerHTML = i

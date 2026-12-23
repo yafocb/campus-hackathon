@@ -129,7 +129,7 @@ export const workspaceView = (n = '') => {
       'WASD / 화살표로 이동',
       hasUnlock('run') ? '<b>Shift</b> 달리기' : '',
       hasUnlock('emote') ? '<b>1~4</b> 감정 표현' : '',
-      s ? '책상 앞에서 <b>E</b> 눌러 작업 시작' : '',
+      '가까이 가서 <b>E</b> 눌러 쓰기',
     ]
     e.appendChild(el('div', { class: 'hint' }, A.filter(Boolean).join(' · ')))
   }

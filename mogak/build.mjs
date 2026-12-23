@@ -66,7 +66,7 @@ export const bundle = async ({ minify = true } = {}) => {
     format: 'esm',
     legalComments: 'inline',
     alias: { three: join(HERE, 'vendor/three.r171.js') },
-    define: { __BUILD__: JSON.stringify(info) },
+    define: { __BUILD__: JSON.stringify(info), __DEBUG__: String(!minify) },
   })
   const css = await esbuild.build({ ...common, entryPoints: [join(HERE, 'src/style.css')] })
   const meta = `<meta name="mogak-build" content="source=${info.source}; commit=${info.commit}; built=${info.builtAt}" />`
