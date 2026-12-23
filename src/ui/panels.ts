@@ -1,8 +1,10 @@
 import { ago, esc, h, timeText } from './dom'
 import { portrait } from './portrait'
 import { gauge } from './progress'
+import { tellHidden } from './hidden'
 import { copyButton, reportText } from './share'
-import { bindFiles, outputText, taskRow } from './taskRow'
+import { taskRow } from './taskRow'
+import { bindFiles, outputText } from './viewer'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
 import { suggestRebalance } from '../ai/assign'
 import { round1 } from '../core/fair'
@@ -241,6 +243,7 @@ export const chatInput = (): HTMLElement => {
   row.onsubmit = (e) => {
     e.preventDefault()
     say(input.value)
+    tellHidden()
   }
   queueMicrotask(() => input.focus())
   return row

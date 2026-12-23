@@ -5,16 +5,17 @@ import { addDays, LAST_TIME, todayText } from '../core/dates'
 import { BASE_SUITS, FINISH_BONUS, SUITS, TITLE_MAX, TROPHY, trophyChecks, XP_PER_POINT } from '../core/growth'
 import * as help from '../core/help'
 import { assignPlan, countTasks, dropTask, planFrom, splitTask, type Piece } from '../core/plan'
-import { accept, askJudges, extend, judgesFor, newWork, sendBack, startWorks, submit, type Output, type Work } from '../core/progress'
-import { pushDays, targetDays } from '../core/schedule'
+import { accept, askJudges, cancelBlock, extend, judgesFor, newWork, sendBack, startWorks, submit, unaccept, type Output, type Work } from '../core/progress'
+import { movedDays, pushDays, targetDays } from '../core/schedule'
 import { checksOf } from '../core/terms'
-import { changeText, decide, WAIT_DAYS, type Change, type Motion } from '../core/vote'
+import { changeText, decide, editText, WAIT_DAYS, type Change, type Edit, type Motion } from '../core/vote'
 import type { WorldId } from '../core/worlds'
 import { DONE_TEXT, emotes, suitOf } from './growth'
+import { hide } from './hide'
 import { mockMembers, mockProfiles, newMember } from './mock'
 import { dropFiles, getFile, putFile, wipe } from './save'
 import {
-  allDone, canHandOver, contribution, dateOf, dueDay, emit, go, goHome, lateOf, locked, me, newQuest, openProject, overallProgress,
+  allDone, canHandOver, contribution, dateOf, dueDay, emit, go, goHome, lateOf, locked, me, newQuest, openMotions, openProject, overallProgress,
   planTask, profileOf, quest, refresh, reviewers, startedQuests, state, teamOf, uid, votersIn, within,
 } from './store'
 
@@ -155,7 +156,7 @@ export interface Upload extends Omit<Output, 'file'> {
 
 export const submitTask = (taskId: string, { file, link, memo }: Upload) => {
   const late = lateOf(taskId)?.days
-  const out: Output = { ...(file && { file: { name: file.name, size: file.size } }), ...(link?.trim() && { link: link.trim() }), ...(memo?.trim() && { memo: memo.trim() }) }
+  const out: Output = { ...(file && { file: { name: file.name, size: file.size } }), ...(link?.trim() && { link: link.trim() }), ...(memo?.trim() && { memo: hide(memo.trim()) }) }
   if (!change(taskId, (w) => submit(w, me().id, out), late ? `결과물을 올렸어요 (목표일보다 ${late}일 늦음)` : '결과물을 올렸어요')) return
   if (file) void putFile(fileKey(taskId, state.plan.works[taskId].rounds.length - 1), file)
   done()
@@ -169,14 +170,38 @@ export const acceptTask = (taskId: string, missing: string[] = []) => {
   const { plan } = state
   if (!change(taskId, (w) => accept(w, me().id, reviewers(taskId), missing), '결과물을 확인했어요')) return
   const w = plan.works[taskId]
-  plan.days = pushDays(taskId, todayText(new Date(w.rounds.at(-1)!.at)), plan.tasks, plan.days, dueDay(), dateOf('talk')?.day)
+  const was = plan.days
+  plan.days = pushDays(taskId, todayText(new Date(w.rounds.at(-1)!.at)), plan.tasks, was, dueDay(), dateOf('talk')?.day)
+  const days = movedDays(was, plan.days)
+  if (Object.keys(days).length) w.rounds.at(-1)!.ok!.days = days
   // 끝낸 사람이 3D 공간에서 기뻐한다
   emotes.set(w.doer, { text: DONE_TEXT, until: Date.now() + 4000 })
   done()
 }
 
+/** 이 작업을 이어받는 작업들 */
+const nextWorks = (taskId: string): Work[] =>
+  state.plan.tasks.filter((t) => t.after.includes(taskId)).map((t) => state.plan.works[t.id])
+
+/** 내가 누른 확인을 아직 취소할 수 있는지 */
+export const canCancelAccept = (taskId: string): boolean =>
+  !locked() && !quest().handed && !cancelBlock(state.plan.works[taskId], me().id, nextWorks(taskId))
+
+/** 잘못 누른 확인을 취소해 확인 대기로 돌린다. 확인하면서 밀린 목표일도, 그 뒤에 팀이 바꾸지 않았으면 되돌린다 */
+export const cancelAccept = (taskId: string) => {
+  if (quest().handed) throw new Error('제출했다고 알린 뒤에는 확인을 취소할 수 없어요')
+  const { plan } = state
+  const { doer, rounds } = plan.works[taskId]
+  const moved = rounds.at(-1)?.ok?.days ?? {}
+  if (!change(taskId, (w) => unaccept(w, me().id, nextWorks(taskId)), '확인을 취소했어요')) return
+  for (const [id, [was, now]] of Object.entries(moved)) if (plan.days[id] === now) plan.days[id] = was
+  emotes.delete(doer)
+  done()
+}
+
 export const sendBackTask = (taskId: string, missing: string[], text: string) => {
-  if (change(taskId, (w) => sendBack(w, me().id, reviewers(taskId), missing, text), `다시 부탁했어요: ${text.trim()}`)) done()
+  const why = hide(text.trim())
+  if (change(taskId, (w) => sendBack(w, me().id, reviewers(taskId), missing, why), `다시 부탁했어요: ${why}`)) done()
 }
 
 /** 여러 번 되돌아온 작업의 판단을 다른 팀원에게 맡길 수 있는지 */
@@ -196,7 +221,7 @@ const giveTime = (taskId: string) => {
 }
 
 export const askHelp = (taskId: string, text = '') => {
-  if (change(taskId, (w) => help.ask(w, me().id, text), '도움을 요청했어요')) done()
+  if (change(taskId, (w) => help.ask(w, me().id, hide(text)), '도움을 요청했어요')) done()
 }
 
 export const closeHelp = (taskId: string) => {
@@ -259,6 +284,14 @@ const blocked = (c: Change): string => {
   switch (c.kind) {
     case 'remove':
       return works[c.taskId] && works[c.taskId].status !== 'done' ? '' : '확인까지 끝난 작업은 지울 수 없어요'
+    case 'edit': {
+      const t = planTask(c.taskId)
+      if (!t || works[c.taskId].status === 'done') return '확인까지 끝난 작업은 고칠 수 없어요'
+      if (!c.title) return '작업 이름을 적어 주세요'
+      if (clampHours(c.hours) !== c.hours) return '시간은 1부터 20까지 적을 수 있어요'
+      if (!c.doneWhen.length) return '완료 조건은 하나 이상 있어야 해요'
+      return editText(t, c) ? '' : '바뀐 내용이 없어요'
+    }
     case 'restore':
       return removed.some((r) => r.task.id === c.taskId) ? '' : '지운 작업이 아니에요'
     case 'handover':
@@ -287,6 +320,13 @@ const apply = (c: Exclude<Change, { kind: 'scrap' }>) => {
       delete plan.works[c.taskId]
       delete plan.days[c.taskId]
       break
+    case 'edit': {
+      const t = planTask(c.taskId)!
+      // 점수는 시간에 가산점 배율을 곱한 값이라, 배율을 지키려고 시간과 같은 비율로 바꾼다
+      plan.result!.points[t.id] *= c.hours / t.hours
+      Object.assign(t, { title: c.title, hours: c.hours, doneWhen: c.doneWhen })
+      break
+    }
     case 'restore': {
       const { task, work, day, next } = plan.removed.find((r) => r.task.id === c.taskId)!
       plan.removed = plan.removed.filter((r) => r.task.id !== c.taskId)
@@ -335,18 +375,49 @@ export const settle = () => {
 }
 
 /** 팀에 제안한다. 제안한 사람은 찬성 한 표로 센다 */
-export const propose = (c: Change, why: string) => {
+export const propose = (asked: Change, why: string) => {
   if (locked()) return
+  const c = asked.kind === 'edit' ? tidy(asked) : asked
   const no = blocked(c)
   if (no) throw new Error(no)
   if (!why.trim()) throw new Error('이유를 적어 주세요')
   const { motions } = quest()
   const same = (x: Change) => x.kind === c.kind && ('taskId' in x ? x.taskId : '') === ('taskId' in c ? c.taskId : '')
   if (motions.some((m) => !m.end && same(m.change))) throw new Error('같은 제안이 이미 있어요')
-  const m: Motion = { id: uid('v'), by: me().id, at: Date.now(), why: why.trim().slice(0, 100), change: c, votes: { [me().id]: true } }
+  const m: Motion = { id: uid('v'), by: me().id, at: Date.now(), why: hide(why.trim()).slice(0, 100), change: c, votes: { [me().id]: true } }
   if (!votersIn(m).includes(me().id)) throw new Error('내 작업은 도움 요청으로 넘길 수 있어요')
   motions.push(m)
-  note(`제안했어요: ${changeText(c)} (${m.why})`, 'taskId' in c ? c.taskId : undefined)
+  const how = c.kind === 'edit' ? `, ${editText(planTask(c.taskId)!, c)}` : ''
+  note(`제안했어요: ${changeText(c)}${how} (${m.why})`, 'taskId' in c ? c.taskId : undefined)
+  done()
+}
+
+/** 빈칸과 겹치는 조건을 빼고, 연락처를 가린다 */
+const tidy = (c: Edit): Edit => ({
+  ...c, title: hide(c.title.trim()), doneWhen: [...new Set(c.doneWhen.map((x) => hide(x.trim())).filter((x) => !!x))],
+})
+
+/** 이 작업을 고치자는 제안에 아직 답을 모으고 있는지. 그 사이에 이름이나 시간이 바뀌면 제안한 내용과 어긋난다 */
+const editing = (taskId: string): boolean => openMotions(taskId).some((m) => m.change.kind === 'edit')
+
+/** 팀에 묻지 않고 바로 고칠 수 있는지: 담당자가 이름만 바꿀 때. 시간은 모두의 몫에, 완료 조건은 확인하는 사람에게 영향을 준다 */
+export const canEditNow = (asked: Edit): boolean => {
+  const c = tidy(asked)
+  const t = planTask(c.taskId)
+  return !!t && state.plan.works[t.id].doer === me().id && !editText({ ...t, title: c.title }, c)
+}
+
+/** 시작한 뒤에 작업을 고친다. 이름만 바꾸는 담당자는 바로, 나머지는 팀에 제안한다 */
+export const editTask = (asked: Edit, why = '') => {
+  if (locked()) return
+  if (!canEditNow(asked)) return propose(asked, why)
+  const c = tidy(asked)
+  const no = blocked(c)
+  if (no) throw new Error(no)
+  if (editing(c.taskId)) throw new Error('이 작업을 고치자는 제안이 끝난 뒤에 바꿀 수 있어요')
+  const was = planTask(c.taskId)!.title
+  apply(c)
+  note(`작업 이름을 바꿨어요: ${was} → ${c.title}`, c.taskId)
   done()
 }
 
@@ -373,7 +444,7 @@ export const addTask = (subId: string, title: string, hours: number) => {
   const id = uid('t')
   const h = clampHours(hours)
   plan.tasks.push({
-    id, topic: topic.title, sub: sub.title, title: title.trim(), role: sub.role, hours: h, after: [],
+    id, topic: topic.title, sub: sub.title, title: hide(title.trim()), role: sub.role, hours: h, after: [],
     doneWhen: ['결과물 파일이나 링크', '이어받는 사람이 바로 쓸 수 있음'], evidence: ADDED,
   })
   plan.result.points[id] = h
@@ -385,8 +456,10 @@ export const addTask = (subId: string, title: string, hours: number) => {
 }
 
 /** 작업을 둘로 나눈다. 시작한 뒤에는 내 작업만 나눌 수 있고, 점수도 시간만큼 나뉜다 */
-export const splitWork = (taskId: string, title: string, second: Piece) => {
+export const splitWork = (taskId: string, first: string, rest: Piece) => {
   const { plan } = state
+  const title = hide(first)
+  const second = { ...rest, title: hide(rest.title) }
   const id = uid('t')
   const task = planTask(taskId)!
   if (!quest().startedAt) {
@@ -396,6 +469,7 @@ export const splitWork = (taskId: string, title: string, second: Piece) => {
   if (locked()) return
   const w = plan.works[taskId]
   if (w.doer !== me().id || w.status !== 'todo') throw new Error('아직 올리지 않은 내 작업만 나눌 수 있어요')
+  if (editing(taskId)) throw new Error('이 작업을 고치자는 제안이 끝난 뒤에 나눌 수 있어요')
   plan.tasks = splitTask(plan.tasks, taskId, title, second, id)
   const r = plan.result!
   r.points[id] = (r.points[taskId] * second.hours) / task.hours
@@ -410,13 +484,13 @@ export const splitWork = (taskId: string, title: string, second: Piece) => {
 export const addSubTopic = (topicId: string, title: string, role: RoleKey) => {
   const topic = state.project.topics.find((t) => t.id === topicId)
   if (!topic || !title.trim() || locked()) return
-  topic.subs.push({ id: uid('s'), title: title.trim(), role, tasks: [] })
+  topic.subs.push({ id: uid('s'), title: hide(title.trim()), role, tasks: [] })
   emit()
 }
 
 export const addTopic = (title: string) => {
   if (!title.trim() || locked()) return
-  state.project.topics.push({ id: uid('g'), title: title.trim(), subs: [] })
+  state.project.topics.push({ id: uid('g'), title: hide(title.trim()), subs: [] })
   emit()
 }
 
@@ -424,12 +498,12 @@ export const addTopic = (title: string) => {
 
 export const say = (text: string) => {
   if (!text.trim()) return
-  state.chat.push({ id: uid('c'), authorId: me().id, text: text.trim(), at: Date.now() })
+  state.chat.push({ id: uid('c'), authorId: me().id, text: hide(text.trim()), at: Date.now() })
   emit()
 }
 
 export const setStatus = (text: string) => {
-  me().status = text
+  me().status = hide(text)
   emit()
 }
 
@@ -471,8 +545,9 @@ export const handIn = (where: string, missing: string[] = []) => {
   if (locked() || !allDone()) return
   if (missing.length) throw new Error('제출 조건을 모두 확인한 뒤에 눌러 주세요')
   if (!where.trim()) throw new Error('어디에 냈는지 적어 주세요')
-  quest().handed = { by: me().id, at: Date.now(), where: where.trim().slice(0, 100) }
-  note(`최종 결과물을 냈다고 알렸어요: ${where.trim()}`)
+  const place = hide(where.trim()).slice(0, 100)
+  quest().handed = { by: me().id, at: Date.now(), where: place }
+  note(`최종 결과물을 냈다고 알렸어요: ${place}`)
   done()
 }
 
@@ -487,7 +562,7 @@ export const cancelHandIn = () => {
 export const finishProject = (title: string) => {
   const q = quest()
   if (locked() || !allDone() || !q.handed || q.handed.by === me().id) return
-  const name = (title.trim() || q.project.name).slice(0, TITLE_MAX)
+  const name = hide(title.trim() || q.project.name).slice(0, TITLE_MAX)
   const won = winners()
   for (const m of teamOf(q)) {
     const p = profileOf(m.id)

@@ -1,6 +1,8 @@
 import { esc, h } from './dom'
+import { tellHidden } from './hidden'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
+import { hide } from '../state/hide'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
 import { go, goHome, quest, state } from '../state/store'
 import type { AppState } from '../state/types'
@@ -103,7 +105,8 @@ export const renderLanding = (): HTMLElement => {
       error.hidden = false
       return
     }
-    if (name) state.project.name = name
+    if (name) state.project.name = hide(name)
+    tellHidden()
     if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
     if (!state.plan.tasks.length) {
       error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
