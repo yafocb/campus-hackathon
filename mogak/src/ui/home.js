@@ -18,6 +18,7 @@ import {
   state,
   todoOf,
 } from '../state/store.js'
+import { ask } from './ask.ts'
 import { dayLabel, dday, el, esc, percent, timeAgo } from './dom.js'
 import { face } from './face.js'
 import { topBar } from './topBar.js'
@@ -83,13 +84,13 @@ export const homeView = () => {
     </div>`,
   )
   const o = '지금까지 바꾼 프로젝트, 경험치, 트로피, 방이 모두 사라져요.'
-  a.querySelector('#reset').onclick = () => {
-    if (confirm(`처음 시연 상태로 되돌릴까요? ${o}`)) {
+  a.querySelector('#reset').onclick = async () => {
+    if (await ask(`처음 시연 상태로 되돌릴까요? ${o}`, '되돌리기')) {
       resetDemo()
     }
   }
-  a.querySelector('#empty').onclick = () => {
-    if (confirm(`빈 상태로 시작할까요? ${o}`)) {
+  a.querySelector('#empty').onclick = async () => {
+    if (await ask(`빈 상태로 시작할까요? ${o}`, '비우고 시작')) {
       startEmpty()
     }
   }

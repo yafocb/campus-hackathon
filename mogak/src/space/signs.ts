@@ -51,6 +51,16 @@ export class Signs {
     }
   }
 
+  /** 이름 뒤에 지금 값을 붙인다 (칠판의 진행률) */
+  setValue(id: string, value: string) {
+    const node = this.spots.get(id)?.node
+    if (!node || node.dataset.value === value) return
+    node.dataset.value = value
+    let b = node.querySelector('b')
+    if (!b) node.append((b = document.createElement('b')))
+    b.textContent = value
+  }
+
   prompt(p: Prompt | null) {
     this.now = p
     const text = p
@@ -62,12 +72,16 @@ export class Signs {
     this.ask.hidden = !p
   }
 
-  /** near: 지금 쓸 수 있는 시설물은 이름표 대신 안내를 보여 준다 */
-  update(on: boolean, near?: string) {
+  /** near: 지금 쓸 수 있는 시설물은 이름표 대신 안내를 보여 준다. body: 내 캐릭터가 차지한 화면 자리 */
+  update(on: boolean, near?: string, body?: { x: number; top: number; bottom: number; half: number }) {
     for (const [id, { node, at }] of this.spots) {
       const p = this.project(at)
       node.hidden = !on || !p.visible || id === near
-      if (!node.hidden) node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`
+      if (node.hidden) continue
+      node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`
+      // 이름표가 내 캐릭터를 가리면 비쳐 보이게 한다
+      const over = !!body && Math.abs(p.x - body.x) < body.half + 52 && p.y > body.top && p.y - 30 < body.bottom
+      if (node.classList.contains('faint') !== over) node.classList.toggle('faint', over)
     }
     this.ask.hidden = !on || !this.now
     if (on && this.now) {

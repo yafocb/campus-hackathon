@@ -30,7 +30,11 @@ import {
 } from '../../state/store.js'
 import { el, esc, percent } from '../dom.js'
 
-export const myTasksPanel = (n = false) => {
+/**
+ * @param {boolean} [n] 목표일과 완료 조건까지 보여 준다
+ * @param {(card: HTMLElement, task: any) => void} [after] 카드 하나를 그린 뒤 덧붙일 것이 있을 때 (책상의 변경 이력)
+ */
+export const myTasksPanel = (n = false, after) => {
   const { works: e, days: t } = state.plan
   const i = me().id
   const s = allTasks().filter((f) => e[f.id].doer === i)
@@ -67,7 +71,9 @@ export const myTasksPanel = (n = false) => {
       h.appendChild(el('p', { class: 'muted' }, c))
     }
     for (const p of l) {
-      h.appendChild(taskCard(p, n))
+      const card = taskCard(p, n)
+      after?.(card, p)
+      h.appendChild(card)
     }
     o.appendChild(h)
   }

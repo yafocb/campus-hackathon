@@ -29,8 +29,9 @@ import {
   submitWork,
 } from '../domain/works.js'
 import { worldOf } from '../domain/worlds.js'
+import { extras, recordChange, recordUpload } from './extras.ts'
 import { demoMembers, demoProfiles, demoProject } from './seed.js'
-import { clearSaved, dropFile, getFile, loadSaved, persist, putFile } from './storage.js'
+import { clearSaved, dropFile, getFile, loadSaved, persist, putFile, saveHealth } from './storage.js'
 
 export const listeners = new Set()
 
@@ -65,7 +66,7 @@ export const firstQuest = newQuest()
 
 export const isFirstVisit = !saved
 
-export const quest = () => state.quests.find((n) => n.id === state.current)
+export const quest = () => state.quests.find((n) => n.id === state.current) ?? state.quests[0]
 
 export const state = {
   screen: 'home',
@@ -117,10 +118,17 @@ export const subscribe = (n) => {
 
 export let batching = false
 
+/** 화면은 그대로 두고 저장만 한다 (글을 입력하는 동안) */
+export const saveQuietly = () => {
+  const { quests, current, members, profiles } = state
+  const before = saveHealth.failed
+  persist({ quests, current, members, profiles })
+  return before !== saveHealth.failed
+}
+
 export const commit = () => {
   if (batching) return
-  const { quests: n, current: e, members: t, profiles: i } = state
-  persist({ quests: n, current: e, members: t, profiles: i })
+  saveQuietly()
   listeners.forEach((s) => s(state))
 }
 
@@ -265,7 +273,7 @@ export const openProject = (n = state.current) => {
 }
 
 export const deleteProject = () => {
-  for (const e of state.files) {
+  for (const e of [...state.files, ...extras().materials]) {
     dropFile(fileKey(e.id))
   }
   const n = state.quests.filter((e) => e.id !== state.current)
@@ -364,12 +372,18 @@ export const refresh = () => {
   }
 }
 
+/** 업무 이름 (이력에 남긴다) */
+export const titleOf = (id) => state.plan.tasks.find((t) => t.id === id)?.title ?? ''
+
 export const attachFile = (n, e, t) => {
   const { works: i } = state.plan
   i[n] = submitWork(i[n], e, { name: t.name, size: t.size })
-  putFile(fileKey(n), t)
+  putFile(fileKey(n), t).then(() => saveHealth.files && commit())
   const s = t.size < 1e6 ? `${Math.max(1, Math.round(t.size / 1e3))}KB` : `${(t.size / 1e6).toFixed(1)}MB`
   state.files = [...state.files.filter((r) => r.id !== n), { id: n, name: t.name, byId: e, size: s, at: Date.now() }]
+  const title = titleOf(n)
+  recordUpload({ taskId: n, task: title, name: t.name, size: s, by: e })
+  recordChange(n, title, 'submit', `결과물 올림: ${t.name}`, e)
 }
 
 export const detachFile = (n) => {
@@ -386,9 +400,29 @@ export const submitResult = (n, e) => {
   }
 }
 
+/** 상태·담당자·도움 요청이 바뀐 만큼 이력을 남긴다 */
+const recordWork = (id, before, after, who) => {
+  const task = titleOf(id)
+  const name = (m) => memberById(m)?.name ?? '?'
+  if (before.doer !== after.doer) recordChange(id, task, 'doer', `담당자 ${name(before.doer)} → ${name(after.doer)}`, who)
+  if (before.status === 'submitted' && after.status === 'done') recordChange(id, task, 'confirm', '검토 완료', who)
+  if (before.status === 'submitted' && after.status === 'todo') recordChange(id, task, 'fix', `다시 부탁: ${after.note}`, who)
+  if (!before.help && after.help) recordChange(id, task, 'help', after.help.note ? `도움 요청: ${after.help.note}` : '도움 요청', who)
+}
+
+/** 팀이 의논해서 담당자를 바꾼다. 아직 결과물이 올라오지 않은 업무만 바꿀 수 있다. */
+export const reassignTask = (id, to) => {
+  const work = state.plan.works[id]
+  if (isLocked() || !work || work.status !== 'todo' || work.doer === to || !memberById(to)) return false
+  changeWork(id, (w) => ({ ...w, doer: to, help: undefined }), '담당자를 바꿨어요')
+  return true
+}
+
 export const changeWork = (n, e, t = '', i = me().id) => {
   if (!isLocked()) {
-    state.plan.works[n] = e(state.plan.works[n])
+    const before = state.plan.works[n]
+    state.plan.works[n] = e(before)
+    recordWork(n, before, state.plan.works[n], i)
     if (t) {
       addLog(t, n, i)
     }
@@ -439,14 +473,15 @@ export const lookAs = (n) => {
   commit()
 }
 
-export const addTask = (n, e) => {
+/** 업무를 추가한다. 담당자를 고르지 않으면 몫이 가장 적은 사람이 맡는다. */
+export const addTask = (n, e, { to, day, hours } = {}) => {
   const { plan: t } = state
   const i = state.project.topics.find((f) => f.subs.some((l) => l.id === n))
   const s = i?.subs.find((f) => f.id === n)
   if (!i || !s || !e.trim() || !t.result || isLocked()) return
-  const r = state.members.reduce((f, l) => (pointsHeld(l.id) < pointsHeld(f.id) ? l : f)).id
+  const r = (memberById(to) ?? state.members.reduce((f, l) => (pointsHeld(l.id) < pointsHeld(f.id) ? l : f))).id
   const a = uid('t')
-  const o = 2
+  const o = Math.min(40, Math.max(0.5, Number(hours) || 2))
   t.tasks.push({
     id: a,
     topic: i.title,
@@ -461,14 +496,17 @@ export const addTask = (n, e) => {
   t.result.owner[a] = r
   t.result.points[a] = o
   t.works[a] = { status: 'todo', doer: r }
-  t.days[a] = dueDay()
+  t.days[a] = day || dueDay()
   s.tasks.push({ id: a, title: e.trim(), done: false, hours: o, ownerId: r })
+  recordChange(a, e.trim(), 'add', `업무 추가 · 담당 ${memberById(r)?.name ?? ''}`)
   refresh()
   commit()
+  return a
 }
 
 export const removeTask = (n) => {
   if (isLocked()) return
+  recordChange(n, titleOf(n), 'remove', '업무 삭제')
   const { plan: e } = state
   for (const t of state.project.topics.flatMap((i) => i.subs)) {
     t.tasks = t.tasks.filter((i) => i.id !== n)
@@ -483,7 +521,10 @@ export const removeTask = (n) => {
 
 export const setTaskDay = (n, e) => {
   if (!(isLocked() || !e)) {
+    const before = state.plan.days[n]
+    if (before === e) return
     state.plan.days[n] = e
+    recordChange(n, titleOf(n), 'day', `목표일 ${before || '없음'} → ${e}`)
     commit()
   }
 }

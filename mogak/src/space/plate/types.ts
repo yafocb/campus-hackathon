@@ -39,8 +39,12 @@ export interface Cover {
   id: string
   cut: readonly Pt[]
   base: readonly Pt[]
+  /** 윤곽 안쪽에 뚫린 자리 */
+  holes?: readonly (readonly Pt[])[]
   /** 잎처럼 윤곽이 복잡하면 초록색만 골라 가린다. 화분 몸통은 pot 으로 따로 적는다 */
   leafy?: { pot: readonly Pt[] }
+  /** gold: 금빛 테만, glow: 빛나는 만큼만 가린다 (홀로그램) */
+  key?: 'gold' | 'glow'
 }
 
 export interface PlateDef {
@@ -62,5 +66,7 @@ export interface PlateDef {
   laptops?: { image: string; base: readonly Pt[]; parts: Record<string, { x: number; y: number; w: number; h: number; at: Pt }> }
   /** 기본 시점에서 꼭 보여야 하는 세로 범위 */
   show: Pt
+  /** 기본 시점을 얼마나 당겨 볼지 (1이면 방 너비에 맞춘다) */
+  zoom?: number
   back: string
 }

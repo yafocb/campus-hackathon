@@ -1,5 +1,5 @@
 import { DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three'
-import { FRAMES, POSES, TALL, UNIT, loadBacks, loadSuit, newPaper, setPaper, showBack, standPaper } from './sprites.js'
+import { FRAME, FRAMES, POSES, SIT_KEEP, TALL, UNIT, loadBacks, loadSuit, newPaper, setPaper, showBack, standPaper } from './sprites.js'
 
 /** 넓은 공간의 반쪽 길이 (방마다 bounds 로 다시 좁힌다) */
 const HALL_HALF = 13
@@ -92,8 +92,8 @@ export class Actor {
     if (turned && !this.back) this.turn()
     if (this.back) {
       this.back.visible = turned
-      this.back.scale.y = stretch
-      this.back.position.y = this.paper.position.y
+      this.back.scale.y = stretch * SIT_KEEP
+      this.back.position.y = this.paper.position.y + ((1 - SIT_KEEP) / 2) * FRAME.h * UNIT * stretch
     }
     this.paper.visible = !turned && !!this.paper.material.map
     this.anchor.set(at.x, (TALL + 0.35) * stretch * this.group.scale.y + at.y, at.z)

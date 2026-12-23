@@ -7,7 +7,7 @@ export const TILT = Math.sin((40 * Math.PI) / 180)
 export const groundDistance = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], (a[1] - b[1]) / TILT)
 
 const CELL = 7
-/** 가구와 벽에서 이만큼 떨어져 걷는다 */
+/** 가구와 벽에서 이만큼 떨어져 걷는다 (카페 크기의 캐릭터 기준) */
 const CLEARANCE = 17
 
 /** 가구·벽 충돌과 길찾기. 바닥을 작은 칸으로 나눠 지나갈 수 있는 칸을 기억한다. */
@@ -26,7 +26,8 @@ export class WalkMap {
     g.fillStyle = '#000'
     g.fillRect(0, 0, this.cols, this.rows)
     g.lineJoin = 'round'
-    g.lineWidth = (CLEARANCE * 2) / CELL
+    const size = Math.min(1, (def.scale.far[1] + def.scale.near[1]) / 2 / 1.45)
+    g.lineWidth = (CLEARANCE * size * 2) / CELL
     const trace = (shape: readonly Pt[]) => {
       g.beginPath()
       shape.forEach(([x, y], i) => (i ? g.lineTo(x / CELL, y / TILT / CELL) : g.moveTo(x / CELL, y / TILT / CELL)))

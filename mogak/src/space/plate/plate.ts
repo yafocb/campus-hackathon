@@ -81,6 +81,12 @@ export class PlateRoom {
     return far[1] + (near[1] - far[1]) * k
   }
 
+  /** 이 방의 캐릭터 크기에 맞춘 걸음 폭과 거리의 배율 (카페가 1) */
+  get pace() {
+    const { far, near } = this.def.scale
+    return Math.min(1, Math.max(0.68, (far[1] + near[1]) / 2 / 1.45))
+  }
+
   /** 그림이 아직 안 열렸어도 기억해 두었다가 열리면 보여 준다 */
   showLaptop(id: string, on: boolean) {
     if (on) this.lit.add(id)
@@ -123,7 +129,7 @@ export class PlateRoom {
       }
   }
 
-  private cover({ cut, base, leafy }: Cover, image: HTMLImageElement) {
+  private cover({ cut, base, leafy, holes, key }: Cover, image: HTMLImageElement) {
     const all = leafy ? [...cut, ...leafy.pot] : cut
     const x0 = Math.min(...all.map((p) => p[0])) - 1
     const y0 = Math.min(...all.map((p) => p[1])) - 1
@@ -143,6 +149,27 @@ export class PlateRoom {
       g.restore()
     }
     paint(cut)
+    if (holes) {
+      g.globalCompositeOperation = 'destination-out'
+      for (const hole of holes) {
+        g.beginPath()
+        hole.forEach(([x, y], i) => (i ? g.lineTo(x - x0, y - y0) : g.moveTo(x - x0, y - y0)))
+        g.fill()
+      }
+      g.globalCompositeOperation = 'source-over'
+    }
+    if (key) {
+      const pixels = g.getImageData(0, 0, w, h)
+      const d = pixels.data
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue
+        const [r, , b] = [d[i], d[i + 1], d[i + 2]]
+        // 금빛이거나, 금빛 안에서 하얗게 빛나는 곳
+        if (key === 'gold') d[i + 3] = (r > 150 && r - b > 62) || (r > 238 && r - b > 24) ? 255 : 0
+        else d[i + 3] = Math.min(235, Math.max(0, (d[i + 1] - 95) * 1.7))
+      }
+      g.putImageData(pixels, 0, 0)
+    }
     if (leafy) {
       const pixels = g.getImageData(0, 0, w, h)
       const d = pixels.data
@@ -150,11 +177,11 @@ export class PlateRoom {
       g.putImageData(pixels, 0, 0)
       paint(leafy.pot)
     }
-    return this.stand(canvas, x0, y0, base)
+    return this.stand(canvas, x0, y0, base, key === 'glow')
   }
 
   /** 오린 그림을 바닥 선을 따라 세운다. 비스듬한 가구도 앞뒤 순서가 맞게 세로로 잘게 나눈다. */
-  private stand(canvas: HTMLCanvasElement, x0: number, y0: number, base: readonly Pt[]) {
+  private stand(canvas: HTMLCanvasElement, x0: number, y0: number, base: readonly Pt[], glow = false) {
     const { width: w, height: h } = canvas
     const columns = Math.max(1, Math.ceil(w / 8))
     const position: number[] = []
@@ -175,7 +202,8 @@ export class PlateRoom {
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
     geometry.setIndex(index)
-    const mesh = new Mesh(geometry, new MeshBasicMaterial({ map: asTexture(canvas), alphaTest: 0.5, side: DoubleSide, fog: false }))
+    const look = glow ? { transparent: true, depthWrite: false } : { alphaTest: 0.5 }
+    const mesh = new Mesh(geometry, new MeshBasicMaterial({ map: asTexture(canvas), side: DoubleSide, fog: false, ...look }))
     mesh.frustumCulled = false
     return mesh
   }

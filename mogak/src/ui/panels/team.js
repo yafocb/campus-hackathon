@@ -3,6 +3,7 @@ import { round1 } from '../../domain/split.js'
 import { contributionOf, memberById, memberProgress, state } from '../../state/store.js'
 import { el, esc, percent } from '../dom.js'
 import { face } from '../face.js'
+import { downloadFile } from './tasks.js'
 
 export const rateBar = (n) =>
   `<span class="between">팀 진행률 <b>${percent(n)}</b></span><span class="bar"><i style="width:${percent(n)}"></i></span>`
@@ -41,6 +42,6 @@ export const filesPanel = () => {
       return `<li>📎 <button class="link" style="flex:1;text-align:left" data-file="${e.id}">${esc(e.name)}</button><span class="muted mono" style="font-size:11px">${esc(memberById(e.byId)?.name ?? '')} · ${e.size}</span></li>`
     })
     .join('')
-  n.querySelectorAll('[data-file]').forEach((e) => (e.onclick = () => undefined))
+  n.querySelectorAll('[data-file]').forEach((e) => (e.onclick = () => downloadFile(e.dataset.file, e)))
   return n
 }

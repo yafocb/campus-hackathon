@@ -25,6 +25,7 @@ import {
 } from '../state/store.js'
 import { leaveToCampus } from './campus.js'
 import { dday, el, esc, percent } from './dom.js'
+import { FACILITIES, useStation } from './facilities/index.ts'
 import { balanceNotice, levelNotice } from './notices.js'
 import { chatForm, chatLog } from './panels/chat.js'
 import { decorPanel } from './panels/decor.js'
@@ -46,7 +47,17 @@ export const PANELS = {
 
 export const TABS = { office: ['space', 'tasks', 'team', 'chat', 'look'], room: ['space', 'room', 'trophy', 'look'] }
 
-export const workspaceView = (n = '') => {
+/** 3D 화면을 열 수 없을 때 시설물을 바로 여는 목록 */
+const facilityList = () => {
+  const list = el('nav', { class: 'no3d', 'aria-label': '시설물' })
+  list.innerHTML = Object.entries(FACILITIES)
+    .map(([k, f]) => `<button class="btn" data-open="${k}"><i class="ico ${f.icon}"></i>${f.title}</button>`)
+    .join('')
+  list.querySelectorAll('button').forEach((b) => (b.onclick = () => useStation(b.dataset.open)))
+  return list
+}
+
+export const workspaceView = (n = '', failed = false) => {
   const e = el('div')
   const t = currentWorld()
   setWorldColor(e, t)
@@ -124,6 +135,9 @@ export const workspaceView = (n = '') => {
   e.appendChild(p)
   if (n) {
     e.appendChild(el('p', { class: 'stage-note', role: 'status' }, esc(n)))
+    if (failed && i && s) {
+      e.appendChild(facilityList())
+    }
   } else {
     const A = [
       'WASD / 화살표로 이동',
@@ -140,11 +154,17 @@ export const workspaceView = (n = '') => {
 }
 
 export const panelWindow = (n) => {
-  const [e, t] = PANELS[n]
-  const i = el('aside', { class: 'window', 'aria-label': t })
-  i.innerHTML = `<header><i class="ico ${e}"></i><h2>${t}</h2><button id="close" aria-label="닫기">✕</button></header>`
+  const facility = FACILITIES[n]
+  const [e, t] = facility ? [facility.icon, facility.title] : (PANELS[n] ?? PANELS.space)
+  const i = el('aside', { class: facility ? 'window wide' : 'window', role: 'dialog', 'aria-label': t })
+  i.innerHTML = `<header><i class="ico ${e}"></i><h2 tabindex="-1">${t}</h2><button id="close" aria-label="닫기">✕</button></header>`
   i.querySelector('#close').onclick = () => togglePanel(n)
   const s = el('div', { class: 'panel-body' })
+  if (facility) {
+    s.appendChild(facility.view())
+    i.appendChild(s)
+    return i
+  }
   if (n === 'space') {
     s.appendChild(spacePanel())
   } else if (n === 'tasks') {

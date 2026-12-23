@@ -96,6 +96,7 @@ export const createSpace = (mount: HTMLElement, tagLayer: HTMLElement) => {
     let moved = false
     if (inOffice()) {
       moved = office.prepare()
+      office.refresh()
       scene.fog = null
       scene.background = new Color(office.back)
     }
@@ -236,5 +237,6 @@ export const createSpace = (mount: HTMLElement, tagLayer: HTMLElement) => {
     hide: () => turn(false),
     attachJoystick: input.attachJoystick,
     office,
+    project: world.project,
   }
 }

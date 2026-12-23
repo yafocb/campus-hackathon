@@ -58,6 +58,9 @@ const BACK_ORDER = ['astro', 'cat', 'cyborg', 'elf', 'hoodie', 'mechanic', 'neon
 
 let backSheet
 
+/** 등을 보이고 앉으면 다리는 의자 앞쪽에 있어 보이지 않는다. 그림에서 위쪽 이만큼만 쓴다 */
+export const SIT_KEEP = 122 / 150
+
 /** 의자에 등을 보이고 앉을 때 쓰는 뒷모습 */
 export const loadBacks = () =>
   (backSheet ??= loader.loadAsync(backs).then((t) => {
@@ -71,7 +74,7 @@ export const showBack = (paper, suit) => {
   const uv = paper.geometry.attributes.uv
   uv.setXY(0, i / BACK_ORDER.length, 1)
   uv.setXY(1, (i + 1) / BACK_ORDER.length, 1)
-  uv.setXY(2, i / BACK_ORDER.length, 0)
-  uv.setXY(3, (i + 1) / BACK_ORDER.length, 0)
+  uv.setXY(2, i / BACK_ORDER.length, 1 - SIT_KEEP)
+  uv.setXY(3, (i + 1) / BACK_ORDER.length, 1 - SIT_KEEP)
   uv.needsUpdate = true
 }

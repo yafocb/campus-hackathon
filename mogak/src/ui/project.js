@@ -22,6 +22,7 @@ import {
   trophyMembers,
 } from '../state/store.js'
 import { dday, el, esc, percent } from './dom.js'
+import { ask } from './ask.ts'
 import { balanceNotice } from './notices.js'
 import { chatForm, chatLog } from './panels/chat.js'
 import { allTasksPanel, myTasksPanel } from './panels/tasks.js'
@@ -121,9 +122,9 @@ export const projectMain = () => {
   h.appendChild(worldPicker(r.id, setOfficeWorld))
   n.appendChild(h)
   const p = el('button', { class: 'link muted' }, '이 프로젝트 지우기')
-  p.onclick = () => {
+  p.onclick = async () => {
     const d = e.finishedAt ? ' 받은 경험치와 트로피는 남아요.' : ''
-    if (confirm(`‘${e.project.name}’의 작업, 파일, 토론을 모두 지울까요?${d}`)) {
+    if (await ask(`‘${e.project.name}’의 작업, 파일, 토론을 모두 지울까요?${d}`, '지우기')) {
       deleteProject()
     }
   }

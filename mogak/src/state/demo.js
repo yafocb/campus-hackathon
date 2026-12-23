@@ -1,6 +1,7 @@
 import { addDays, dayKey } from '../domain/dates.js'
 import { SAMPLE_BRIEF } from '../domain/sample.js'
 import { planDays } from '../domain/schedule.js'
+import { extras, spreadChanges } from './extras.ts'
 import {
   answerOffer,
   assignRoles,
@@ -124,6 +125,31 @@ export const spreadLog = (n) => {
   const i = t
   const s = Date.now() - n
   e.forEach((r, a) => (r.at = i + ((s - i) * a) / Math.max(1, e.length - 1)))
+  spreadChanges(i, s)
+}
+
+/** 안내판과 회의 테이블이 비어 보이지 않게 넣어 두는 시연용 기록 */
+export const seedFacilities = () => {
+  const e = extras()
+  const ago = (h) => Date.now() - h * 36e5
+  e.notices = [
+    { id: 'n1', text: '설문 결과는 원본 파일까지 자료실에 올려 주세요', by: 'm4', at: ago(5) },
+    { id: 'n2', text: '보고서 글꼴은 본문 11포인트로 맞춰요', by: 'm2', at: ago(28) },
+  ]
+  e.agenda = [
+    { id: 'a1', text: '설문 응답이 모자랄 때 어떻게 할지', by: 'm2', at: ago(4), done: false },
+    { id: 'a2', text: '발표 순서 정하기', by: 'm4', at: ago(4), done: false },
+  ]
+  e.minutes = [
+    {
+      id: 'k1',
+      at: ago(52),
+      by: 'm4',
+      text: '축제 기간과 예산은 안내문에 있는 범위 안에서 제안하기로 했어요.',
+      agenda: ['주제 좁히기', '설문 대상 정하기'],
+      decisions: ['설문은 재학생과 상인 두 그룹으로 나눠요'],
+    },
+  ]
 }
 
 export const seedDemo = () =>
@@ -171,6 +197,7 @@ export const seedDemo = () =>
     requestHelp(taskByTitle('보고서 초안').id, '조사한 부분을 써 줄 분이 필요해요')
     actAs('m2', () => offerToHelp(taskByTitle('보고서 초안').id))
     spreadLog(25 * 6e4)
+    seedFacilities()
     putItem('desk', 1, 1)
     putItem('plant', 5, 0)
     putItem(`trophy:${profileOf(me().id).trophies[0].id}`, 3, 1)

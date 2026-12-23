@@ -4,7 +4,7 @@ import { PPU, PlateRoom } from './plate/plate.ts'
 import { plateOf } from './plate/rooms/index.ts'
 import { groundDistance } from './plate/walk.ts'
 import { Signs } from './signs.ts'
-import { allTasks, currentWorld, hasUnlock, me, quest, setStatus, state } from '../state/store.js'
+import { allTasks, currentWorld, hasUnlock, me, progressOf, setStatus, state } from '../state/store.js'
 import { useStation } from '../ui/facilities/index.ts'
 
 /** space.js 가 만들어 둔 캐릭터. (actor.js) */
@@ -45,9 +45,11 @@ interface Walker {
 
 /** 한 픽셀짜리 캐릭터 그림이 배율 1에서 차지하는 그림 픽셀 */
 const SPRITE_UNIT = (3.4 / 116) * PPU
-/** 바닥 픽셀로 잰 걷기·달리기 속도 */
+/** 바닥 픽셀로 잰 걷기·달리기 속도 (카페 기준. 캐릭터가 작은 방에서는 pace 만큼 줄인다) */
 const WALK = 330
 const RUN = 540
+/** 의자에 이만큼 다가가야 앉을 수 있다 */
+const SEAT_REACH = 78
 const HOP = 0.26
 
 export type Near = { kind: 'seat'; seat: Seat; by: string | null } | { kind: 'station'; station: Station } | null
@@ -66,7 +68,7 @@ export class Office {
     private actors: Map<string, ActorLike>,
     private input: InputLike,
     layer: HTMLElement,
-    project: (v: Vector3) => { x: number; y: number; visible: boolean },
+    private project: (v: Vector3) => { x: number; y: number; visible: boolean },
   ) {
     this.signs = new Signs(layer, project)
     this.signs.onUse = () => this.interact()
@@ -95,6 +97,11 @@ export class Office {
       (s) => this.tapStation(s),
     )
     return true
+  }
+
+  /** 업무가 바뀔 때마다 불린다. 칠판 이름표에 지금 진행률을 적는다. */
+  refresh() {
+    this.signs.setValue('board', `${Math.round(progressOf() * 100)}%`)
   }
 
   setVisible(on: boolean) {
@@ -213,11 +220,11 @@ export class Office {
   private look(): Near {
     const w = this.mine
     const room = this.room
-    if (!w || !room || w.seat || w.hop || quest().finishedAt) return null
+    if (!w || !room || w.seat || w.hop) return null
     let best: Near = null
     let near = 1
     for (const seat of room.def.seats) {
-      const d = groundDistance(w.at, seat.from) / 78
+      const d = groundDistance(w.at, seat.from) / (SEAT_REACH * room.pace)
       const by = this.taken.get(seat.id) ?? null
       if (d < near && by !== w.id) [near, best] = [d, { kind: 'seat', seat, by }]
     }
@@ -303,7 +310,7 @@ export class Office {
     }
     this.cancel(w)
     w.running = this.input.run && hasUnlock('run')
-    const speed = (w.running ? RUN : WALK) * dt
+    const speed = (w.running ? RUN : WALK) * this.room!.pace * dt
     const len = Math.max(1, Math.hypot(x, z))
     const next = this.room!.walk.slide(w.at, (x / len) * speed, (z / len) * speed)
     if (Math.abs(next[0] - w.at[0]) > 0.2) w.actor.left = next[0] < w.at[0]
@@ -335,13 +342,13 @@ export class Office {
       h.t = Math.min(1, h.t + dt / HOP)
       const k = h.t * h.t * (3 - 2 * h.t)
       w.at = [h.from[0] + (h.to[0] - h.from[0]) * k, h.from[1] + (h.to[1] - h.from[1]) * k]
-      lift = Math.sin(h.t * Math.PI) * 26
+      lift = Math.sin(h.t * Math.PI) * 26 * room.pace
       if (h.t === 1) {
         w.hop = null
         h.end()
       }
     } else if (w.route.length) {
-      let left = (w.id === me().id ? (w.running ? RUN : WALK) : 210) * dt
+      let left = (w.id === me().id ? (w.running ? RUN : WALK) : 210) * room.pace * dt
       while (left > 0 && w.route.length) {
         const to = w.route[0]
         const far = groundDistance(w.at, to)
@@ -372,7 +379,8 @@ export class Office {
     const w = this.mine
     const room = this.room!
     this.hint = Math.max(0, this.hint - dt)
-    const head = (p: Pt, up: number) => room.world(p, up)
+    /** 카페 캐릭터 기준의 높이를 이 자리의 캐릭터 크기에 맞춘다 */
+    const head = (p: Pt, up: number) => room.world(p, (up * room.scaleAt(p[1])) / 1.45)
     let near: string | undefined
     if (!w || state.panel || w.hop) this.signs.prompt(null)
     else if (w.seat) {
@@ -396,7 +404,9 @@ export class Office {
       near = station.id
       this.signs.prompt({ at: room.world(station.label), title: station.name, verb: station.verb })
     } else this.signs.prompt(null)
-    this.signs.update(!state.panel, near)
+    const foot = w && this.project(room.world(w.at))
+    const top = w && this.project(head(w.at, 168))
+    this.signs.update(!state.panel, near, foot && top ? { x: foot.x, top: top.y, bottom: foot.y, half: (foot.y - top.y) * 0.24 } : undefined)
   }
 
   /** 카메라가 볼 자리: 그림 좌표의 중심과 세로 길이 */
@@ -406,7 +416,7 @@ export class Office {
     const dock = Math.min(150, h * 0.2)
     const wide = size.w / ratio
     const tall = ((show[1] - show[0]) * h) / Math.max(160, h - dock)
-    let height = Math.min(wide, tall)
+    let height = Math.min(wide, tall) / (this.room!.def.zoom ?? 1)
     const at = this.mine?.at ?? this.room!.def.spawn
     if (view === 2) {
       height = Math.max(tall, wide * 1.0)
