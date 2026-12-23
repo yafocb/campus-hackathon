@@ -5,6 +5,7 @@ import { esc, h, shortDay } from './dom'
 import { editForm } from './taskEdit'
 import { bindFiles, confirmResult, needText, outputText, undoConfirm } from './viewer'
 import { miniForm, openIn, proposeForm, removeEffect } from './votes'
+import { openTa } from './ta'
 import { todayText } from '../core/dates'
 import { round1 } from '../core/fair'
 import { TROPHY } from '../core/growth'
@@ -119,7 +120,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     ${doing ? receivedArea(t) : ''}
     ${roundArea(t)}
     ${doing ? `<div class="act muted">완료 조건: ${checks(t.id).map(esc).join(' · ')}</div>
-      <div class="act"><button class="btn sm ${waits ? '' : 'primary'}" data-form="up">결과물 올리기</button>${w.help ? '' : '<button class="btn sm ghost" data-form="help">도움 요청</button>'}</div>` : ''}
+      <div class="act"><button class="btn sm ${waits ? '' : 'primary'}" data-form="up">결과물 올리기</button><button class="btn sm ghost" data-act="ta">먼저 검수</button>${w.help ? '' : '<button class="btn sm ghost" data-form="help">도움 요청</button>'}</div>` : ''}
     ${edit ? helpArea(t) : ''}
     ${checking ? `<fieldset class="act checklist"><legend>하나씩 확인하고 체크해 주세요</legend>
         ${checks(t.id).map((c) => `<label><input type="checkbox" value="${esc(c)}" /> ${esc(c)}</label>`).join('')}</fieldset>
@@ -128,7 +129,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     ${canCancelAccept(t.id) ? '<div class="act"><span class="muted">내가 확인했어요.</span> <button class="btn sm ghost" data-act="undo">확인 취소</button></div>' : ''}
     ${judging ? `<div class="act"><button class="btn sm" data-act="judge">다른 팀원에게 판단 맡기기</button> <span class="muted">두 번 넘게 되돌아왔어요. 의견이 다르면 다른 팀원이 정해요.</span></div>` : ''}`
 
-  const row = h('div', { class: `task ${w.status === 'done' ? 'done' : ''}` })
+  const row = h('div', { class: `task ${w.status === 'done' ? 'done' : ''}`, 'data-ta-task': t.id })
   row.innerHTML = `
     <i class="mark ${w.status}" title="${label}" aria-label="${label}">${mark}</i>
     <button class="title" data-act="fold" aria-expanded="${!brief}">${esc(t.title)}</button>
@@ -222,6 +223,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     withdraw: () => withdrawHelp(t.id),
     yes: (d) => answerHelp(t.id, d.who!, true),
     no: (d) => answerHelp(t.id, d.who!, false),
+    ta: () => openTa('review', t.id),
   }
   row.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => (b.onclick = () => ACTS[b.dataset.act!](b.dataset)))
   return row

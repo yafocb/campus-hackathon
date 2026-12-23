@@ -4,6 +4,7 @@ import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './
 import { basis, gauge } from './progress'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { soundButton } from './soundButton'
+import { mountTa } from './ta'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
@@ -128,6 +129,9 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
   const stick = h('div', { class: 'joystick' }, '<div class="knob"></div>')
   stick.id = 'joystick'
   root.appendChild(stick)
+
+  // 조교는 작업실(공용 공간)에만 둔다. 내 방에는 두지 않는다
+  if (office) mountTa(root, 'workspace')
 
   return root
 }
