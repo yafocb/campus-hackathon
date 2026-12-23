@@ -79,7 +79,7 @@ test('사람 id 바꾸기: 값과 칸 이름을 모두 바꾸고, 사람이 적�
   assert.deepEqual([q.motions[0].by, q.motions[0].why, q.motions[0].votes], ['u-1', 'm2', { 'u-1': true }])
   assert.ok(Object.values(q.plan.works).some((w) => w.doer === 'u-1' && w.help?.note === 'm2'))
   assert.ok(q.plan.result!.load['u-1'] > 0 && !('m2' in q.plan.result!.load))
-  assert.ok(s.people.some((p) => p.id === 'u-1' && p.name === '환') && s.profiles['u-1'] && !s.profiles.m2)
+  assert.ok(s.people.some((p) => p.id === 'u-1' && p.name === '도윤') && s.profiles['u-1'] && !s.profiles.m2)
   const left = JSON.stringify(s, (k, v) => (['text', 'why', 'note', 'what'].includes(k) ? '' : v))
   assert.ok(!left.includes('"m2"'), '옛 id가 남아 있지 않다')
 })
@@ -307,15 +307,15 @@ test('경험치: 서로 다른 프로젝트에서 번 것은 더하고, 같은 �
 const guest = { ...newMember('u-guest', '민트', 0), isMe: true }
 
 test('자리: 가상 팀원의 일을 이어받고, 아무도 남의 자리를 빼앗지 못한다', () => {
-  const s = device(base, 'm2', () => say('환이 쓴 말'))
+  const s = device(base, 'm2', () => say('도윤이 쓴 말'))
   const [before, after] = [pack(s), takeSeat(pack(s), 'm2', guest, newProfile())]
   assert.deepEqual(after.quest.team, ['m1', 'u-guest', 'm3', 'm4'])
   assert.equal(after.people['u-guest'].name, '민트')
   assert.ok(!('isMe' in after.people['u-guest']) && !after.people.m2)
   assert.equal(after.quest.chat.at(-1)!.authorId, 'u-guest')
-  assert.equal(after.quest.log.at(-1)!.what, '환 자리로 들어왔어요')
+  assert.equal(after.quest.log.at(-1)!.what, '도윤 자리로 들어왔어요')
   assert.deepEqual(Object.values(after.quest.plan.works).filter((w) => w.doer === 'u-guest').length, Object.values(before.quest.plan.works).filter((w) => w.doer === 'm2').length)
-  assert.equal(before.people.m2.name, '환', '받은 묶음은 그대로 둔다')
+  assert.equal(before.people.m2.name, '도윤', '받은 묶음은 그대로 둔다')
 
   const late = { ...newMember('u-late', '하늘', 0) }
   assert.throws(() => takeSeat(after, 'm2', late, newProfile()), /방금 다른 사람이/)

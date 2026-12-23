@@ -10,6 +10,7 @@ import { getFile, ownerId } from './save'
 import { alertsWanted } from './seen'
 import { emit, go, lookAs, openProject, profileOf, quest, state, subscribe, teamOf } from './store'
 import { hide } from './hide'
+import { freshNames } from './mock'
 import { edit, stored } from './sync'
 
 /**
@@ -112,6 +113,7 @@ export const lookUp = async (code: string): Promise<{ v: number; pack: Pack }> =
   if (r.status === 429) throw new Error('너무 여러 번 찾았어요. 1분 뒤에 다시 해 주세요')
   const pack = r.status === 200 ? readPack(r.data) : null
   if (!pack) throw new Error(BROKEN)
+  freshNames(Object.values(pack.people))
   if (isScrapped(pack.quest)) throw new Error('팀이 지운 프로젝트예요')
   // 끝난 기록의 이름이 나중에 바뀌지 않게, 마친 뒤에는 새로 들어올 수 없다
   if (pack.quest.finishedAt && !isInside(pack)) throw new Error('이미 마친 프로젝트라 들어갈 수 없어요')

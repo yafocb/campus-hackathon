@@ -1,5 +1,6 @@
 import { pour, same } from '../core/merge'
 import { mergeSaved, type Room, type Saved } from '../core/shared'
+import { freshNames } from './mock'
 import { accountKey, claimLegacy, legacyClaimed, onStored, rawRead, readMe, readText, useKey, writeMe, writeText } from './save'
 import type { AppState, Quest } from './types'
 
@@ -51,6 +52,7 @@ export const openSaved = (): Saved | null => {
   era = data.era ?? 0
   rooms = structuredClone(data.rooms ?? {})
   const live = structuredClone(data)
+  freshNames(live.people)
   const me = live.people.find((p) => p.id === readMe()) ?? live.people[0]
   for (const p of live.people) p.isMe = p === me
   return live

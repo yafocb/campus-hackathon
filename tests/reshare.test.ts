@@ -445,7 +445,7 @@ test('들어오기: 늦게 와서 몫이 적은 사람을 일이 적은 사람�
 
 test('들어오기: 7명까지, 같은 별명은 한 번만. 나갔던 사람은 제 기록으로 돌아온다', () => {
   assert.throws(() => propose(joinOf('  '), '누군가'), /별명을 적어/)
-  assert.throws(() => propose(joinOf('환'), '환'), /이미 함께하는/)
+  assert.throws(() => propose(joinOf('도윤'), '도윤'), /이미 함께하는/)
   propose(joinOf('새별'), '들어왔어요')
   assert.throws(() => propose(joinOf('새별'), '들어왔어요'), /같은 제안이 이미/)
   while (demoDay() && quest().team.length < 5);
@@ -456,8 +456,8 @@ test('들어오기: 7명까지, 같은 별명은 한 번만. 나갔던 사람은
   propose(leaveOf('m2'), '연락이 끊겼어요')
   while (demoDay());
   assert.deepEqual(goneOf(quest()).map((m) => m.id), ['m2'], '가상 팀원이 찬성하면 나가고, 남은 가상 팀원은 하던 일을 이어 간다')
-  assert.equal(joinOf('환').who, 'm2')
-  agree('m1', joinOf('환'))
+  assert.equal(joinOf('도윤').who, 'm2')
+  agree('m1', joinOf('도윤'))
   assert.equal(goneOf(quest()).length, 0)
   assert.ok(done.every((id) => heldBy('m2').some((t) => t.id === id)))
   near(contribution('m2').assigned, pointsOf(heldBy('m2')))

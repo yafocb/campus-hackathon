@@ -132,3 +132,15 @@ test('저장된 것을 고치면(서버에서 온 것) 이 창에도 옮겨지�
   assert.notEqual(kept().people[3].hours, 3)
   assert.equal(a.came(), 1)
 })
+
+test('전에 저장한 기록을 열면 가상 팀원만 지금 이름으로 바뀌고, 같은 별명을 쓰는 진짜 사람은 그대로다', async () => {
+  box.clear()
+  const [me, m2, m3, m4] = mockMembers()
+  const people = [{ ...me, name: '지원' }, { ...m2, name: '환' }, { ...m3, name: '지원' }, { ...m4, name: '알라노' }, { ...m2, id: 'u-1', name: '환' }]
+  box.set(KEY, JSON.stringify({ quests: [quest()], current: 'q1', people, profiles: {} }))
+  const a = await open('a6')
+  const names = ['지원', m2.name, m3.name, m4.name, '환']
+  assert.deepEqual(a.live.people.map((p) => p.name), names)
+  a.save()
+  assert.deepEqual(kept().people.map((p) => p.name), names)
+})
