@@ -1,4 +1,5 @@
 import { dayText, dday, esc, h, pct, shortDay } from './dom'
+import { calendar, dayTitle } from './calendar'
 import { portrait } from './portrait'
 import { taskRow } from './taskRow'
 import { DATE_NAMES } from '../core/dates'
@@ -28,7 +29,7 @@ const LOOKS: Record<Phase, [sign: string, name: string]> = {
 const PHASES = Object.keys(LOOKS) as Phase[]
 
 const nameOf = (id: string) => memberById(id)?.name ?? ''
-const sign = (p: Phase) => `<i class="sign" aria-hidden="true">${LOOKS[p][0]}</i>`
+export const sign = (p: Phase) => `<i class="sign" aria-hidden="true">${LOOKS[p][0]}</i>`
 
 /** 상태마다 모은 작업. 비어 있는 상태는 뺀다 */
 const byPhase = (q: Quest, tasks: PlanTask[]): [Phase, PlanTask[]][] =>
@@ -110,11 +111,14 @@ export const cardOverview = (q: Quest): string => {
     <span class="care">${care.map(([p, list]) => `<span class="ph-${p}">${sign(p)}${LOOKS[p][1]} ${list.length}</span>`).join('') || `<span class="ph-done">${sign('done')}${allDone(q) ? '모두 끝' : '늦은 작업 없음'}</span>`}</span></span>`
 }
 
-/* ---------------- 진척도 탭: 단계별 · 사람별 ---------------- */
+/* ---------------- 진척도 탭: 단계별 · 사람별 · 날짜별 ---------------- */
 
 /** 줄을 나누는 방법과 지금 누른 작업(프로젝트|작업). 다시 그려도 유지한다 */
-let group: 'stage' | 'person' = 'stage'
+let group: 'stage' | 'person' | 'day' = 'stage'
 let picked = ''
+
+/** 다음에 진척도 탭을 그릴 때 날짜별로 보여 준다 */
+export const showDays = () => (group = 'day')
 
 interface Row {
   label: string
@@ -144,11 +148,12 @@ const rowsOf = (q: Quest): Row[] => {
 /** 칸의 아랫줄: 누가 언제까지 하는지, 또는 누가 확인할 차례인지 */
 const under = (t: PlanTask, q: Quest): string => {
   const p = phase(t.id, q)
-  const lead = group === 'stage' ? nameOf(q.plan.works[t.id].doer) : t.topic
+  const lead = group === 'person' ? t.topic : nameOf(q.plan.works[t.id].doer)
   if (p === 'done') return lead
-  if (p === 'open') return group === 'stage' ? '맡을 사람 없음' : t.topic
+  if (p === 'open') return group === 'person' ? t.topic : '맡을 사람 없음'
   const { kind, who } = turn(t.id, q)
-  if (kind !== 'review') return [lead, dayText(q.plan.days[t.id] ?? '', p === 'late')].filter((x) => !!x).join(' · ')
+  // 날짜별 보기에서는 놓인 자리가 곧 날짜라서, 늦었을 때만 며칠인지 적는다
+  if (kind !== 'review') return [lead, group === 'day' && p !== 'late' ? '' : dayText(q.plan.days[t.id] ?? '', p === 'late')].filter((x) => !!x).join(' · ')
   const names = who.length > 2 ? `${nameOf(who[0])} 외 ${who.length - 1}명` : who.map(nameOf).join(', ')
   return `${names} ${p === 'late' ? `확인 ${lateOf(t.id, q)!.days}일째` : '확인 차례'}`
 }
@@ -162,23 +167,24 @@ const cell = (t: PlanTask, q: Quest): string => {
 /** 모든 작업을 칸으로 펼쳐 보여 준다. 칸을 누르면 바로 아래에서 결과물을 올리거나 확인한다 */
 export const boardPanel = (): HTMLElement => {
   const q = quest()
-  const rows = rowsOf(q)
+  const rows = group === 'day' ? [] : rowsOf(q)
   const now = stageNow(q)
-  const title = group === 'person' ? '누가 어디까지 했나요' : now ? `지금은 ${esc(now)} 단계예요` : '모든 단계를 마쳤어요'
+  const title = group === 'day' ? dayTitle(q) : group === 'person' ? '누가 어디까지 했나요' : now ? `지금은 ${esc(now)} 단계예요` : '모든 단계를 마쳤어요'
   const wide = Math.min(5, Math.max(3, ...rows.map((r) => r.tasks.length)))
   const wrap = h('div', { class: 'board-page' }, `
     <div class="board-top"><div><h2>${title}</h2><p class="muted">칸을 누르면 ${locked() ? '올린 결과물을 볼 수 있어요' : '결과물을 올리거나 확인할 수 있어요'}.</p></div>
-      <div class="switch" role="group" aria-label="나눠 보는 방법"><button data-group="stage" aria-pressed="${group === 'stage'}">단계별</button><button data-group="person" aria-pressed="${group === 'person'}">사람별</button></div></div>
+      <div class="switch" role="group" aria-label="나눠 보는 방법"><button data-group="stage" aria-pressed="${group === 'stage'}">단계별</button><button data-group="person" aria-pressed="${group === 'person'}">사람별</button><button data-group="day" aria-pressed="${group === 'day'}">날짜별</button></div></div>
     <div class="board" style="--n:${wide}">${rows.map((r) => `<div class="lane"><div class="lane-name">${r.label}</div><div class="lane-cells">${r.tasks.map((t) => cell(t, q)).join('')}</div></div>`).join('')}</div>`)
+  if (group === 'day') wrap.querySelector('.board')!.replaceWith(calendar(q, (t) => cell(t, q)))
 
-  /** 누른 칸의 내용. 누른 줄 바로 아래에 끼운다 */
+  /** 누른 칸의 내용. 누른 줄이나 날 바로 아래에 끼운다 */
   const box = h('div', { class: 'picked' })
   const show = () => {
     const task = allTasks().find((t) => `${q.id}|${t.id}` === picked)
     wrap.querySelectorAll<HTMLElement>('.cell').forEach((c) => {
       const on = c.dataset.cell === task?.id
       c.setAttribute('aria-expanded', String(on))
-      if (on) c.closest('.lane')!.appendChild(box)
+      if (on) c.closest('.lane-cells, .day')!.after(box)
     })
     if (!task) return box.remove()
     const card = h('section', { class: 'sub' })

@@ -1,1 +1,130 @@
-/* 날짜별 보기와 알림 */
+/*
+ * 날짜별 보기(calendar.ts)와 알림(bell.ts).
+ * 달력은 상자를 늘어놓지 않는다. 날짜는 글자만 두고, 지금 움직여야 하는 일과 제출일만 색으로 띄운다.
+ * 칸의 색과 기호는 progress.css의 것을 그대로 쓴다.
+ */
+
+/* 제목이 길어 두 줄이 되어도 보기를 바꾸는 버튼은 제자리에 있어야 한다 */
+@media (min-width: 861px) {
+  .board-top { flex-wrap: nowrap; align-items: flex-start; }
+  .board-top .switch { flex: 0 0 auto; margin-top: 6px; }
+}
+/* 가운뎃점은 앞말과의 틈에 둔다. 줄이 바뀌면 상자 밖으로 나가서 보이지 않는다 */
+.board-top .two { display: flex; flex-wrap: wrap; gap: 0 0.9em; overflow: hidden; }
+.board-top .two > span { position: relative; }
+.board-top .two i { position: absolute; left: -0.62em; font-family: var(--sans); font-style: normal; }
+
+/* ---------- 달력 (넓은 화면) ---------- */
+.cal { display: grid; }
+.cal > [data-early] { justify-self: start; margin-bottom: 10px; color: var(--muted); }
+.cal .week-names, .cal .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 6px; }
+.cal .week-names { padding-bottom: 6px; color: var(--muted); font-size: 13px; }
+.cal .week-names span { padding-left: 8px; }
+.cal .week { padding: 6px 0; border-top: 1px solid var(--line); }
+
+.cal .day { grid-row: 1; min-width: 0; padding: 6px; border-radius: 12px; }
+.cal .day.today { background: color-mix(in srgb, var(--mint) 11%, transparent); }
+.cal .date { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 23px; margin: 0 0 5px; padding-left: 2px; }
+.cal .date b { font-size: 15px; line-height: 1; color: var(--text); }
+.cal .date small, .cal .day:not(.month) .date b span { display: none; }
+.cal .date small { font-size: 13px; color: var(--muted); }
+.cal .date .here { font-style: normal; vertical-align: 0; }
+.cal .date strong { font-size: 12.5px; color: var(--cream); }
+.cal .day.past .date b { color: color-mix(in srgb, var(--muted) 72%, var(--bg)); }
+.cal .things { display: grid; gap: 5px; }
+.cal .none { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* 제출일은 꽉 찬 깃발, 중간 일정과 발표는 테두리만 두른다 */
+.cal .mark-day { margin: 0; padding: 4px 8px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--cream); color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.cal .mark-day.final { background: var(--cream); color: var(--bg); }
+
+.cal .day .cell { gap: 2px; min-width: 0; min-height: 0; padding: 6px 8px; border-radius: 8px; }
+.cal .day .cell .name { gap: 6px; font-size: 13px; }
+.cal .day .cell .name > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.cal .day .cell .sign { width: 15px; height: 15px; margin-top: 1px; border-radius: 4px; font-size: 10px; }
+.cal .day .cell .under { padding-left: 21px; font-size: 12px; }
+.cal .day .cell.ph-review, .cal .day .cell.ph-late, .cal .day .cell.ph-now, .cal .day .cell.ph-open { box-shadow: inset 0 0 0 1.5px var(--c); }
+/* 끝난 일은 바탕을 지우고 글자를 낮춰서, 남은 일이 먼저 보이게 한다 */
+.cal .day .cell.ph-done { grid-template-columns: 1fr; gap: 0; padding-block: 2px; background: none; }
+.cal .day .cell.ph-done .name { font-weight: 500; color: var(--muted); }
+.cal .day .cell.ph-done .under { padding-left: 21px; color: var(--muted); }
+.cal .week > .picked { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+
+/* ---------- 내 달력에 넣기 ---------- */
+.cal .to-cal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--row); }
+.cal .to-cal p { flex: 1 1 260px; display: grid; gap: 2px; margin: 0; font-size: 14px; line-height: 1.5; }
+
+/* ---------- 휴대폰: 일이 있는 날만 세로로 ---------- */
+@media (max-width: 860px) {
+  .board-top:has(.two) h2 { font-size: 20px; }
+  .cal .week-names, .cal .day[data-empty] { display: none; }
+  .cal .week { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  .cal .day { grid-row: auto; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 8px; min-height: 0; padding: 0; }
+  .cal .day.today { margin: 0 -8px; padding: 8px; }
+  .cal .date { align-content: start; align-items: baseline; gap: 5px; margin: 0; padding-top: 10px; }
+  .cal .date small, .cal .day:not(.month) .date b span { display: inline; }
+  .cal .none { padding: 9px 0 0 8px; }
+  .cal .day .cell { min-height: 44px; font-size: 14px; }
+  .cal .day .cell .name { font-size: 14px; }
+  .cal .day .cell .under { font-size: 13px; }
+  .cal .day .cell.ph-done { grid-template-columns: 1fr auto; padding-block: 6px; }
+  .cal .day .cell.ph-done .under { padding-left: 8px; }
+  .cal .week > .picked { grid-row: auto; margin: 0; }
+}
+
+/* ---------- 종 버튼 ---------- */
+.home-top .bell-btn.sm { gap: 6px; padding-block: 4px; }
+.bell-btn b { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--amber); color: var(--bg); font-size: 13px; line-height: 20px; }
+
+/* ---------- 알림 창: 넓은 화면에서는 종 아래에, 휴대폰에서는 아래에서 올라온다 ---------- */
+.bell-box { width: 400px; max-width: none; max-height: min(680px, 100vh - 84px); max-height: min(680px, 100dvh - 84px); margin: 66px 16px auto auto; padding: 0; overflow: hidden; border: 2px solid var(--frame); border-radius: 16px; background: var(--panel-solid); color: var(--text); font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.bell-box::backdrop { background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.bell-box > div { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
+.bell-box header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px 16px; border-bottom: 1px solid var(--line); }
+.bell-box h2 { margin: 0; font-size: 22px; line-height: 1.4; }
+.bell-box .list { overflow-y: auto; overscroll-behavior: contain; }
+.bell-box .list > p { margin: 0; padding: 20px 16px; }
+.bell-box .list h3 { position: sticky; top: 0; margin: 0; padding: 7px 16px; background: var(--row); color: var(--muted); font: 700 13px/1.4 var(--sans); }
+.bell-box .list ul { margin: 0; padding: 0; list-style: none; }
+.bell-box li + li { border-top: 1px solid var(--line); }
+.bell-box li button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 16px; border: 0; background: none; text-align: left; cursor: pointer; }
+.bell-box li button:hover { background: var(--row); }
+.bell-box li button:focus-visible { outline: 3px solid var(--cream); outline-offset: -3px; }
+.bell-box li .sign { width: 22px; height: 22px; margin-top: 1px; border-radius: 6px; font-size: 14px; }
+.bell-box .what { display: grid; gap: 1px; min-width: 0; }
+.bell-box .what b { font-size: 15px; line-height: 1.4; color: var(--cream); }
+.bell-box .what small { font-size: 13px; color: var(--muted); }
+.bell-box footer { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--row); }
+.bell-box footer p { margin: 0; font-size: 13px; }
+.bell-box .alerts { display: grid; gap: 4px; }
+.bell-box .alerts button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 15px; text-align: left; cursor: pointer; }
+/* 켜고 끄는 손잡이. 자리와 글자로도 켜졌는지 알 수 있다 */
+.bell-box .alerts i { position: relative; flex: 0 0 auto; width: 62px; height: 28px; border-radius: 14px; background: var(--line-strong); font: 700 12px/28px var(--sans); }
+.bell-box .alerts i::before { content: '꺼짐'; position: absolute; right: 9px; }
+.bell-box .alerts i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--cream); }
+.bell-box .alerts [aria-checked='true'] i { background: var(--mint); color: var(--bg); }
+.bell-box .alerts [aria-checked='true'] i::before { content: '켜짐'; right: auto; left: 9px; }
+.bell-box .alerts [aria-checked='true'] i::after { left: auto; right: 4px; background: var(--bg); }
+
+@media (max-width: 860px) {
+  /* 자리가 좁으면 그림만 두고, 숫자는 모서리에 얹는다 */
+  .bell-btn { position: relative; }
+  .bell-btn > span { display: none; }
+  .bell-btn b { position: absolute; top: -6px; right: -6px; }
+  .bell-box { width: 100%; max-height: 84vh; max-height: 84dvh; margin: auto 0 0; border-width: 2px 0 0; border-radius: 18px 18px 0 0; }
+  .bell-box footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  /* 종이 들어갈 자리를 틈에서 얻어서 390px 화면까지는 윗줄이 한 줄로 남는다. 그래도 넘치면 입장 버튼이 아랫줄을 다 쓴다 */
+  .home-top { gap: 6px 5px; padding-inline: 10px; }
+  .home-top .spacer { flex-grow: 1000; margin-left: -5px; }
+  .home-top #space { flex: 1 1 auto; }
+  .home-top span.logo { font-size: 20px; }
+  .home-top label.pill { padding-inline: 4px 2px; }
+  .home-top .btn.sm:is(#home, #logout, #bell), .home-top .btn.primary#space { padding-inline: 6px; }
+  .home-top .bell-btn .ico { width: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-box[open] { animation: bell-in 0.16s ease; }
+  @keyframes bell-in { from { opacity: 0; transform: translateY(12px); } }
+}

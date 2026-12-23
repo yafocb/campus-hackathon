@@ -14,6 +14,7 @@ import './ui/light.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
+import { watchNotices } from './ui/bell'
 import { renderBrief } from './ui/brief'
 import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
 import { renderGame } from './ui/game'
@@ -123,4 +124,5 @@ else settle()
 // 앱은 언제나 닉네임 로그인(관문)에서 시작한다
 state.screen = 'login'
 subscribe(render)
+watchNotices()
 render()
