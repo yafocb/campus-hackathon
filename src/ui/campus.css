@@ -19,6 +19,20 @@
 .gate input { width: 100%; border-radius: 9px; border: 1px solid #6178a2; background: #202c48; padding: 14px; font: 18px var(--head); }
 .gate .primary { font-size: 21px; min-height: 51px; }
 
+/* 네이버 + 게스트 로그인 (포크 design/mogak-landing 모양·문구) */
+.gate-form.login-options { gap: 13px; }
+.gate-form.login-options > label, .guest-form label { font-size: 15px; }
+.guest-form { display: grid; gap: 13px; }
+.naver-action { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 51px; border-radius: 9px; border: 1px solid #b4f6c4; background: #03c75a; color: #fff; font: 600 18px var(--head); cursor: pointer; }
+.naver-action:hover:not(:disabled) { background: #02b351; }
+.naver-action:disabled { opacity: .5; cursor: default; }
+.naver-mark { font: 900 22px Arial, "Malgun Gothic", sans-serif; }
+.gate .auth-status { margin: -2px 0 0; color: #c4d0ed; font-size: 13px; text-align: center; min-height: 18px; }
+.guest-divider { display: flex; align-items: center; gap: 10px; color: #92a3c6; font-size: 13px; }
+.guest-divider::before, .guest-divider::after { content: ""; flex: 1; height: 1px; background: #44557a; }
+.gate .note { color: #9fb0d0; font-size: 12px; text-align: center; margin: 0; }
+.gate-form[data-register] .btn.ghost { justify-self: center; font-size: 14px; }
+
 /* 로그인 배경의 친구 셋 (초상화 스프라이트) */
 .friends { position: absolute; left: 66%; bottom: 29%; transform: translate(-50%); display: flex; align-items: end; }
 .friends i { display: block; width: min(10vw, 138px); aspect-ratio: 2/3; background: url('../assets/portraits.webp') no-repeat 33.333% bottom/1000% auto; image-rendering: pixelated; filter: drop-shadow(0 6px 2px #24142869); }
@@ -85,7 +99,10 @@
   .gate h1 { margin-top: 10vh; font-size: min(16vw, 70px); }
   .gate p { font-size: 17px; }
   .gate-form { position: absolute; bottom: 4%; width: min(370px, 92%); left: 50%; transform: translate(-50%); padding: 20px; gap: 13px; }
+  /* 네이버+게스트 로그인 폼은 더 길어서 친구 그림을 더 위로 올린다 */
+  .gate-form.login-options, .gate-form[data-register] { gap: 10px; padding: 16px; }
   .friends { left: 50%; bottom: calc(4% + 266px); }
+  .gate:has(.login-options) .friends, .gate:has([data-register]) .friends { bottom: calc(4% + 348px); }
   .friends i { width: min(24vw, 12vh); }
   .friends i:nth-child(3) { width: min(27vw, 14vh); }
 }

@@ -304,3 +304,31 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tag .statusbar { width: 82px; height: 3px; margin-top: 2px; }
 /* 공간 가장자리를 살짝 어둡게 (비네트) */
 #stage:after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 53%, rgba(18, 8, 36, 0.12) 83%, rgba(15, 7, 31, 0.32)); }
+
+/* ── 새 프로젝트 단계별 만들기 (포크 design/mogak-landing) ── */
+.mogak-wizard-card { width: min(560px, 100%); display: grid; gap: 18px; }
+.mogak-wizard-header { display: grid; gap: 10px; }
+.mogak-wizard-header small { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.mogak-wizard-header h1 { margin: 0; font-size: clamp(24px, 4.5vw, 34px); }
+.mogak-step-bars { display: flex; gap: 6px; }
+.mogak-step-bars i { flex: 1; height: 4px; border-radius: 4px; background: var(--line-strong); }
+.mogak-step-bars i.active { background: var(--mint); }
+.mogak-wizard-body { display: grid; gap: 4px; }
+.mogak-wizard-footer { display: flex; justify-content: space-between; gap: 12px; }
+.mogak-wizard-footer .btn { flex: 0 0 auto; min-width: 104px; }
+.mogak-choice-list { display: grid; gap: 10px; }
+.mogak-choice { display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); cursor: pointer; }
+.mogak-choice:hover, .mogak-choice[aria-pressed="true"] { border-color: var(--mint); background: rgba(124,243,196,.1); }
+.mogak-choice .choice-art { font-size: 26px; flex: none; }
+.mogak-choice .choice-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.mogak-choice .choice-copy b { font-size: 16px; }
+.mogak-choice .choice-copy small { color: var(--muted); line-height: 1.5; }
+.mogak-choice .choice-arrow { color: var(--muted); font-size: 22px; }
+.mogak-fields { display: grid; gap: 4px; }
+.mogak-upload-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; }
+.mogak-wizard .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; line-height: 1.5; }
+.mogak-ready-summary { display: grid; gap: 8px; margin-bottom: 6px; }
+.mogak-ready-summary > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 13px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.mogak-ready-summary span { color: var(--muted); font-size: 13px; }
+.mogak-ready-summary strong { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.mogak-due { margin-top: 4px; }

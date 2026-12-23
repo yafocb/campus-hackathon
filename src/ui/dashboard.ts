@@ -7,6 +7,7 @@ import { backOf } from '../core/progress'
 import { WAIT_DAYS } from '../core/vote'
 import { worldOf } from '../core/worlds'
 import { levelNews } from '../state/growth'
+import { auth, signOutNaver } from '../state/auth'
 import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
   daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, overallProgress, profileOf, recent,
@@ -31,7 +32,12 @@ export const topBar = (): HTMLElement => {
   bar.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', goHome)
   // 메인에서는 홈 섬(캠퍼스 지도)으로, 그 밖에서는 바로 작업실로 들어간다
   bar.querySelector<HTMLButtonElement>('#space')!.onclick = state.screen === 'home' ? enterCampus : () => enterSpace()
-  bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => go('login')
+  bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => {
+    // 네이버로 들어왔으면 세션까지 끊는다. 게스트는 로그인 화면으로만 돌아간다.
+    if (auth.mode === 'naver') void signOutNaver()
+    auth.mode = null
+    go('login')
+  }
   bar.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   return bar
 }
@@ -47,9 +53,10 @@ export const renderDashboard = (): HTMLElement => {
   const mine = todos()
 
   main.innerHTML = `
-    <section>
+    <section class="dash-welcome">
       <p class="muted">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</p>
-      <h1>${headline(asks.length, mine.length)}</h1>
+      <h1 class="welcome">${esc(me().name)}님, 환영해요.</h1>
+      <p class="dash-sub">${headline(asks.length, mine.length)}</p>
     </section>
     <section class="cards" aria-label="프로젝트">
       ${projectOrder().map(projectCard).join('')}
