@@ -1,4 +1,5 @@
-﻿import * as T from 'three'
+﻿import './assets/pixelroborobo.css'
+import * as T from 'three'
 import { Rig, type Motion } from './scene/rig'
 import { catalog, resolve } from './scene/wardrobe'
 
