@@ -14,6 +14,7 @@ import './ui/weather.css'
 import './ui/trophy.css'
 import './ui/touch.css'
 import './ui/light.css'
+import './ui/mini.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
@@ -25,6 +26,7 @@ import { watchNews } from './ui/news'
 import { followLink, initRoute, markHeight, restoreRoute, startRoute, syncRoute, takeHeight } from './ui/route'
 import { dressTabs } from './ui/tabs'
 import { renderGame } from './ui/game'
+import { renderMini } from './ui/mini'
 import { renderGate } from './ui/gate'
 import { renderDashboard } from './ui/dashboard'
 import { renderLanding } from './ui/landing'
@@ -76,7 +78,8 @@ const SCREENS = {
   landing: renderLanding,
   brief: renderBrief,
   survey: renderSurvey,
-  game: renderGame,
+  // '게임처럼 나누기'는 역할 고르기 게임, 'AI 역할 추천'은 기피 업무(거부권) 게임
+  game: () => (state.mode === 'game' ? renderMini() : renderGame()),
   assign: renderAssign,
   campus: renderCampus,
 }

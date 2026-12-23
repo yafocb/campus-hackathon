@@ -20,6 +20,21 @@ const timeOf = (x: unknown): number | undefined => (isDict(x) && typeof x.at ===
 /** 닫거나 거둔 요청. 그사이 다른 쪽이 거기에 답했더라도 닫힌 것이다 */
 const CLOSED = new Set(['help', 'relief', 'handed'])
 
+/**
+ * 역할 고르기 게임은 칸마다 섞으면 한쪽의 묶음에 다른 쪽의 뽑기가 들어간다. 통째로 한쪽만 남긴다.
+ * 더 많이 진행된 쪽(끝난 것 > 덜 끝난 것)을 쓰고, 똑같이 진행됐으면 두 기기가 같은 쪽을 고르도록 글자로 정한다.
+ */
+const miniProgress = (g: Dict): number => {
+  const picks = Array.isArray(g.picks) ? g.picks.length : 0
+  const draws = isDict(g.fate) && Array.isArray(g.fate.draws) ? g.fate.draws.length : 0
+  return (g.done ? 1e6 : 0) + picks + draws
+}
+const pickMini = (mine: Dict, theirs: Dict): Dict => {
+  const diff = miniProgress(mine) - miniProgress(theirs)
+  if (diff) return diff > 0 ? mine : theirs
+  return JSON.stringify(mine) <= JSON.stringify(theirs) ? mine : theirs
+}
+
 /** key는 지금 견주는 칸의 이름이다. 이름에 따라 합치는 법이 다른 것이 있다 */
 export const merge3 = <T>(base: T | undefined, mine: T, theirs: T, key = ''): T => {
   if (same(mine, theirs) || same(base, theirs)) return mine
@@ -30,6 +45,7 @@ export const merge3 = <T>(base: T | undefined, mine: T, theirs: T, key = ''): T 
   // 누가 언제 했는지 적은 것을 양쪽에서 새로 만들었으면, 섞지 않고 먼저 한 쪽을 통째로 남긴다
   const [x, y] = [timeOf(mine), timeOf(theirs)]
   if (base === undefined && x !== undefined && y !== undefined && x !== y) return x < y ? mine : theirs
+  if (key === 'mini' && isDict(mine) && isDict(theirs)) return pickMini(mine, theirs) as T
   if (isDict(mine) && isDict(theirs)) return mergeDict(isDict(base) ? base : {}, mine, theirs) as T
   if (Array.isArray(mine) && Array.isArray(theirs)) return mergeList(Array.isArray(base) ? base : [], mine, theirs) as T
   return mine

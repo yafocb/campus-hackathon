@@ -1,6 +1,7 @@
 import type { Auction, Vetoes } from './auction'
 import type { Analysis } from './brief'
 import { assignFairly, type AssignResult } from './fair'
+import type { MiniGame, MiniType } from './mini'
 import type { Work, Works } from './progress'
 import type { Term } from './terms'
 import type { Person, PlanTask } from './types'
@@ -17,6 +18,10 @@ export interface Plan {
   terms: Term[]
   vetoes: Vetoes
   auctions: Auction[]
+  /** '게임처럼 나누기'에서 고른 게임 (운명의 카드·룰렛·타로). 없으면 운명의 카드 */
+  miniChoice?: MiniType
+  /** 진행 중이거나 끝난 역할 고르기 게임. 'AI 역할 추천'에서는 없다 */
+  mini?: MiniGame
   /** 배정 뒤에 낸 이의 */
   refusals: { personId: string; taskId: string }[]
   result: AssignResult | null

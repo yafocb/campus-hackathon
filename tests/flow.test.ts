@@ -11,7 +11,7 @@ import {
   belongings, canUse, DONE_TEXT, dress, emote, emotes, growthOf, levelNews, lookFor, placeItem, setRoomWorld, suitOf, wear,
 } from '../src/state/growth'
 import {
-  acceptTask, addTask, answerHelp, askHelp, finishProject, handIn, losesTrophy, offerHelp, propose, removeProject, setWorld, startEmpty,
+  acceptTask, addTask, answerHelp, askHelp, finishProject, handIn, losesTrophy, offerHelp, propose, readBrief, removeProject, setWorld, startEmpty,
   submitTask,
 } from '../src/state/project'
 import {
@@ -280,4 +280,14 @@ test('꾸미기 차림: dress로 입고 lookFor로 읽고, 옷을 고르면 벗�
   dress(ids)
   dress([])
   assert.equal(profileOf(id).doll, undefined)
+})
+
+test('고른 게임은 안내문을 다시 읽어도 지켜진다 (뽑기 결과만 비운다)', () => {
+  openSample()
+  // '게임처럼 나누기'에서 룰렛을 골랐다
+  state.plan.miniChoice = 'wheel'
+  // 안내문을 바꿔 다시 읽으면 할 일은 새로 뽑히지만 고른 게임은 그대로여야 한다
+  readBrief(SAMPLE_BRIEF + '\n추가 작업: 포스터 제작')
+  assert.equal(state.plan.miniChoice, 'wheel')
+  assert.equal(state.plan.mini, undefined)
 })

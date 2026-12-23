@@ -7,6 +7,7 @@ import { portrait } from './portrait'
 import { toast } from './toast'
 import { miniForm, openIn } from './votes'
 import { assignFairly, round1, timeCheck } from '../core/fair'
+import { miniStale } from '../core/mini'
 import { MAX_REFUSALS } from '../core/plan'
 import { WAIT_DAYS } from '../core/vote'
 import { demoRelief } from '../state/demo'
@@ -23,6 +24,13 @@ import type { Member } from '../state/types'
 export const renderAssign = (): HTMLElement => {
   const root = h('div', { class: 'overlay' })
   const { plan, members } = state
+  /** 게임으로 나눈 결과인지. 눌러도 담당이 바뀌지 않는 것들(못 하겠어요·감면·나누기)은 숨긴다 */
+  const game = state.mode === 'game' && !!plan.mini?.done && !miniStale(plan, members)
+  // 게임이 끝나지 않았는데 주소로 들어왔으면 게임 화면으로 보낸다
+  if (state.mode === 'game' && !game) {
+    queueMicrotask(() => state.screen === 'assign' && go('game'))
+    return root
+  }
   /** "시간을 적게 적으면?"을 시험하는 동안의 원래 값 */
   let trial: { id: string; hours: number } | null = null
   /** 이유를 펼쳐 둔 사람. 다시 나눠도 닫히지 않는다 */
@@ -35,6 +43,8 @@ export const renderAssign = (): HTMLElement => {
 
   /** 시간이 모자라다는 알림과 몫 감면. 신청은 본인만, 결정은 나머지 모두가 한다 */
   const reliefArea = (m: Member): string => {
+    // 게임으로 나눈 결과에는 감면이 없다
+    if (game) return ''
     const short = timeCheck(m.hours, plan.result!.hours[m.id], daysLeft()).short
     const lack = short > 0 ? `주 ${m.hours}시간으로는 제출일까지 ${round1(short)}시간이 모자라요. 그래도 몫은 줄지 않아요. ` : ''
     let ask = ''
@@ -49,7 +59,7 @@ export const renderAssign = (): HTMLElement => {
   const card = (m: Member): string => {
     const r = plan.result!
     const played = new Map(plan.auctions.map((a) => [a.taskId, a.mult]))
-    const canRefuse = m.isMe && plan.refusals.length < MAX_REFUSALS
+    const canRefuse = m.isMe && !game && plan.refusals.length < MAX_REFUSALS
     const meta = m.role ? roleMeta(m.role) : undefined
     const tasks = plan.tasks.filter((t) => r.owner[t.id] === m.id)
     return `
@@ -95,10 +105,10 @@ export const renderAssign = (): HTMLElement => {
         <h2>역할 배정 결과</h2>
         ${planCompare(members, plan, (m) => (reliefAgreed(m) ? ` <small>몫 ${m.relief!.percent}% 감면</small>` : ''))}
         ${r.warnings.length ? `<ul class="notice">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-        ${big && big.hours > 1 ? `<div class="notice slim split">‘${esc(big.title)}’이 ${big.hours}시간으로 커서 고르게 나누지 못했어요.
+        ${!game && big && big.hours > 1 ? `<div class="notice slim split">‘${esc(big.title)}’이 ${big.hours}시간으로 커서 고르게 나누지 못했어요.
           <button class="btn sm" id="split">둘로 나누기</button><div class="slot"></div></div>` : ''}
         <div class="assign-list">${members.map(card).join('')}</div>
-        <p class="muted" style="font-size:13px;margin:-8px 0 22px">못 하겠다는 말은 팀 전체에서 ${MAX_REFUSALS}번까지 할 수 있어요. ${MAX_REFUSALS - plan.refusals.length}번 남았어요.</p>
+        <p class="muted" style="font-size:13px;margin:-8px 0 22px">${game ? '게임 추첨 결과입니다. 역할과 업무를 확인하고 시작하세요.' : `못 하겠다는 말은 팀 전체에서 ${MAX_REFUSALS}번까지 할 수 있어요. ${MAX_REFUSALS - plan.refusals.length}번 남았어요.`}</p>
         <section id="why"></section>
 
         <h3 class="mini">적어 낸 시간대로 나눴다면?</h3>
@@ -117,7 +127,7 @@ export const renderAssign = (): HTMLElement => {
         </ul>
 
         <div class="row" style="margin-top:22px">
-          <button class="btn ghost" id="back" style="flex:0 0 auto">← 게임 다시</button>
+          <button class="btn ghost" id="back" style="flex:0 0 auto">${game ? '← 추첨 결과' : '← 게임 다시'}</button>
           <div style="flex:1"></div>
           <button class="btn primary" id="enter" style="flex:0 0 auto">동의하고 시작하기 →</button>
         </div>
