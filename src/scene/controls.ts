@@ -12,54 +12,60 @@ export interface Input {
   attachJoystick: (el: HTMLElement) => void
 }
 
-/** active가 주어지면 그 함수가 false를 돌려줄 때(화면 밖·패널 열림) 입력을 받지 않는다 */
+/** 글을 쓰거나 값을 고르는 중인 요소 */
+const TYPING = 'input, textarea, select, [contenteditable=true]'
+
+/** active가 주어지면 그 함수가 false를 돌려줄 때(화면 밖·패널 열림) 키 입력을 받지 않는다 */
 export const createInput = (active: () => boolean = () => true): Input => {
   const keys = new Set<string>()
   let interact = false
   const stick = { x: 0, z: 0 }
 
   addEventListener('keydown', (e) => {
-    if (!active()) return
-    // 글을 쓰거나 값을 고르는 중에는 캐릭터를 움직이지 않는다
-    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+    // 활성 상태가 아니거나, 조합키/한글 입력/입력창 안이면 무시한다
+    if (!active() || e.isComposing || e.metaKey || e.altKey || e.ctrlKey || (e.target as HTMLElement | null)?.closest?.(TYPING)) return
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault()
     // 글자가 아니라 자판 위치로 읽는다. 한글 입력 상태에서도 WASD가 움직이게
-    if (e.code === 'KeyE') interact = true
+    if (e.code === 'KeyE' && !e.repeat) interact = true
     keys.add(e.code)
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener('blur', () => keys.clear())
 
-  const input: Input = {
+  const reset = () => {
+    keys.clear()
+    interact = false
+    stick.x = stick.z = 0
+  }
+  addEventListener('blur', reset)
+  // 입력창으로 포커스가 옮겨가면 눌려 있던 이동 키를 비워 캐릭터를 멈춘다
+  addEventListener('focusin', (e) => {
+    if ((e.target as HTMLElement | null)?.closest?.(TYPING)) reset()
+  })
+
+  return {
+    reset,
     get x() {
-      if (!active()) return 0
       let v = stick.x
       if (keys.has('KeyA') || keys.has('ArrowLeft')) v -= 1
       if (keys.has('KeyD') || keys.has('ArrowRight')) v += 1
       return Math.max(-1, Math.min(1, v))
     },
     get z() {
-      if (!active()) return 0
       let v = stick.z
       if (keys.has('KeyW') || keys.has('ArrowUp')) v -= 1
       if (keys.has('KeyS') || keys.has('ArrowDown')) v += 1
       return Math.max(-1, Math.min(1, v))
     },
     get run() {
-      return active() && (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.z) > 0.95)
+      return keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.z) > 0.95
     },
     consumeInteract() {
       const was = interact
       interact = false
       return was
     },
-    reset() {
-      keys.clear()
-      interact = false
-      stick.x = 0
-      stick.z = 0
-    },
     attachJoystick(el) {
+      stick.x = stick.z = 0
       const knob = el.querySelector<HTMLElement>('.knob')!
       let id: number | null = null
       const center = { x: 0, y: 0 }
@@ -87,8 +93,7 @@ export const createInput = (active: () => boolean = () => true): Input => {
         set(e.clientX, e.clientY)
       })
       el.addEventListener('pointermove', (e) => {
-        if (id !== e.pointerId) return
-        set(e.clientX, e.clientY)
+        if (id === e.pointerId) set(e.clientX, e.clientY)
       })
       const end = () => {
         id = null
@@ -98,7 +103,7 @@ export const createInput = (active: () => boolean = () => true): Input => {
       }
       el.addEventListener('pointerup', end)
       el.addEventListener('pointercancel', end)
+      el.addEventListener('lostpointercapture', end)
     },
   }
-  return input
 }
