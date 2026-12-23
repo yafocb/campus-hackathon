@@ -1,9 +1,9 @@
-import { atStep, EXIT, syncRoute } from './route'
 import { esc, h, pct, stepBar } from './dom'
 import { QUIZ, scoreQuiz, type QuizInput } from '../core/quiz'
 import { ROLES } from '../state/roles'
 import { go, me } from '../state/store'
 import type { RoleKey } from '../state/types'
+import { atStep, EXIT, syncRoute } from './route'
 
 /** 보던 쪽. 다음 화면에 갔다 와도 그 자리로 돌아온다 */
 const steps = new WeakMap<QuizInput, number>()

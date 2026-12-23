@@ -431,14 +431,12 @@ export const addSubTopic = (topicId: string, title: string, role: RoleKey) => {
   const topic = state.project.topics.find((t) => t.id === topicId)
   if (!topic || !title.trim() || locked()) return
   topic.subs.push({ id: uid('s'), title: title.trim(), role, tasks: [] })
-  tell('소주제를 추가했어요')
   emit()
 }
 
 export const addTopic = (title: string) => {
   if (!title.trim() || locked()) return
   state.project.topics.push({ id: uid('g'), title: title.trim(), subs: [] })
-  tell('대주제를 추가했어요')
   emit()
 }
 

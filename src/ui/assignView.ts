@@ -1,4 +1,3 @@
-import { beforeLeave, EXIT } from './route'
 import { esc, h } from './dom'
 import { portrait } from './portrait'
 import { miniForm, openIn } from './votes'
@@ -10,6 +9,7 @@ import { askRelief, assignAll, dropRelief, RELIEF, reliefAgreed, splitWork, star
 import { roleMeta } from '../state/roles'
 import { daysLeft, go, memberById, planTask, state } from '../state/store'
 import type { Member } from '../state/types'
+import { beforeLeave, EXIT } from './route'
 
 /**
  * 배정 결과 + 이유 + 이의 제기.

@@ -1,4 +1,3 @@
-import { EXIT } from './route'
 import { esc, h } from './dom'
 import { portrait } from './portrait'
 import {
@@ -9,6 +8,7 @@ import type { PlanTask } from '../core/types'
 import { roleMeta } from '../state/roles'
 import { go, me, memberById, state } from '../state/store'
 import type { Member } from '../state/types'
+import { EXIT } from './route'
 
 /** 가산점이 한 칸 오르는 간격 */
 const TICK = 1500

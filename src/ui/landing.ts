@@ -1,4 +1,3 @@
-import { EXIT } from './route'
 import { esc, h } from './dom'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
@@ -6,6 +5,7 @@ import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
 import { go, goHome, quest, state } from '../state/store'
 import type { AppState, Quest } from '../state/types'
 import { worldPicker } from './worlds'
+import { EXIT } from './route'
 
 /** 적다 만 안내문. 다른 기기에서 팀원이 들어와 화면을 다시 그려도 남는다 */
 const typed = new WeakMap<Quest, string>()
@@ -112,7 +112,7 @@ export const renderLanding = (): HTMLElement => {
   }
 
   root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
-    const name = title.value.trim()
+    const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
     if (quest().team.length < 2) {
       error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
       error.hidden = false

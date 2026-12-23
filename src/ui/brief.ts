@@ -1,4 +1,3 @@
-import { atStep, EXIT, syncRoute } from './route'
 import { dday, esc, h, stepBar } from './dom'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
@@ -9,6 +8,7 @@ import { ADDED, applyAnswer } from '../state/project'
 import { ROLES, roleMeta } from '../state/roles'
 import { dateOf, daysLeft, go, state, uid } from '../state/store'
 import type { RoleKey } from '../state/types'
+import { atStep, EXIT, syncRoute } from './route'
 
 /** 보던 쪽. 0은 날짜와 목록, 그다음은 제출 조건과 묶음(대주제) 하나씩. 다음 화면에 갔다 와도 그 자리로 돌아온다 */
 const steps = new WeakMap<Plan, number>()
