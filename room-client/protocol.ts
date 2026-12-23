@@ -52,6 +52,13 @@ export interface PeerState {
   dir: number
   a: Action
   look: Look
+  /**
+   * 팀 작업실에서만: 이 사람이 프로젝트의 어느 팀원인지(바뀌지 않는 팀원 id).
+   * 앱이 "진짜 팀원 목록에 있을 때만 그린다 / 한 사람의 여러 기기를 하나로 본다"에 쓴다.
+   * 섬에는 모르는 사람이 있고 id가 바뀌지 않는 값이라, 섬에는 절대 담기지 않는다(없으면 undefined).
+   * 서버는 뜻을 풀지 않고 형식·길이만 본다(cleanUid). 선택 칸이라 버전을 올리지 않는다.
+   */
+  uid?: string
 }
 
 /* ──────────────────────────────── 한도 ──────────────────────────────── */
@@ -124,6 +131,12 @@ export interface HelloMsg {
   at?: { x: number; y: number; dir: number; a: Action }
   /** 재접속이면 지난 번 받은 id와 비밀값 */
   resume?: { id: string; key: string }
+  /**
+   * 팀 작업실에서만: 내가 이 프로젝트의 누구인지(팀원 id). 섬에는 넣지 않는다.
+   * 없어도 되는 선택 칸이라, 이 칸을 더해도 PROTOCOL_VERSION은 그대로다
+   * (옛 앱은 안 보내고, 옛 서버는 무시한다 — 서로 그대로 붙는다).
+   */
+  uid?: string
 }
 export interface MoveMsg {
   t: 'move'
@@ -270,3 +283,14 @@ export const cleanMove = (raw: unknown): CleanMove | null => {
 
 export const isEmote = (raw: unknown): raw is Emote =>
   typeof raw === 'string' && (EMOTES as readonly string[]).includes(raw)
+
+/**
+ * 팀 작업실에서 함께 오는 팀원 id를 다듬는다. 겉모습 id와 같은 글자·길이 규칙을 쓴다.
+ * 없거나(선택 칸) 형식이 틀리면 undefined — 이 값이 틀려도 입장을 막지 않는다(그 사람이 안 그려질 뿐).
+ * 섬에서는 애초에 보내지 않으므로 여기 올 일이 없다.
+ */
+export const cleanUid = (raw: unknown): string | undefined => {
+  if (raw === undefined || raw === null) return undefined
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > LIMITS.ID_MAX || !ID_RE.test(raw)) return undefined
+  return raw
+}

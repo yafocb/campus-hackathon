@@ -2,7 +2,7 @@
 // 메시지 형식 검사 함수들이 이상한 입력을 제대로 걸러내는지 본다. 서버와 앱이 같이 쓰는 코드다.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { byteLength, cleanLook, cleanMove, cleanNick, INVITE_RE, isEmote, LIMITS, PROTOCOL_VERSION } from '../../../room-client/protocol.ts'
+import { byteLength, cleanLook, cleanMove, cleanNick, cleanUid, INVITE_RE, isEmote, LIMITS, PROTOCOL_VERSION } from '../../../room-client/protocol.ts'
 
 test('버전 번호가 있다', () => {
   assert.equal(typeof PROTOCOL_VERSION, 'number')
@@ -59,6 +59,18 @@ test('초대 코드 형식: main이 만드는 6자리', () => {
   assert.equal(INVITE_RE.test('ABC012'), false) // 0,1 은 쓰지 않는다
   assert.equal(INVITE_RE.test('abcd23'), false) // 소문자 아님
   assert.equal(INVITE_RE.test('ABCDE'), false) // 5자리
+})
+
+test('팀원 id(uid): 팀 방 선택 칸. 없거나 형식이 틀리면 undefined(입장은 막지 않는다)', () => {
+  assert.equal(cleanUid('u-0a1b2c3d4e5f'), 'u-0a1b2c3d4e5f') // 진짜 팀원 id 형태
+  assert.equal(cleanUid('m1'), 'm1') // 가상 팀원 id도 글자 규칙 안에 든다
+  assert.equal(cleanUid(undefined), undefined) // 섬에서는 아예 안 보낸다
+  assert.equal(cleanUid(null), undefined)
+  assert.equal(cleanUid(''), undefined)
+  assert.equal(cleanUid('<script>'), undefined) // 허용하지 않는 글자
+  assert.equal(cleanUid('has space'), undefined)
+  assert.equal(cleanUid('x'.repeat(LIMITS.ID_MAX + 1)), undefined) // 너무 김
+  assert.equal(cleanUid(123), undefined)
 })
 
 test('바이트 길이는 UTF-8 기준', () => {

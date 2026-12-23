@@ -706,8 +706,8 @@ export interface Room {
   desk: (x: number, z: number, lead: boolean) => void
   /** 매 프레임: 먼지 입자, 포탈, 카메라 앞 가구 투명도를 갱신한다 */
   tick: (player: THREE.Vector3, time: number) => void
-  /** 내가 앉은 책상 자리(없으면 null). 그 책상은 반투명해지지 않고 하반신을 가린다 */
-  sitAt: (pos: THREE.Vector3 | null) => void
+  /** 지금 누군가 앉아 있는 책상 자리들(나·팀원·가상 팀원). 그 책상은 반투명해지지 않고 하반신을 가려, 앉은 사람이 떠 보이지 않게 한다 */
+  setSeated: (positions: THREE.Vector3[]) => void
   /** 그 자리에 앉은 사람 그림을 옮길 거리(월드 단위). y는 위로, x는 오른쪽으로. 얼굴이 책상과 소품에 가리지 않게 한다 */
   sitOffsetAt: (pos: THREE.Vector3) => { x: number; y: number }
   /** 내 방 가구 하나를 그림으로 놓는다. 그릴 수 있으면 true */
@@ -739,8 +739,8 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
   const blocks: Block[] = []
   /** 역할 책상의 그림과 그 앉는 자리 */
   const deskMeshes: { mesh: Flat; x: number; z: number; lead: boolean }[] = []
-  /** 내가 앉은 책상 자리 (그 책상은 투명해지지 않게 둔다) */
-  let sitting: THREE.Vector3 | null = null
+  /** 지금 앉아 있는 사람들의 책상 자리 (그 책상은 투명해지지 않게 둔다) */
+  let seatedAt: THREE.Vector3[] = []
   const half = shape.w / 2
   const back = -shape.d / 2
   const front = shape.d / 2
@@ -872,8 +872,8 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
       const mesh = place({ art, x, z: z + 1.24, w: SIZE[art] * OFFICE_SCALE * (lead ? 1 : 1.06), turn: !lead && x < 0 })
       deskMeshes.push({ mesh, x, z, lead })
     },
-    sitAt: (pos) => {
-      sitting = pos
+    setSeated: (positions) => {
+      seatedAt = positions
     },
     sitOffsetAt: (pos) => {
       const lead = deskMeshes.find((m) => Math.hypot(m.x - pos.x, m.z - pos.z) < 0.6)?.lead
@@ -893,11 +893,15 @@ export const buildRoom = (world: string, shape: Shape = HALL, office = true): Ro
       glowList.forEach(([g, base], i) => {
         g.material.opacity = base * (1 + 0.18 * Math.sin(time * 2 + i))
       })
-      // 내가 앉은 책상은 투명해지지 않고 하반신을 가린다
-      const seatMesh = sitting && deskMeshes.find((d) => Math.hypot(d.x - sitting!.x, d.z - sitting!.z) < 0.6)?.mesh
+      // 누군가 앉아 있는 책상은 투명해지지 않고 하반신을 가린다(나·팀원·가상 팀원 모두. 내가 그 뒤를 지나가도 앉은 사람이 떠 보이지 않게)
+      const seatMeshes = new Set<Flat>()
+      for (const s of seatedAt) {
+        const d = deskMeshes.find((d) => Math.hypot(d.x - s.x, d.z - s.z) < 0.6)?.mesh
+        if (d) seatMeshes.add(d)
+      }
       // 내 캐릭터 앞을 가리는 가구는 투명하게
       for (const m of fadeList) {
-        if (m === seatMesh) {
+        if (seatMeshes.has(m)) {
           m.material.opacity += (1 - m.material.opacity) * 0.3
           continue
         }

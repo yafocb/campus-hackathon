@@ -21,13 +21,15 @@ export const fillTopics = (topics: Topic[], tasks: PlanTask[], works: Works): To
 /**
  * 팀원의 대표 역할(점수가 가장 큰 분야)과 가산 계수를 채운다.
  * 기존 contribution()이 시간 × (1 + bonus)라서, 다 끝냈을 때 부담 점수와 같아지는 값을 넣는다.
+ * picked가 있으면(룰렛·타로) 뽑은 역할의 일을 하나라도 맡고 있는 동안은 그 역할로 보인다.
  */
-export const applyToMembers = (members: Member[], tasks: PlanTask[], r: AssignResult): void => {
+export const applyToMembers = (members: Member[], tasks: PlanTask[], r: AssignResult, picked?: Map<string, RoleKey>): void => {
   for (const m of members) {
     const mine = tasks.filter((t) => r.owner[t.id] === m.id)
     const byRole = new Map<RoleKey, number>()
     for (const t of mine) byRole.set(t.role, (byRole.get(t.role) ?? 0) + r.points[t.id])
-    m.role = [...byRole].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const want = picked?.get(m.id)
+    m.role = want && mine.some((t) => t.role === want) ? want : [...byRole].sort((a, b) => b[1] - a[1])[0]?.[0]
     m.bonus = r.hours[m.id] ? Number((r.load[m.id] / r.hours[m.id] - 1).toFixed(2)) : 0
   }
 }

@@ -3,8 +3,10 @@ import type { Member, Quest, RoleKey } from './types'
 import { applyToMembers } from '../core/adapter'
 import { analyzeBrief, mergeAnswer, readAiAnswer } from '../core/brief'
 import { addDays, LAST_TIME, todayText } from '../core/dates'
+import { assignFairly } from '../core/fair'
 import { BASE_SUITS, FINISH_BONUS, SUITS, TITLE_MAX, TROPHY, trophyChecks, XP_PER_POINT } from '../core/growth'
 import * as help from '../core/help'
+import { miniFixed, miniPickedRoles, miniReason } from '../core/mini'
 import { assignPlan, countTasks, dropTask, planFrom, splitTask, type Parts, type Piece } from '../core/plan'
 import { accept, askJudges, cancelBlock, extend, judgesFor, newWork, sendBack, startWorks, submit, unaccept, type Output, type Work } from '../core/progress'
 import { movedDays, pushDays, targetDays } from '../core/schedule'
@@ -74,15 +76,17 @@ export const addMember = (name: string, id = uid('m'), known = state.people) => 
 /** 안내문을 읽어 할 일, 날짜, 제출 조건을 뽑는다. 원문은 저장하지 않고 가린 글만 남긴다 */
 export const readBrief = (text: string) => {
   const a = analyzeBrief(text)
+  const game = state.plan.miniChoice // 고른 게임은 안내문을 다시 읽어도 지키고, 뽑아 둔 결과(mini)만 비운다
   state.plan = planFrom(a)
+  if (game) state.plan.miniChoice = game
   state.project.dates = a.dates
 }
 
 /** AI의 답변으로 바꾼다. 답변에 없는 날짜와 조건은 규칙으로 찾은 것을 남긴다. 쓰던 목록은 건드리지 않아 되돌릴 수 있다 */
 export const applyAnswer = (answer: string) => {
-  const { brief } = state.plan
+  const { brief, miniChoice } = state.plan
   const a = readAiAnswer(answer, brief)
-  state.plan = { ...planFrom({ ...mergeAnswer(a, state.plan), safeText: brief }), reader: 'ai' }
+  state.plan = { ...planFrom({ ...mergeAnswer(a, state.plan), safeText: brief }), reader: 'ai', miniChoice }
   state.project.dates = a.dates ?? structuredClone(state.project.dates)
 }
 
@@ -120,12 +124,30 @@ export const agreeRelief = (id: string) => {
   if (m?.relief && m !== me() && !m.relief.yes.includes(me().id)) m.relief.yes.push(me().id)
 }
 
-export const assignAll = () => {
+/**
+ * 지금 팀·할 일로 담당을 정한다. 정했으면 true.
+ * 게임으로 나눈 프로젝트는 뽑은 묶음 그대로만 정하고, 자동 배정으로는 절대 넘어가지 않는다.
+ * 뽑은 것이 지금 팀·할 일과 맞지 않으면(그사이 팀원이 들어오는 등) 아무것도 바꾸지 않고 false를 돌려준다.
+ */
+export const assignAll = (): boolean => {
   // 그사이 다른 기기에서 시작했으면 배정을 새로 하지 않는다
-  if (quest().startedAt) return
+  if (quest().startedAt) return true
+  const { plan } = state
+  if (state.mode === 'game') {
+    // 게임에서는 거부권·가산점·몫 감면을 쓰지 않는다
+    const fixed = plan.mini?.done ? miniFixed(plan, state.members) : null
+    if (!fixed) return false
+    const r = assignFairly({ people: state.members.map((m) => ({ ...m, easing: 0 })), tasks: plan.tasks, fixed })
+    const reason = miniReason(plan.mini!)
+    for (const t of plan.tasks) r.reasons[t.id] = { text: reason }
+    plan.result = r
+    applyToMembers(state.members, plan.tasks, plan.result, miniPickedRoles(plan))
+    return true
+  }
   const people = state.members.map((m) => ({ ...m, easing: reliefAgreed(m) ? m.relief!.percent : 0 }))
-  state.plan.result = assignPlan(state.plan, people)
-  applyToMembers(state.members, state.plan.tasks, state.plan.result)
+  plan.result = assignPlan(plan, people)
+  applyToMembers(state.members, plan.tasks, plan.result, miniPickedRoles(plan))
+  return true
 }
 
 export const startProject = () => {

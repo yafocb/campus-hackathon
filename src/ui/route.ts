@@ -1,6 +1,8 @@
 import { backToCampus } from './campus'
+import { miniChosen } from './mini'
 import { PAGES } from './project'
 import { toast } from './toast'
+import { MINI_GAMES } from '../core/mini'
 import { DOCK, PANELS } from './workspace'
 import { goneCount, isMaking, moveTo, readHash, writeHash, type Making, type Route } from '../core/route'
 import {
@@ -106,6 +108,9 @@ const open = (r: Route) => {
 
 const STEPS: Record<Making, string> = { landing: '새 프로젝트', brief: '할 일 확인', survey: '역량 테스트', game: '기피 업무 나누기', assign: '역할 배정 결과' }
 
+/** '게임처럼 나누기'의 게임 화면은 고른 게임 이름으로 보여 준다 */
+const stepTitle = (screen: Making): string => (screen === 'game' && state.mode === 'game' ? MINI_GAMES[miniChosen()].name : STEPS[screen])
+
 const titleNow = (screen: Route['screen']): string => {
   const { page, place, panel, host } = state
   const parts =
@@ -113,7 +118,7 @@ const titleNow = (screen: Route['screen']): string => {
     : screen === 'campus' ? ['캠퍼스']
     : screen === 'project' ? [quest().project.name, PAGES.find(([k]) => k === page)?.[1]]
     : screen === 'workspace' ? [...(place === 'office' ? [quest().project.name, '작업실'] : [host === me().id ? '내 방' : `${memberById(host)?.name}님의 방`]), panel && PANELS[panel][1]]
-    : [screen !== 'landing' && '새 프로젝트', STEPS[screen]]
+    : [screen !== 'landing' && '새 프로젝트', stepTitle(screen)]
   return `${parts.filter((x) => !!x).join(' · ')} | 모각팀플`
 }
 

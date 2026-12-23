@@ -14,6 +14,7 @@ import './ui/weather.css'
 import './ui/trophy.css'
 import './ui/touch.css'
 import './ui/light.css'
+import './ui/mini.css'
 import './ui/ta.css'
 
 import { createSpace, type Space } from './scene/space'
@@ -26,6 +27,7 @@ import { watchNews } from './ui/news'
 import { followLink, initRoute, markHeight, restoreRoute, startRoute, syncRoute, takeHeight } from './ui/route'
 import { dressTabs } from './ui/tabs'
 import { renderGame } from './ui/game'
+import { renderMini } from './ui/mini'
 import { renderGate } from './ui/gate'
 import { renderDashboard } from './ui/dashboard'
 import { renderLanding } from './ui/landing'
@@ -46,6 +48,7 @@ import { hasNaverSession, initNaver, onAuthChange } from './state/auth'
 import { syncReveal } from './ui/trophyReveal'
 import { syncAmbience } from './ambience'
 import { syncIsland } from './net/island'
+import { syncTeam } from './net/team'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -77,7 +80,8 @@ const SCREENS = {
   landing: renderLanding,
   brief: renderBrief,
   survey: renderSurvey,
-  game: renderGame,
+  // '게임처럼 나누기'는 역할 고르기 게임, 'AI 역할 추천'은 기피 업무(거부권) 게임
+  game: () => (state.mode === 'game' ? renderMini() : renderGame()),
   assign: renderAssign,
   campus: renderCampus,
 }
@@ -132,6 +136,8 @@ const render = () => {
   syncAmbience()
   // 섬 화면이면 진짜 다른 사람들과 연결하고, 섬을 떠나면 끊는다
   syncIsland()
+  // 함께 쓰는 프로젝트의 작업실이면 진짜 팀원과 연결하고, 떠나면 끊는다
+  syncTeam()
   // 아직 안 보여 준 새 트로피가 있으면 획득 장면을 띄운다 (어느 화면에서든)
   syncReveal()
 }

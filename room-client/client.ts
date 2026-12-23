@@ -45,6 +45,11 @@ export interface RoomClientOptions {
   target: RoomTarget
   nick: string
   look: Look
+  /**
+   * 팀 작업실에서만: 내가 이 프로젝트의 누구인지(팀원 id). 섬에서는 넣지 않는다(개인정보 보호).
+   * 넣으면 hello에 담겨 다른 사람 화면이 나를 알아보고, 내 다른 기기를 하나로 묶는다.
+   */
+  uid?: string
   /** 섬 번호 상한. 서버 설정(MAX_ISLANDS)과 맞춘다. 기본 50 */
   maxIsland?: number
   /** 테스트에서 WebSocket 구현을 바꿔 끼울 때 (기본: 전역 WebSocket) */
@@ -99,6 +104,8 @@ export class RoomClient {
 
   private nick: string
   private look: Look
+  /** 팀 방에서만 hello에 담는 팀원 id. 섬에서는 undefined (보내지 않는다) */
+  private readonly uid: string | undefined
   private resume: { id: string; key: string } | null = null
   private selfId: string | null = null
   private island: number // 지금 붙으려는 섬 번호 (1부터)
@@ -115,6 +122,8 @@ export class RoomClient {
   private pendingMove: MoveMsg | null = null
   /** 마지막으로 실제 보낸 위치·방향·동작. 같은 값이면 다시 보내지 않는다 */
   private lastSent: PosState | null = null
+  /** hello에 실제로 실어 보낸 자리(at). 안 실었으면 null. welcome 뒤 lastSent를 이 값으로 맞춘다 */
+  private helloAt: PosState | null = null
   /** move()로 마지막에 알린 지금 상태. 입장·재접속 때 hello에 담아 제자리에서 그려지게 한다 */
   private lastState: PosState | null = null
   /** 마지막으로 보낸 시각(ms). 이동 전송 속도를 초당 4번으로 막는다 */
@@ -131,6 +140,7 @@ export class RoomClient {
     this.WS = options.WebSocketImpl ?? (globalThis as { WebSocket?: typeof WebSocket }).WebSocket!
     this.nick = options.nick
     this.look = options.look
+    this.uid = options.uid
     this.island = 1
   }
 
@@ -255,6 +265,8 @@ export class RoomClient {
       if (this.ws !== ws) return
       // 버전·닉네임·겉모습·(아는 경우) 지금 자리·(재접속이면) 비밀값을 보낸다.
       // at을 담으면 다른 사람 화면에서 (0,0) 구석이 아니라 제자리에서 바로 그려진다.
+      // 담은 값(없으면 null)을 기억해 둔다 → welcome 뒤 lastSent를 "서버가 실제로 아는 자리"로 맞춘다.
+      this.helloAt = this.lastState
       this.stats.other++
       this.safeSend(
         JSON.stringify({
@@ -262,7 +274,8 @@ export class RoomClient {
           v: PROTOCOL_VERSION,
           nick: this.nick,
           look: this.look,
-          ...(this.lastState && { at: this.lastState }),
+          ...(this.uid && { uid: this.uid }),
+          ...(this.helloAt && { at: this.helloAt }),
           ...(this.resume && { resume: this.resume }),
         }),
       )
@@ -362,9 +375,10 @@ export class RoomClient {
         this.peers.clear()
         for (const p of msg.peers) this.peers.set(p.id, p)
         this.backoff = TIMING.BACKOFF_MIN_MS
-        // 새 연결이므로 "지난번 보낸 값"을 비운다. 다음 move()는 바로 한 번 보낸다.
-        // (제자리 좌표는 입장 때 hello의 at으로 서버에 이미 전했다)
-        this.lastSent = this.lastState
+        // 서버가 지금 아는 내 자리 = hello에 실어 보낸 at(없으면 null). lastSent를 그 값으로 맞춘다.
+        // 연결이 첫 프레임보다 먼저 열려 at을 못 실었으면 null이라, 다음 move()가 진짜 자리를 꼭 한 번 보낸다.
+        // (lastState로 맞추면, 그새 들어온 진짜 자리를 "이미 보냈다"고 착각해 서버에 (0,0)인 채로 남는다)
+        this.lastSent = this.helloAt
         this.lastSendAt = 0
         this.setState('online')
         this.startPing()

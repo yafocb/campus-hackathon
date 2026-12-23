@@ -8,9 +8,10 @@ import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
 import { hide } from '../state/hide'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
-import { canLookAs, goHome, quest, state } from '../state/store'
+import { canLookAs, goHome, quest, save, state } from '../state/store'
 import type { AppState, Quest } from '../state/types'
 import { worldPicker } from './worlds'
+import { bindPicker, gamePicker } from './mini'
 
 /** 적다 만 안내문. 다른 기기에서 팀원이 들어와 화면을 다시 그려도 남는다 */
 const typed = new WeakMap<Quest, string>()
@@ -29,18 +30,21 @@ export const renderLanding = (): HTMLElement => {
       <small>${text}</small>
     </button>`
 
+  const lede = (m: AppState['mode']) =>
+    m === 'game'
+      ? '과제 안내문을 넣으면 할 일을 뽑고, <b>카드·룰렛·타로</b> 중 하나를 골라 역할을 나눠요.<br />누가 시간을 적게 적어 내도 <b>모두 한 몫씩</b> 맡아요.'
+      : '과제 안내문을 넣으면 할 일을 뽑고, PPT·발표처럼 <b>모두가 기피하는 일</b>은 거부권과 가산점으로 나눠요.<br />누가 시간을 적게 적어 내도 <b>몫은 줄지 않아요</b>.'
+
   root.innerHTML = `
     <section class="card sheet">${EXIT}
       <h1>새 프로젝트</h1>
-      <p class="lede">
-        과제 안내문을 넣으면 할 일을 뽑고, PPT·발표처럼 <b>모두가 기피하는 일</b>은 거부권과 가산점으로 나눠요.<br />
-        누가 시간을 적게 적어 내도 <b>몫은 줄지 않아요</b>.
-      </p>
+      <p class="lede">${lede(state.mode)}</p>
 
       <div class="mode-grid">
         ${mode('ai', '🤖 AI 역할 추천', '역량 테스트 → 기피 업무 게임 → 배정과 이유 확인. 규모 있는 팀플용.')}
-        ${mode('game', '🎲 게임처럼 나누기', '테스트는 건너뛰고 거부권 카드부터 꺼내요. 가벼운 조별과제용.')}
+        ${mode('game', '🎲 게임처럼 나누기', '카드, 룰렛, 타로 중 하나를 골라요.')}
       </div>
+      <div id="gamePick"></div>
 
       <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
       <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
@@ -106,10 +110,29 @@ export const renderLanding = (): HTMLElement => {
     drawTeam()
   }
 
+  const pick = root.querySelector<HTMLElement>('#gamePick')!
+  const ledeEl = root.querySelector<HTMLElement>('.lede')!
+  // '게임처럼 나누기'일 때만 게임 고르기를 보여 준다. 'AI 역할 추천'으로 바꾸면 뽑은 결과를 쓰지 않는다
+  const drawPick = () => {
+    if (state.mode === 'game') {
+      pick.innerHTML = gamePicker()
+      bindPicker(pick, () => {})
+    } else {
+      pick.innerHTML = ''
+    }
+  }
+  drawPick()
   root.querySelectorAll<HTMLButtonElement>('.mode').forEach((btn) => {
     btn.onclick = () => {
       state.mode = btn.dataset.mode as AppState['mode']
+      if (state.mode !== 'game') {
+        // 'AI 역할 추천'으로 바꾸면 뽑아 둔 게임은 쓰지 않는다 (원본과 같게 비운다)
+        state.plan.mini = undefined
+        save()
+      }
       root.querySelectorAll<HTMLElement>('.mode').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+      ledeEl.innerHTML = lede(state.mode)
+      drawPick()
     }
   })
 

@@ -2,7 +2,8 @@ import type * as THREE from 'three'
 import { esc, pct } from './dom'
 import { roleMeta } from '../state/roles'
 import { badgeOf, emotes, growthOf } from '../state/growth'
-import { memberProgress } from '../state/store'
+import { isReal } from '../core/shared'
+import { memberProgress, quest } from '../state/store'
 import type { Member } from '../state/types'
 import type { World } from '../scene/world'
 
@@ -14,6 +15,8 @@ export class TagLayer {
   private layer: HTMLElement
   private nodes = new Map<string, HTMLElement>()
   private desk = document.createElement('button')
+  /** 서 있을 때 내 책상 위에 뜨는 '내 자리' 표시(누를 수 없다) */
+  private spot = document.createElement('div')
   /** 책상 위 [작업 시작]이나 포탈 앞 [나가기]를 눌렀을 때 */
   onAct = () => {}
 
@@ -22,6 +25,8 @@ export class TagLayer {
     this.desk.className = 'tag desk'
     this.desk.onclick = () => this.onAct()
     layer.appendChild(this.desk)
+    this.spot.className = 'tag spot'
+    layer.appendChild(this.spot)
   }
 
   sync(members: Member[]) {
@@ -38,6 +43,12 @@ export class TagLayer {
   offer(at: THREE.Vector3 | null, title = '', action = '') {
     this.desk.hidden = !at
     if (at) this.place(this.desk, at, `<span>${title}</span><b><kbd>E</kbd> ${action}</b>`)
+  }
+
+  /** 서 있을 때 내 책상 위에 '내 자리'를 띄운다. at이 없으면 숨긴다 (가까이 가면 offer의 '작업 시작'으로 바뀐다) */
+  mark(at: THREE.Vector3 | null, text = '') {
+    this.spot.hidden = !at
+    if (at) this.place(this.spot, at, `<b>${text}</b>`)
   }
 
   /** 화면 위치에 놓는다. 멀리 있는 것은 작게, 가까운 것은 앞에 */
@@ -69,11 +80,14 @@ export class TagLayer {
       const mp = memberProgress(m.id)
       const ratio = mp.total ? mp.done / mp.total : 0
       const mood = emotes.get(m.id)
+      // 함께 쓰는 프로젝트에서 가상 팀원은 이름 옆에 '가상' 칸을 붙여, 접속한 진짜 팀원과 구별한다(작아도 읽히게)
+      const npc = !!quest().shared && !isReal(m.id) ? ' <span class="npc" title="가상 팀원">가상</span>' : ''
+      // 긴 닉네임(새 로그인은 24자까지)은 이름 칸에서 끝을 …로 줄여, 이름표가 넓어져 옆 사람을 가리지 않게 한다
       this.place(el, anchor, `
         <div class="bubble ${m.isMe ? 'mine' : ''}">${mood && mood.until > Date.now() ? mood.text : esc(m.status)}</div><br />
         <span class="who" style="border-color:${m.avatarColor}">
           <i style="width:7px;height:7px;border-radius:50%;background:${m.avatarColor};display:inline-block"></i>
-          Lv.${growthOf(m.id).level} ${badgeOf(m.id)} ${esc(m.name)}${meta ? ` · ${meta.emoji}` : ''}
+          Lv.${growthOf(m.id).level} ${badgeOf(m.id)} <span class="nm">${esc(m.name)}</span>${npc}${meta ? ` · ${meta.emoji}` : ''}
         </span>
         <div class="bar statusbar"><i style="width:${pct(ratio)}"></i></div>
       `)

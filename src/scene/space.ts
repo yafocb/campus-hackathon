@@ -1,4 +1,8 @@
 import * as THREE from 'three'
+import type { Action, Emote } from '../../room-client/index'
+import { aiReady } from '../ai/client'
+import { isReal } from '../core/shared'
+import { team, teamDrawList, onlineTeamIds, inSharedOffice, ownUid } from '../net/team'
 import { roleMeta } from '../state/roles'
 import { canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, roomSizeOf, suitOf } from '../state/growth'
 import { setStatus } from '../state/project'
@@ -13,6 +17,7 @@ import type { Pose } from './people'
 import { CELL, HALL, roomShape } from './layouts'
 import { MyRoom, slide } from './myRoom'
 import { buildOffice, type Desk } from './room'
+import { assignSeats } from './seats'
 import { COLORS } from './shapes'
 import { createWorld } from './world'
 import type { Block } from './tiles'
@@ -57,7 +62,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   let office: THREE.Group = new THREE.Group()
   let desks: Desk[] = []
   let officeTick: ((player: THREE.Vector3, time: number) => void) | undefined
-  let officeSit: ((pos: THREE.Vector3 | null) => void) | undefined
+  let officeSeated: ((positions: THREE.Vector3[]) => void) | undefined
   let officeSitOffset: ((pos: THREE.Vector3) => { x: number; y: number }) | undefined
   let officeBlocks: Block[] = []
   let officeExit = new THREE.Vector3()
@@ -86,7 +91,12 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   let here: Member[] = []
   /** 첫 프레임엔 카메라를 바로 맞춘다(스냅) */
   let snap = true
+  /** 장소·주인 등 "크게" 바뀌면(arrive 다시) 쓰는 표식. 사람 목록은 여기 넣지 않는다(그건 reflow로). */
   let where = ''
+  /** 지금 자리 잡힌 팀원 목록 표식. 이것만 바뀌면 나·기존 사람은 그대로 두고 새 사람만 더한다(reflow). */
+  let seated = ''
+  /** 진짜 팀원마다 지금 그리는 연결(peerId). 처음 보이거나 다른 기기로 바뀌면 걷지 않고 그 자리에 바로 세운다 */
+  const placed = new Map<string, string>()
   /** 레벨이 오른 소식이 떠 있는 동안 */
   let cheering = false
   /** 팀원마다 지금 하는 일을 바꾸기까지 남은 시간 */
@@ -96,49 +106,98 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   const seats = new Map<string, Desk>()
   /** 내가 지금 앉아 있는 책상 (일어나기·책상 안 가림에 쓴다) */
   let myDesk: Desk | undefined
+  const roleOf = (id: string) => state.people.find((m) => m.id === id)?.role
   const giveSeats = () => {
+    // 함께 쓰는 프로젝트에서는 나까지 팀 순서(quest().team)대로 배정해, 어느 기기에서나 같은 사람이
+    // 같은 책상을 쓰게 한다. 혼자 쓰는 프로젝트에서는 지금처럼 나를 빼고(아무 빈 책상에나 앉는다).
+    const order = quest().shared ? quest().team : state.members.filter((m) => !m.isMe).map((m) => m.id)
+    const map = assignSeats(order, roleOf, desks)
     seats.clear()
-    for (const m of state.members) {
-      if (m.isMe) continue
-      const free = desks.filter((d) => ![...seats.values()].includes(d))
-      const desk = free.find((d) => d.role === m.role) ?? free[0]
-      if (desk) seats.set(m.id, desk)
-    }
+    for (const [id, d] of map) seats.set(id, d)
   }
+  /** 함께 쓰는 프로젝트에서 내(이 기기 주인) 자리 */
+  const myAssignedDesk = (): Desk | undefined => seats.get(me().id)
   const progressOf = (d: Desk) => {
     const subs = state.project.topics.flatMap((t) => t.subs).filter((s) => s.role === d.role)
     return subs.length ? subs.reduce((a, s) => a + subProgress(s.id), 0) / subs.length : null
   }
   const hasWork = (m: Member) => allTasks().some((t) => t.ownerId === m.id && !t.done)
 
-  /** 장소를 옮기면 캐릭터를 그 자리에 세운다 */
+  /**
+   * 함께 쓰는 프로젝트에서 작업실 들어오는 자리. 책상 고리 안쪽, 포탈(0,10.2) 앞 넓은 바닥에 둔다.
+   * 가구는 "앞(z 큰 쪽)에서 가로로 겹치고(그림 반폭+0.43) 가까우면(깊이차 < 높이÷tan40°)" 투명해진다. 이를 모두 피한다.
+   * |x|≤4.9라 어느 책상(±8.5·±10.6)과도 안 겹치고, 앞 난간·간판·등(z 9~12, 키 큼)과는 z 6.8 이하로 깊이를 벌려 안 가린다.
+   * 가운데 조형물(반지름 3.3)에도 밀리지 않게 모두 hypot>4로 띄운다.
+   * 핵심은 "앞사람이 뒷사람 얼굴·이름표를 덮지 않게" 둔다는 것. 같은 x에 앞뒤로 두면 아무리 떼어도(z 범위 안에선) 앞사람
+   * 이름표가 뒷사람 얼굴 높이에 걸린다(화면 세로 1칸 19px, 키 76px이라 z를 5칸 넘게 못 벌림). 그래서 x를 7개 모두 다르게 하고
+   * 세 깊이 줄(앞 z6.8·중 z5.2·뒤 z3.8, 줄 간격 1.5칸>이름표 높이)로 나눈다. 앞줄 이름표만 뒷줄 얼굴 높이에 닿을 수 있어,
+   * 뒷줄(2·3번)은 가운데(|x|≤2.3)에 몰고 앞·중줄은 바깥(±4.9)에 둬 가로로 2.5칸 넘게 벌린다. 중줄 이름표는 어느 얼굴보다 높아 안 겹친다.
+   * 앞줄과 중줄이 같은 x라도(캐릭터만 앞뒤로 겹침·자연스러움) 얼굴은 화면 세로로 떨어져 안 가려진다.
+   * 보통 3~4명이라 앞 번호(0~3=앞 좌우+뒤 좌우)가 가장 중요하다. 6개 콘셉트 모두 투명 가구 0, 얼굴·이름표 안 겹침으로 확인.
+   */
+  const ENTRY_SLOTS: [number, number][] = [
+    [4.9, 6.8], [-4.9, 6.8], [2.3, 3.8], [-2.3, 3.8], [0, 5.2], [4.9, 5.2], [-4.9, 5.2],
+  ]
+  const entrySpot = (): THREE.Vector3 => {
+    if (!quest().shared) return new THREE.Vector3(4.9, 0, 7.4)
+    const i = quest().team.indexOf(ownUid())
+    const [x, z] = ENTRY_SLOTS[(i >= 0 ? i : 0) % ENTRY_SLOTS.length]
+    return new THREE.Vector3(x, 0, z)
+  }
+
+  /** 작업실 안에서 한 사람을 제자리에 세운다(arrive·reflow 공용). i는 here에서의 자리(겹치지 않게 흩뜨리는 데 쓴다) */
+  const seatInOffice = (m: Member, av: Avatar, i: number, shared: boolean) => {
+    av.bounds = { x: HALL.w / 2 - 1.2, z: HALL.d / 2 - 1.3, flat: HALL.w / 2 - HALL.back[0], slope: HALL.back[1] / HALL.back[0] }
+    av.block = 3.3
+    av.group.scale.setScalar(0.79)
+    const desk = seats.get(m.id)
+    if (desk && officeSitOffset) av.sitOffset = officeSitOffset(desk.seat)
+    if (shared) {
+      // 나: 들어오는 자리에서 시작. 가상 팀원: 자기 책상에 앉아 있다.
+      // 진짜 팀원: 책상이 아니라 매 프레임 syncOffice가 네트워크 자리에 바로 세운다(여기 값은 곧 덮인다).
+      if (m.isMe) {
+        av.busy = false
+        av.warp(entrySpot())
+      } else if (isReal(m.id)) {
+        av.busy = false
+        av.warp(desk ? desk.seat.clone() : new THREE.Vector3(4.9, 0, 7.4))
+      } else {
+        av.busy = !!desk
+        av.warp(desk ? desk.seat.clone() : new THREE.Vector3(Math.cos(((i + 0.5) / here.length) * Math.PI * 2) * 5.4, 0, Math.sin(((i + 0.5) / here.length) * Math.PI * 2) * 5.4))
+      }
+    } else {
+      // 혼자 쓰는 프로젝트: 지금 그대로. 나는 앞쪽 가운데, 할 일 남은 팀원은 자기 자리에서 일한다
+      av.busy = !!desk && hasWork(m)
+      rest.set(m.id, 6 + Math.random() * 12)
+      const a = ((i + 0.5) / here.length) * Math.PI * 2
+      av.warp(m.isMe ? new THREE.Vector3(4.9, 0, 7.4) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
+    }
+  }
+
+  /** 장소를 옮기면 모두를 그 자리에 세운다(카메라도 다시 맞춘다). 작업실 안에서 사람만 바뀐 때는 reflow가 맡는다 */
   const arrive = () => {
     const inOffice = state.place === 'office'
-    // 장소를 옮기거나 작업실에 새로 들어오면 앉은 상태를 깨끗이 푼다(안 그러면 다른 곳에서도 '일어나기'가 뜨거나 E가 책상으로 보낸다)
+    // 장소를 옮기거나 작업실에 새로 들어오면 앉은 상태를 깨끗이 푼다
+    // (안 그러면 내 방·섬에서도 '일어나기'가 뜨거나 E가 책상으로 보낸다)
     myDesk = undefined
-    officeSit?.(null)
     giveSeats()
+    placed.clear()
     const size = roomSizeOf(state.host)
     here = inOffice ? state.members : state.people.filter((m) => m.isMe || m.id === state.host)
     office.visible = inOffice
     myRoom.group.visible = !inOffice
+    const shared = inOffice && !!quest().shared
+    // 함께 쓰는 프로젝트면 지금 접속해 있는 진짜 팀원만 보인다(그래야 매 프레임 syncOffice 전에도 안 깜빡인다)
+    const online = shared ? onlineTeamIds() : null
     for (const [id, av] of avatars) {
       const i = here.findIndex((m) => m.id === id)
-      av.group.visible = i >= 0
-      if (i < 0) continue
+      const m = i >= 0 ? here[i] : undefined
+      // 함께 쓰는 프로젝트에서 접속하지 않은 진짜 팀원은 그리지 않는다(책상은 비워 둔다)
+      const hidden = !!(shared && m && !m.isMe && isReal(m.id) && !online!.has(m.id))
+      av.group.visible = i >= 0 && !hidden
+      if (i < 0 || !m) continue
       if (inOffice) {
-        av.bounds = { x: HALL.w / 2 - 1.2, z: HALL.d / 2 - 1.3, flat: HALL.w / 2 - HALL.back[0], slope: HALL.back[1] / HALL.back[0] }
-        av.block = 3.3
-        av.group.scale.setScalar(0.79)
-        // 나는 앞쪽 가운데에서 시작하고, 할 일이 남은 팀원은 자기 자리에서 일하고 있다
-        const m = here[i]
-        const desk = seats.get(m.id)
-        // 나는 앞쪽 가운데에 서서 시작한다(앉은 채 표시되면 안 됨). 팀원만 자리에서 일하는 모습으로 둔다
-        av.busy = !m.isMe && !!desk && hasWork(m)
-        if (desk && officeSitOffset) av.sitOffset = officeSitOffset(desk.seat)
-        rest.set(m.id, 6 + Math.random() * 12)
-        const a = ((i + 0.5) / here.length) * Math.PI * 2
-        av.warp(m.isMe ? new THREE.Vector3(4.9, 0, 7.4) : av.busy ? desk!.seat.clone() : new THREE.Vector3(Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4))
+        seatInOffice(m, av, i, shared)
       } else {
         av.block = 0
         av.busy = false
@@ -147,6 +206,36 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         av.bounds = { x: shape.w / 2 - 0.9, z: shape.d / 2 - 0.9, flat: shape.w / 2 - shape.back[0], slope: shape.back[1] / shape.back[0] }
         av.warp(new THREE.Vector3(i * 1.72 - 0.72, 0, (size.d * CELL) / 2 - 0.9))
       }
+    }
+    seated = state.members.map((m) => m.id).join()
+  }
+
+  /**
+   * 작업실에 있는 동안 팀원 목록만 바뀐 때(새로 들어옴·나감). 나와 이미 있던 사람의 자리·앉은 상태·카메라는 그대로 두고,
+   * 책상만 다시 나누고, 새 사람만 제자리에 세우고, 나간 사람은 숨긴다. (arrive처럼 전체를 다시 세우면 내가 입구로 튕긴다)
+   */
+  const reflow = () => {
+    seated = state.members.map((m) => m.id).join()
+    if (state.place !== 'office') {
+      here = state.people.filter((m) => m.isMe || m.id === state.host)
+      return
+    }
+    giveSeats()
+    const was = new Set(here.map((m) => m.id))
+    here = state.members
+    const shared = !!quest().shared
+    const online = shared ? onlineTeamIds() : null
+    for (const [id, av] of avatars) {
+      const i = here.findIndex((m) => m.id === id)
+      const m = i >= 0 ? here[i] : undefined
+      if (!m) {
+        av.group.visible = false // 프로젝트를 나간 사람: 숨긴다
+        continue
+      }
+      if (was.has(id)) continue // 이미 있던 사람(나 포함): 자리·앉은 상태 그대로 둔다
+      const hidden = !!(shared && !m.isMe && isReal(m.id) && !online!.has(m.id))
+      av.group.visible = !hidden
+      seatInOffice(m, av, i, shared) // 새로 들어온 사람만 제자리에
     }
   }
 
@@ -162,7 +251,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       office = o.group
       desks = o.desks
       officeTick = o.tick
-      officeSit = o.sitAt
+      officeSeated = o.setSeated
       officeSitOffset = o.sitOffsetAt
       officeBlocks = o.blocks
       officeExit = o.exit
@@ -170,12 +259,15 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       built = land.id
       giveSeats()
     }
-    const next = [state.place, state.host, me().id, state.current, roomSizeOf(state.host).w, state.members.map((m) => m.id)].join()
+    // 크게 바뀌면(장소·주인·나·연 프로젝트·방 크기) 모두 다시 세운다(카메라도). 사람 목록만 바뀌면 reflow로 새 사람만 더한다.
+    const next = [state.place, state.host, me().id, state.current, roomSizeOf(state.host).w].join()
     if (next !== where) {
       where = next
       input.reset()
       snap = true
       arrive()
+    } else if (state.members.map((m) => m.id).join() !== seated) {
+      reflow()
     }
     for (const m of here) {
       avatars.get(m.id)?.wear(COLORS[profileOf(m.id).wear.color ?? ''] ?? m.avatarColor, memberLook(m.id), suitOf(m.id))
@@ -203,6 +295,77 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     }
   }
 
+  /** 내가 바라보는 쪽(-1 왼쪽, 1 오른쪽)과 마지막으로 네트워크에 보낸 감정표현 때 */
+  let myFace = 1
+  let lastEmoteUntil = 0
+
+  /**
+   * 함께 쓰는 프로젝트의 작업실에서만: 접속한 진짜 팀원을 네트워크가 준 자리·동작으로 그리고,
+   * 가상 팀원은 자기 책상에 앉혀 둔다(돌아다니지 않는다). 접속하지 않은 진짜 팀원은 숨긴다(책상은 비워 둔다).
+   * 받은 감정표현은 로컬 emotes 표로 옮겨, 포즈와 이름표에 함께 뜨게 한다.
+   */
+  const syncOffice = (now: number) => {
+    const draw = teamDrawList()
+    const byMember = new Map(draw.map((d) => [d.member.id, d]))
+    for (const d of draw) {
+      // 감정표현은 벽시계(Date.now)로 견준다. 네트워크가 적은 until도 벽시계다(roomNet.emoteUntil).
+      const em = team.emotes.get(d.peerId)
+      if (em && em.until > Date.now()) emotes.set(d.member.id, { text: em.e, until: em.until })
+    }
+    for (const m of state.members) {
+      if (m.id === me().id) continue
+      const av = avatars.get(m.id)
+      if (!av) continue
+      if (isReal(m.id)) {
+        const d = byMember.get(m.id)
+        if (d) {
+          av.group.visible = true
+          const s = d.peer.interp.sample(now) ?? { x: d.peer.state.x, y: d.peer.state.y }
+          const pos = new THREE.Vector3(s.x, 0, s.y)
+          // 처음 보이거나(또는 같은 사람의 다른 기기로 바뀌면) 걷지 않고 그 자리에 바로 세운다.
+          // 그 뒤로는 moveTo로 부드럽게 따라간다. (안 그러면 책상에서 걸어오는 것처럼 보인다)
+          if (placed.get(m.id) !== d.peerId) {
+            av.warp(pos)
+            placed.set(m.id, d.peerId)
+          } else {
+            av.moveTo(pos)
+          }
+          av.speed = d.peer.state.a === 'run' ? 8 : 4.5
+          av.busy = d.peer.state.a === 'work'
+        } else {
+          av.group.visible = false // 접속하지 않은 진짜 팀원: 숨기고 책상은 비워 둔다
+          placed.delete(m.id) // 다시 들어오면 그 자리에 바로 세우도록 잊는다
+        }
+      } else {
+        // 가상 팀원: 자기 책상에 앉아 있고 돌아다니지 않는다 (기기마다 다른 자리에 보이지 않게)
+        av.group.visible = true
+        const desk = seats.get(m.id)
+        av.busy = !!desk
+        if (desk) av.moveTo(desk.seat)
+      }
+    }
+  }
+
+  /** 지금 내 자리·동작과 방금 낸 감정표현을 다른 팀원에게 보낸다 (작업실에서만) */
+  const sendMe = () => {
+    const av = avatars.get(me().id)
+    if (!av) return
+    const p = av.group.position
+    const moving = !!(input.x || input.z)
+    const running = input.run && canUse('run')
+    if (input.x) myFace = input.x < 0 ? -1 : 1
+    const a: Action = myDesk ? 'work' : moving ? (running ? 'run' : 'walk') : 'idle'
+    team.sendPose(p.x, p.z, myFace, a)
+    // emote() (1~4 키·버튼)가 내 머리 위에 띄운 감정표현을 그대로 다른 사람에게 보낸다
+    const mine = emotes.get(me().id)
+    // 로컬 emotes 표도 Date.now로 적는다(growth.emote). now(performance.now)와 섞으면 늘 참이 되어,
+    // 작업실에 들어올 때 예전 감정표현이 한 번 잘못 나간다.
+    if (mine && mine.until > Date.now() && mine.until !== lastEmoteUntil && (EMOTES as string[]).includes(mine.text)) {
+      lastEmoteUntil = mine.until
+      team.sendEmote(mine.text as Emote)
+    }
+  }
+
   addEventListener('keydown', (e) => {
     if (!shown || state.panel || e.repeat || e.isComposing || (e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
     const mood = EMOTES[Number(e.key) - 1]
@@ -213,6 +376,11 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   const nearDesk = (): Desk | undefined => {
     const av = avatars.get(me().id)
     if (!av || av.busy || state.place !== 'office' || quest().finishedAt) return
+    // 함께 쓰는 프로젝트: 어느 기기에서나 같은 사람이 같은 책상을 쓰도록, 내 자리에만 앉을 수 있다
+    if (quest().shared) {
+      const mine = myAssignedDesk()
+      return mine && mine.seat.distanceTo(av.group.position) < 3.4 ? mine : undefined
+    }
     const taken = [...seats.values()]
     return desks
       .map((d) => ({ d, dist: d.seat.distanceTo(av.group.position) }))
@@ -227,15 +395,26 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   const showMyTask = (task?: ReturnType<typeof myTask>) => {
     if (!task) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const row = document.querySelector<HTMLElement>(`.window [data-task="${task.id}"]`)
-        if (!row) return
-        row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
-        row.classList.remove('lit')
-        void row.offsetWidth // 강조 애니메이션을 다시 시작시킨다
-        row.classList.add('lit')
-        setTimeout(() => row.classList.remove('lit'), 1800)
+    /** 창이 다 그려진 뒤에 그 작업 줄을 찾는다 */
+    const later = (then: (row: HTMLElement) => void) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const row = document.querySelector<HTMLElement>(`.window [data-task="${task.id}"]`)
+          if (row) then(row)
+        }),
+      )
+    const center = (row: HTMLElement) => row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    later((row) => {
+      center(row)
+      row.classList.remove('lit')
+      void row.offsetWidth // 강조 애니메이션을 다시 시작시킨다
+      row.classList.add('lit')
+      setTimeout(() => row.classList.remove('lit'), 1800)
+    })
+    // 들어와서 처음 앉으면 AI 단추가 조금 늦게 끼어들어 줄이 아래로 밀린다. 아직 짚어 주는 중이면 다시 가운데로 맞춘다
+    void aiReady().then(() =>
+      later((row) => {
+        if (row.classList.contains('lit')) center(row)
       }),
     )
   }
@@ -250,7 +429,6 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     myDesk = desk
     av.sitOffset = officeSitOffset?.(desk.seat) ?? av.sitOffset
     av.moveTo(desk.seat)
-    officeSit?.(desk.seat)
     const task = myTask()
     setStatus(task ? `${task.title} 하는 중` : `${roleMeta(desk.role).label} 자리에서 작업 중`)
     // 팀 규칙에서는 앉기만으로 진행이 오르지 않는다. 대신 이미 있는 "내 할 일" 화면을 그 작업에 맞춰 연다
@@ -297,7 +475,6 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     const spot = standSpot(myDesk.seat, px, pz)
     av.busy = false
     myDesk = undefined
-    officeSit?.(null)
     av.warp(spot)
     setStatus('잠깐 쉬는 중 ☕')
     emit()
@@ -334,6 +511,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   )
 
   const tagPos = new THREE.Vector3()
+  /** '내 자리' 표시를 띄울 자리 */
+  const tagPos2 = new THREE.Vector3()
   /** 카메라 위치(이즈), 바라보는 지점(이즈/원본), 아이소메트릭 오프셋 */
   const camPos = new THREE.Vector3(0, 9.6, 20)
   const look = new THREE.Vector3()
@@ -341,6 +520,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   const isoOffset = new THREE.Vector3(0, Math.sin(ISO) * 24, Math.cos(ISO) * 24)
 
   world.onFrame((dt) => {
+    const now = performance.now()
     const myAvatar = avatars.get(me().id)
 
     if (myAvatar) {
@@ -363,6 +543,12 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         }
       }
       if (input.consumeInteract()) return act()
+    }
+
+    // 함께 쓰는 작업실: 다른 팀원을 네트워크 위치로 그리고(가상 팀원은 제자리), 내 자리·감정표현을 보낸다
+    if (inSharedOffice()) {
+      syncOffice(now)
+      if (myAvatar) sendMe()
     }
 
     if (myAvatar) {
@@ -391,6 +577,18 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         const fx = near ? Math.min(1, Math.max(0, 1 - (zoom * aspect - 3) / HALL.w)) : 1
         const fz = near ? at.z * 0.4 - 2.2 : at.z
         lookRaw.set(wide ? 0 : at.x * fx, 1.85, wide ? 0 : fz)
+      }
+      // 앉아 있는 사람(나·팀원·가상 팀원)의 책상은 투명해지지 않게, 그 자리들을 작업실에 넘긴다.
+      // 내가 그 뒤를 지나가도 앉은 사람이 떠 보이지 않는다. 혼자 쓰는 작업실에도 똑같이 적용된다.
+      if (!inRoom) {
+        const seatedSeats: THREE.Vector3[] = []
+        if (myDesk) seatedSeats.push(myDesk.seat)
+        for (const [id, av] of avatars) {
+          if (id === me().id || !av.busy || av.group.visible === false) continue
+          const d = seats.get(id)
+          if (d) seatedSeats.push(d.seat)
+        }
+        officeSeated?.(seatedSeats)
       }
       const tick = inRoom ? myRoom.tick : officeTick
       tick?.(at, performance.now() / 1e3)
@@ -436,8 +634,19 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       tagLayer.offer(tagPos, `${role.emoji} ${role.label}${done === null ? '' : ` ${pct(done)}`}`, '작업 시작')
     } else tagLayer.offer(null)
 
-    tagLayer.update(here, anchors)
-    routine(dt)
+    // 함께 쓰는 프로젝트에서 서 있을 때, 내 책상 위에 '내 자리'를 띄운다(어느 책상이 내 것인지 알게).
+    // 가까이 가면 위의 '작업 시작' 안내로 바뀐다(그때는 near가 내 책상이라 숨긴다). 혼자 쓰는 프로젝트엔 없다.
+    const mineDesk = quest().shared && !quest().finishedAt ? myAssignedDesk() : undefined
+    if (!myDesk && mineDesk && mineDesk !== near) {
+      tagPos2.set(mineDesk.seat.x, 2.3 * lean, mineDesk.seat.z)
+      tagLayer.mark(tagPos2, '내 자리')
+    } else tagLayer.mark(null)
+
+    // 접속하지 않은 진짜 팀원은 이름표도 숨긴다(캐릭터와 함께)
+    const shownHere = inSharedOffice() ? here.filter((m) => avatars.get(m.id)?.group.visible !== false) : here
+    tagLayer.update(shownHere, anchors)
+    // 혼자 쓰는 프로젝트에서만 가상 팀원이 돌아다닌다. 함께 쓰면 syncOffice가 제자리에 앉혀 둔다
+    if (!inSharedOffice()) routine(dt)
   })
 
   const setShown = (on: boolean) => {
@@ -445,6 +654,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       input.reset()
       snap = true
       where = ''
+      seated = ''
+      placed.clear()
     }
     shown = on
     stage.hidden = !on

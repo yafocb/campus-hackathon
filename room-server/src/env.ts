@@ -19,5 +19,7 @@ const num = (s: string | undefined, fallback: number): number => {
 }
 
 export const islandCap = (env: Env): number => num(env.ISLAND_CAP, 30)
-export const teamCap = (env: Env): number => num(env.TEAM_CAP, 7)
+// 책상은 7개지만, 한 사람이 PC와 휴대폰을 같이 켜면 연결이 둘이다(화면에는 한 명으로 묶여 보인다).
+// 7명이 모두 두 기기로 들어와도 막히지 않게 연결 정원은 넉넉히 둔다.
+export const teamCap = (env: Env): number => num(env.TEAM_CAP, 20)
 export const maxIslands = (env: Env): number => num(env.MAX_ISLANDS, 50)
