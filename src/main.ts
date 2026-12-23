@@ -2,6 +2,7 @@ import './style.css'
 import './ui/features.css'
 import './ui/theme.css'
 import './ui/campus.css'
+import './ui/weather.css'
 import './ui/trophy.css'
 
 import { createSpace, type Space } from './scene/space'
@@ -21,6 +22,7 @@ import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { normalizeTrophies } from './state/trophy'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
+import { syncAmbience } from './ambience'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -88,6 +90,8 @@ const render = () => {
   if (scroll) scroller()?.scrollTo(0, scroll)
   // 꾸민 차림의 얼굴은 그림이 준비되면 배경만 바꿔 끼운다
   hydratePortraits(app)
+  // 지금 화면에 맞춰 날씨·배경음악을 켜고 끈다
+  syncAmbience()
   // 아직 안 보여 준 새 트로피가 있으면 획득 장면을 띄운다 (어느 화면에서든)
   syncReveal()
 }

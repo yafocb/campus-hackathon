@@ -1,4 +1,5 @@
 import { h } from './dom'
+import { soundButton } from './soundButton'
 import { startCampusMotion } from './campusMotion'
 import { startCampusSea } from './campusSea'
 import { glide, route, type Point } from './campusLand'
@@ -65,6 +66,9 @@ export const renderCampus = (): HTMLElement => {
     </aside>
     <div class="route"><div class="route-help"></div><button class="btn primary visit"></button></div>`,
   )
+
+  // 위쪽 버튼 줄에 소리 버튼 하나 (기존 버튼과 같은 모양)
+  main.querySelector<HTMLElement>('.isle-top')!.appendChild(soundButton())
 
   const atlas = main.querySelector<HTMLElement>('.atlas')!
   // 넓은 화면에서 지도 양옆을 메울 먼 수면 바탕. .isles 맨 뒤(지도 뒤)에 깐다
