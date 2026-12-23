@@ -1,6 +1,6 @@
 import { ROLES } from '../state/roles'
 import type { RoleKey } from '../state/types'
-import { findDates, todayText, type DateKind, type Deadline } from './dates'
+import { findDates, LAST_TIME, todayText, type DateKind, type Deadline } from './dates'
 import prompt from './prompt.json'
 import { isOrder, scrub, scrubShort } from './safety'
 import { hoursFor, isKind, STANDARD, type Kind, type Standard } from './standard'
@@ -264,7 +264,9 @@ export const readAiAnswer = (answer: string, safeText: string, today = todayText
       const evidence = proven(d.evidence)
       const day = evidence && dayIn(wordsOf(d.day, 10), evidence, today)
       if (!day) return []
-      const time = wordsOf(d.time, 5)
+      const said = wordsOf(d.time, 5)
+      // 규칙과 똑같이 자정은 그날의 끝으로 본다
+      const time = evidence.includes('자정') && /^(00|24):00$/.test(said) ? LAST_TIME : said
       return [{ kind: ['final', 'mid', 'talk'].includes(String(d.kind)) ? (d.kind as DateKind) : '', day, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '', evidence }]
     })
     .filter((d, i, all) => all.findIndex((x) => x.day === d.day && x.kind === d.kind) === i)
