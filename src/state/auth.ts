@@ -63,9 +63,11 @@ const nickOf = (session: Session | null): string => {
 /**
  * 네이버 세션을 받아 로그인/닉네임 등록을 정한다 (포크 Xc 함수와 같은 조건).
  *  - 닉네임이 없으면 어느 화면이든 닉네임 등록 화면으로 보낸다.
- *  - 닉네임이 있으면 그 계정으로 입장하되, 이미 그 계정으로 들어와 있고 로그인 화면이 아니면 그대로 둔다
- *    (탭을 전환하고 돌아올 때마다 다시 SIGNED_IN 이 와도 대시보드로 튕기지 않게 한다).
+ *  - 닉네임이 있으면 그 계정으로 입장하되, 이미 그 계정으로 들어와 있고 로그인 화면이 아니면
+ *    세션 객체만 갱신하고 화면은 다시 그리지 않는다. (탭을 전환하고 돌아올 때마다 다시 SIGNED_IN 이
+ *    와도 대시보드로 튕기지 않고, 새 프로젝트 별명 칸처럼 입력 중인 값도 지워지지 않게 한다.)
  *  - 네이버로 들어온 상태에서 세션이 끝나면 로그인 화면으로 보낸다.
+ * 새로고침 뒤 route 복원·처음 입장·닉네임 등록·로그아웃은 alreadyHere 가 아니라서 그대로 다시 그린다.
  */
 const applySession = (session: Session | null): void => {
   auth.session = session
@@ -81,7 +83,9 @@ const applySession = (session: Session | null): void => {
       auth.needNickname = false
       auth.busy = false
       const alreadyHere = loginMode() === 'naver' && currentAccount() === session.user.id && state.screen !== 'login'
-      if (!alreadyHere) enterAccount('naver', session.user.id, nick)
+      // 이미 들어와 있으면 세션(auth.session)만 갱신하고 onChange 를 부르지 않아 화면을 다시 그리지 않는다.
+      if (alreadyHere) return
+      enterAccount('naver', session.user.id, nick)
     }
   } else if (loginMode() === 'naver' || auth.needNickname) {
     auth.needNickname = false
