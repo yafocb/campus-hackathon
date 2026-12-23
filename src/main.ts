@@ -23,6 +23,7 @@ import { settle } from './state/project'
 import { normalizeTrophies } from './state/trophy'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
 import { syncAmbience } from './ambience'
+import { syncIsland } from './net/island'
 
 const stage = document.getElementById('stage')!
 const tagsEl = document.getElementById('tags')!
@@ -92,6 +93,8 @@ const render = () => {
   hydratePortraits(app)
   // 지금 화면에 맞춰 날씨·배경음악을 켜고 끈다
   syncAmbience()
+  // 섬 화면이면 진짜 다른 사람들과 연결하고, 섬을 떠나면 끊는다
+  syncIsland()
   // 아직 안 보여 준 새 트로피가 있으면 획득 장면을 띄운다 (어느 화면에서든)
   syncReveal()
 }

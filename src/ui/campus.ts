@@ -2,6 +2,8 @@ import { h } from './dom'
 import { soundButton } from './soundButton'
 import { startCampusMotion } from './campusMotion'
 import { startCampusSea } from './campusSea'
+import { createPeerLayer } from './campusPeers'
+import { island } from '../net/island'
 import { glide, route, type Point } from './campusLand'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
@@ -59,7 +61,7 @@ export const renderCampus = (): HTMLElement => {
       <button title="팀 작업실로 이동" class="portal right" aria-label="팀 작업실 포털">팀 작업실</button>
       <div class="traveller"><span></span><i></i></div>
     </div>
-    <nav class="isle-top"><button class="frame back">← 메인 <kbd>H</kbd></button><span class="frame"><i class="ico map"></i>모각 캠퍼스</span></nav>
+    <nav class="isle-top"><button class="frame back">← 메인 <kbd>H</kbd></button><span class="frame"><i class="ico map"></i>모각 캠퍼스</span><span class="frame isle-count" hidden></span></nav>
     <aside class="map-choice">
       <button class="frame west"><i class="ico house"></i>내 방</button>
       <button class="frame east"><i class="ico tasks"></i>팀 작업실</button>
@@ -84,6 +86,10 @@ export const renderCampus = (): HTMLElement => {
   const sprite = traveller.querySelector<HTMLElement>('i')!
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
   const help = main.querySelector<HTMLElement>('.route-help')!
+  // 진짜 다른 사람들을 그리는 층과, 몇 번 섬·몇 명인지 보여 줄 칸
+  const peerLayer = createPeerLayer(atlas)
+  const countEl = main.querySelector<HTMLElement>('.isle-count')!
+  let lastCount = ''
   traveller.querySelector('span')!.textContent = me().name
   // 꾸민 차림이면 파츠를 겹친 시트로 바꾼다. 준비될 때까지는 원래 옷 그림을 보여 준다
   sprite.style.backgroundImage = `url(${SHEETS[suitOf(me().id)] ?? varsity})`
@@ -240,6 +246,17 @@ export const renderCampus = (): HTMLElement => {
     sprite.style.transform = `scaleX(${face})`
     sprite.style.backgroundPosition = `${(-Math.floor(now / (moving ? 95 : 240)) % 8) * 64}px ${moving ? -96 : 0}px`
 
+    // 진짜 다른 사람들에게 지금 내 자리를 알리고(기다리지 않는다), 그들을 그린다
+    island.send(mx, my, face, moving)
+    peerLayer.render(now, scale, traveller, my)
+    // 몇 번 섬·몇 명인지 (붙어 있을 때만. 혼자거나 못 붙으면 숨겨 메인과 같아 보인다)
+    const countText = island.online ? `${island.islandNo}번 섬 · ${island.count}명` : ''
+    if (countText !== lastCount) {
+      lastCount = countText
+      countEl.textContent = countText
+      countEl.hidden = !countText
+    }
+
     const dRoom = far(pos, ROOM_DOOR)
     const dOffice = far(pos, OFFICE_DOOR)
     const label = dRoom < 18 ? '내 방 입장' : dOffice < 18 ? '작업실 입장' : `바로 입장 · ${mx < PLAZA[0] ? '내 방' : '팀 작업실'}`
@@ -258,6 +275,7 @@ export const renderCampus = (): HTMLElement => {
     stop.abort()
     stopMotion()
     sea.destroy()
+    peerLayer.destroy()
     cleanupCampus = () => {}
   }
   return main
