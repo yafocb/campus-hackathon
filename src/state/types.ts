@@ -130,7 +130,7 @@ export type Screen = 'login' | 'home' | 'project' | 'landing' | 'brief' | 'surve
 export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'chat'> {
   screen: Screen
   /** 프로젝트 화면에서 보는 탭 */
-  page: 'mine' | 'all' | 'team' | 'files' | 'chat'
+  page: 'board' | 'mine' | 'all' | 'team' | 'files' | 'chat'
   /** 3D 공간에서 있는 곳과, 방에 있을 때 그 방의 주인 */
   place: 'office' | 'room'
   host: string

@@ -195,9 +195,6 @@ a.link { overflow-wrap: anywhere; }
 .count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--amber); color: #1b1206; font-size: 12px; line-height: 18px; }
 .pad { padding: 18px; }
 .page { min-height: 200px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 14px 0 0; }
-.stats dt { color: var(--muted); font-size: 13px; }
-.stats dd { margin: 2px 0 0; font-weight: 700; font-size: 17px; }
 .checks { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .checks .ok { color: var(--mint); }
 .home .task { font-size: 14px; padding: 8px 2px; }

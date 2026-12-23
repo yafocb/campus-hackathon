@@ -125,8 +125,7 @@ export const startProject = () => {
   quest().startedAt = Date.now()
   planDays()
   note('프로젝트를 시작했어요')
-  state.page = 'mine'
-  openProject()
+  openProject(state.current, 'mine')
 }
 
 /* ---------------- 결과물과 확인 ---------------- */

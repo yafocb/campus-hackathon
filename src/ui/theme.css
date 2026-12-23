@@ -108,19 +108,12 @@ h1, h2, h3, .pcard b { color: var(--cream); }
 .world:hover, .suit:hover:not(:disabled) { border-color: var(--frame); }
 .world[aria-pressed='true'] { border-color: var(--mint); background: #1c3940; }
 
-/* 프로젝트 카드와 프로젝트 화면의 머리 그림 */
+/* 프로젝트 카드의 머리 그림. 프로젝트 화면의 것은 progress.css에 있다 */
 .pcard { position: relative; overflow: hidden; padding-top: 0; }
 .pcard .pic { height: 104px; margin: 0 -16px 2px; }
 .pcard b { font-size: 20px; line-height: 1.3; }
 .pcard:hover { border-color: var(--mint); }
 .pcard.new { padding-top: 16px; align-content: center; }
-.banner { position: relative; overflow: hidden; }
-.banner > .pic { position: absolute; inset: 0 0 0 38%; }
-.banner > .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--panel-solid), transparent 75%), linear-gradient(0deg, var(--panel-solid) 36%, transparent 78%); }
-.banner > :not(.pic) { position: relative; }
-.banner h1 { margin: 0 0 6px; }
-.banner .where { margin: 0 0 64px; color: var(--world); font-weight: 600; }
-.banner .stats { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 
 /* ---------- 3D 공간 화면 ---------- */
 /* 3D는 작게 그려서 또렷하게 키운다 */
@@ -210,9 +203,6 @@ button.frame:hover { border-color: var(--mint); }
 @media (max-width: 560px) {
   .assign .head { --s: 36px; }
   .home h1, .sheet h1 { font-size: 28px; }
-  .banner > .pic { position: relative; inset: auto; height: 150px; margin: -18px -18px 14px; }
-  .banner > .pic::after { background: linear-gradient(0deg, var(--panel-solid), transparent 45%); }
-  .banner .where { margin-bottom: 14px; }
   .logo { font-size: 20px; }
   .home-top { gap: 6px; padding: 10px 14px; }
   .home-top .btn { padding: 9px 11px; font-size: 14px; }

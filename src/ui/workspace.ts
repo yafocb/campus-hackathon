@@ -1,6 +1,7 @@
 import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
+import { gauge } from './progress'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
@@ -117,7 +118,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
 }
 
 const teamRate = (ratio: number) =>
-  `<span class="between">팀 진행률 <b>${pct(ratio)}</b></span><span class="bar"><i style="width:${pct(ratio)}"></i></span>`
+  `<span class="between">팀 진행률 <b>${pct(ratio)}</b></span>${gauge()}`
 
 /** 메뉴를 누르면 열리는 창 */
 const openWindow = (panel: Panel): HTMLElement => {

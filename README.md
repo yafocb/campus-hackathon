@@ -83,6 +83,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 대시보드: 모든 프로젝트의 답할 것, 할 일, 최근 활동 | `src/ui/dashboard.ts` |
 | 프로젝트 하나 관리: 날짜, 안내문 다시 보기, 제출 확인, 마치기 | `src/ui/project.ts` |
 | 파일 · 링크 · 메모로 내기 → 이어받는 사람이 조건을 하나씩 체크 → 진척도 | `src/core/progress.ts`, `src/ui/taskRow.ts` |
+| 진척도 요약, 단계별·사람별로 보는 칸, 대시보드 카드의 게이지 | `src/ui/progress.ts`, `src/ui/progress.css` |
 | 지금 누구 차례인지, 늦은 사람이 누구인지 | `turnOf()` in `src/core/progress.ts`, `lateOf()` in `src/state/store.ts` |
 | 팀 제안과 찬반: 작업 지우기 · 되살리기 · 넘기기, 날짜 바꾸기, 프로젝트 지우기 | `src/core/vote.ts`, `src/ui/votes.ts` |
 | 도움 요청 → 나서기 → 수락 · 거절, 맡을 사람 찾기 | `src/core/help.ts` |
@@ -182,9 +183,9 @@ src/
 │  ├─ doll.ts         파츠로 꾸민 차림의 동작 그림 (2D 동작 시트)
 │  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
-└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
+└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
-                      features.css(배치) · theme.css(디자인) · campus.css(닉네임 화면과 지도)
+                      features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
 tests/                npx tsx --test tests/*.test.ts
 ```

@@ -142,6 +142,24 @@ export const turnOf = (task: PlanTask, tasks: PlanTask[], works: Works, people: 
   return { kind: 'doer', who: [w.doer] }
 }
 
+/** 진척도 화면에서 쓰는 작업의 상태: 완료, 확인 대기, 늦음, 지금 할 일, 맡을 사람 없음, 다음 차례 */
+export type Phase = 'done' | 'review' | 'late' | 'now' | 'open' | 'next'
+
+export const phaseOf = (kind: Turn['kind'], late: boolean): Phase => {
+  if (kind === 'done') return 'done'
+  if (late) return 'late'
+  return kind === 'review' ? 'review' : kind === 'open' ? 'open' : kind === 'before' ? 'next' : 'now'
+}
+
+/**
+ * 오늘이 되기 전에 끝냈어야 하는 몫 0~1 (작업 시간 가중).
+ * 진척도와 나란히 놓으면 계획보다 앞섰는지 뒤처졌는지 보인다.
+ */
+export const plannedRatio = (tasks: Pick<PlanTask, 'id' | 'hours'>[], days: Record<string, string>, today: string): number => {
+  const sum = (xs: Pick<PlanTask, 'hours'>[]) => xs.reduce((a, t) => a + t.hours, 0)
+  return tasks.length ? sum(tasks.filter((t) => !!days[t.id] && days[t.id] < today)) / sum(tasks) : 0
+}
+
 /* ---------------- 진척도와 기여 ---------------- */
 
 /** 0~1. 작업 시간으로 가중한다 */

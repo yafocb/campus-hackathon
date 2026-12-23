@@ -4,7 +4,7 @@ import { daysUntil, LAST_TIME, todayText, type DateKind, type Deadline } from '.
 import { newProfile, type Profile } from '../core/growth'
 import { canTake } from '../core/help'
 import { planFrom } from '../core/plan'
-import { contributionOf, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Turn } from '../core/progress'
+import { contributionOf, phaseOf, plannedRatio, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Phase, type Turn } from '../core/progress'
 import type { PlanTask } from '../core/types'
 import { daysSince, votersOf, WAIT_DAYS, waitedOut, type Motion } from '../core/vote'
 import { worldOf, type World } from '../core/worlds'
@@ -41,7 +41,7 @@ export const teamOf = (q: Quest): Member[] => state.people.filter((p) => q.team.
 
 export const state: AppState = {
   screen: 'home',
-  page: 'mine',
+  page: 'board',
   place: 'office',
   host: 'm1',
   panel: null,
@@ -183,6 +183,19 @@ export const lateOf = (taskId: string, q: Quest = quest()): { who: string[]; day
   return kind === 'review' && waitedOut(at, Date.now()) ? { who, days: daysSince(at, Date.now()) } : null
 }
 
+/** 이 작업이 지금 어디까지 왔는지 */
+export const phase = (taskId: string, q: Quest = quest()): Phase => phaseOf(turn(taskId, q).kind, !!lateOf(taskId, q))
+
+/** 계획대로라면 지금 이만큼 와 있어야 한다. 0~1 */
+export const planned = (q: Quest = quest()): number => plannedRatio(q.plan.tasks, q.plan.days, todayText())
+
+/** 지금 움직여야 다음으로 넘어가는 사람과, 그 사람이 확인할 것과 할 일의 수. 팀원 순서대로 */
+export const movers = (q: Quest = quest()): { who: string; review: number; work: number }[] => {
+  const turns = q.plan.tasks.map((t) => turn(t.id, q))
+  const count = (id: string, kind: Turn['kind']) => turns.filter((t) => t.kind === kind && t.who.includes(id)).length
+  return q.team.map((who) => ({ who, review: count(who, 'review'), work: count(who, 'doer') })).filter((m) => m.review + m.work > 0)
+}
+
 /** 늦은 지 며칠이 지나도록 결과물이 없으면 다른 팀원이 넘기자고 제안할 수 있다 */
 export const canHandOver = (taskId: string, q: Quest = quest()): boolean =>
   turn(taskId, q).kind === 'doer' && (lateOf(taskId, q)?.days ?? 0) >= WAIT_DAYS
@@ -309,8 +322,10 @@ export const goHome = () => {
   go('home')
 }
 
-export const openProject = (id = state.current) => {
+/** 프로젝트를 연다. 처음에는 진척도를, 할 일을 눌러 들어왔으면 그 할 일을 보여 준다 */
+export const openProject = (id = state.current, page: AppState['page'] = 'board') => {
   state.current = id
+  state.page = page
   refresh()
   go('project')
 }

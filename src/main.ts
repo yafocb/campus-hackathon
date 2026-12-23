@@ -1,6 +1,7 @@
 import './style.css'
 import './ui/features.css'
 import './ui/theme.css'
+import './ui/progress.css'
 import './ui/campus.css'
 
 import { createSpace, type Space } from './scene/space'
@@ -62,7 +63,7 @@ const render = () => {
   const { screen } = state
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')
-  const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? state.page : state.panel].join()
+  const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? '' : state.panel].join()
   const scroll = view === last ? (scroller()?.scrollTop ?? 0) : 0
   last = view
   app.innerHTML = ''

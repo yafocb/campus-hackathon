@@ -1,5 +1,6 @@
-import { ago, esc, h, pct, timeText } from './dom'
+import { ago, esc, h, timeText } from './dom'
 import { portrait } from './portrait'
+import { gauge } from './progress'
 import { copyButton, reportText } from './share'
 import { bindFiles, outputText, taskRow } from './taskRow'
 import { bindVotes, miniForm, motionText, myVotes, openIn, proposeForm, voteButtons } from './votes'
@@ -8,7 +9,7 @@ import { round1 } from '../core/fair'
 import { canTake } from '../core/help'
 import { addSubTopic, addTask, addTopic, askHelp, say } from '../state/project'
 import {
-  allTasks, contribution, locked, me, memberById, memberProgress, quest, reviewers, state, subProgress, waitingFor,
+  allTasks, contribution, locked, me, memberById, memberProgress, quest, reviewers, state, waitingFor,
 } from '../state/store'
 import { ROLES, roleMeta } from '../state/roles'
 import type { RoleKey, Task } from '../state/types'
@@ -109,14 +110,14 @@ export const taskPanel = (): HTMLElement => {
     const box = h('section', { class: 'topic' }, `<h4>${esc(topic.title)}</h4>`)
     for (const sub of topic.subs) {
       const meta = roleMeta(sub.role)
-      const sp = subProgress(sub.id)
+      const plans = state.plan.tasks.filter((p) => sub.tasks.some((t) => t.id === p.id))
       const el = h('div', { class: 'sub' }, `
         <div class="sub-head">
           <span style="color:${meta.color}">${meta.emoji}</span>
           <b>${esc(sub.title)}</b>
-          <span class="pct">${pct(sp)}</span>
+          <span class="pct">${sub.tasks.length ? `${sub.tasks.length}개 중 ${sub.tasks.filter((t) => t.done).length}개 끝` : ''}</span>
         </div>
-        <div class="bar" style="margin-bottom:8px"><i style="width:${pct(sp)}"></i></div>`)
+        ${gauge(quest(), plans)}`)
       for (const t of sub.tasks) el.appendChild(taskRow(t, true))
       if (edit) el.appendChild(adder('작업 추가',
         `<div class="line"><input name="title" placeholder="작업 이름" aria-label="추가할 작업 이름" required />
@@ -175,11 +176,12 @@ export const teamPanel = (): HTMLElement => {
         <div class="top">
           <b>${esc(m.name)}${m.isMe && m.name !== '나' ? ' (나)' : ''}</b>
           ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+          <span class="frac">${mp.total ? `${mp.total}개 중 <b>${mp.done}개</b> 끝` : '맡은 일 없음'}</span>
         </div>
         <div class="muted now">${esc(m.status)}</div>
-        <div class="bar"><i style="width:${pct(c.finished ? c.finished / Math.max(c.finished, c.assigned) : 0)}"></i></div>
+        ${gauge(quest(), state.plan.tasks.filter((t) => state.plan.works[t.id].doer === m.id))}
         <div class="muted nums">
-          작업 ${mp.done}/${mp.total} · 맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}
+          맡은 ${round1(c.assigned)}점 · 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? ` · 넘긴 ${round1(c.passed)}점` : ''}
         </div>
       </div>`))
   }

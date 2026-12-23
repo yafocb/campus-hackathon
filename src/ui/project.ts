@@ -1,5 +1,6 @@
-import { dday, esc, h, pct, shortDay } from './dom'
+import { esc, h, shortDay } from './dom'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
+import { bindOverview, boardPanel, overview } from './progress'
 import { copyButton, noticeText } from './share'
 import { miniForm, openIn, proposeForm } from './votes'
 import { DATE_NAMES, todayText } from '../core/dates'
@@ -9,13 +10,14 @@ import { worldOf } from '../core/worlds'
 import { demoDay, demoFinish } from '../state/demo'
 import { cancelHandIn, finishProject, handIn, removeProject, setWorld, trophyStatus, winners } from '../state/project'
 import {
-  allDone, allTasks, daysLeft, dueDay, dueTime, emit, inbox, lateOf, locked, me, memberById, overallProgress, profileOf, quest, state,
+  allDone, dueDay, dueTime, emit, inbox, locked, me, memberById, profileOf, quest, state,
 } from '../state/store'
-import type { AppState, Task } from '../state/types'
+import type { AppState } from '../state/types'
 import { topBar } from './dashboard'
 import { paint, worldPicker } from './worlds'
 
 const PAGES: [AppState['page'], string][] = [
+  ['board', '진척도'],
   ['mine', '내 할 일'],
   ['all', '전체 작업'],
   ['team', '팀'],
@@ -39,35 +41,22 @@ export const renderProject = (): HTMLElement => {
 const projectPage = (): HTMLElement => {
   const main = h('main')
   const q = quest()
-  const tasks = allTasks()
-  const count = (keep: (t: Task) => boolean) => tasks.filter(keep).length
-  const progress = overallProgress()
-
   const world = worldOf(q.project.world)
-  const late = count((t) => !!lateOf(t.id))
   const head = h('section', { class: 'card pad banner' })
   head.innerHTML = `
     <span class="pic w-${world.id}"></span>
     <h1>${esc(q.project.name)}</h1>
     <p class="where">${esc(world.place)}</p>
-    <div class="bar"><i style="width:${pct(progress)}"></i></div>
-    <dl class="stats">
-      <div><dt>진척도</dt><dd id="progress">${pct(progress)}</dd></div>
-      <div><dt>끝난 작업</dt><dd>${count((t) => t.done)}/${tasks.length}</dd></div>
-      <div><dt>확인 대기</dt><dd>${count((t) => q.plan.works[t.id].status === 'submitted')}</dd></div>
-      <div><dt>늦은 작업</dt><dd class="${late ? 'late' : ''}">${late}</dd></div>
-      <div><dt>${DATE_NAMES.final} ${q.finishedAt ? '' : `<b class="mono">${dday(daysLeft())}</b>`}</dt>
-        <dd>${shortDay(dueDay())} ${dueTime()} ${locked() ? '' : '<button class="link" id="due">바꾸기</button>'}</dd></div>
-      ${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<div><dt>${DATE_NAMES[d.kind as 'mid' | 'talk']}</dt><dd>${shortDay(d.day)} ${d.time}</dd></div>`).join('')}
-      <div><dt>초대 코드</dt><dd class="mono">${q.project.inviteCode}</dd></div>
-    </dl>
-    <div class="slot"></div>`
+    ${overview(q)}
+    <div class="slot"></div>
+    <div class="extras"><p class="muted">${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<span>${DATE_NAMES[d.kind as 'mid' | 'talk']} ${shortDay(d.day)} ${d.time}</span>`).join('')}<span>초대 코드 <b class="mono">${q.project.inviteCode}</b></span></p></div>`
+  bindOverview(head)
   head.querySelector<HTMLButtonElement>('#due')?.addEventListener('click', () => openIn(head.querySelector<HTMLElement>('.slot')!, 'due', () => proposeForm(
     (d) => ({ kind: 'due', day: String(d.get('day')), time: String(d.get('time')) }),
     '남은 작업의 목표일도 다시 잡아요.',
     `<div class="line"><input type="date" name="day" value="${dueDay()}" min="${todayText()}" aria-label="새 제출일" /><input type="time" name="time" value="${dueTime()}" aria-label="새 제출 시각" /></div>`,
   )))
-  if (!locked() && noticeText(q)) head.appendChild(copyButton('단톡방에 알릴 말 복사', () => noticeText(q)))
+  if (!locked() && noticeText(q)) head.querySelector('.extras')!.appendChild(copyButton('단톡방에 알릴 말 복사', () => noticeText(q)))
   main.appendChild(head)
 
   if (q.finishedAt) main.appendChild(finishedNote())
@@ -87,7 +76,8 @@ const projectPage = (): HTMLElement => {
   main.appendChild(tabs)
 
   const page = h('section', { class: 'page' })
-  if (state.page === 'mine') page.appendChild(minePanel())
+  if (state.page === 'board') page.appendChild(boardPanel())
+  else if (state.page === 'mine') page.appendChild(minePanel())
   else if (state.page === 'all') page.appendChild(taskPanel())
   else if (state.page === 'team') page.appendChild(teamPanel())
   else if (state.page === 'files') page.appendChild(filesPanel())
