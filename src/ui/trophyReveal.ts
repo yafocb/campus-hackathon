@@ -26,6 +26,8 @@ const SPARK = 320
 let showingId: string | null = null
 let host: HTMLDivElement | null = null
 let raf = 0
+/** 장면이 떠 있는 동안 키 입력을 가로채는 리스너를 한꺼번에 떼기 위한 것 */
+let keyStop: AbortController | null = null
 
 const reduceMotion = (): boolean => {
   try {
@@ -41,6 +43,8 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t)
 const close = (id: string): void => {
   cancelAnimationFrame(raf)
   raf = 0
+  keyStop?.abort()
+  keyStop = null
   host?.remove()
   host = null
   showingId = null
@@ -81,6 +85,23 @@ const openReveal = (trophy: Trophy): void => {
     skipped = true
   })
   box.querySelector('button')!.addEventListener('click', () => close(trophy.id))
+
+  // 장면이 떠 있는 동안에는 키가 뒤의 방·섬으로 새지 않게 모두 가로챈다.
+  // (Esc/Enter로 닫고, Space로 조립을 건너뛴다. 방향키·WASD·숫자는 아무 일도 하지 않는다)
+  keyStop = new AbortController()
+  const guard = (e: KeyboardEvent) => {
+    e.stopImmediatePropagation()
+    e.preventDefault()
+  }
+  addEventListener('keydown', (e) => {
+    guard(e)
+    if (e.repeat) return
+    if (e.key === 'Escape' || e.key === 'Enter') close(trophy.id)
+    else if (e.key === ' ' || e.code === 'Space') skipped = true
+  }, { capture: true, signal: keyStop.signal })
+  addEventListener('keyup', guard, { capture: true, signal: keyStop.signal })
+  // 창이 뜨면 확인 버튼에 초점을 둬 탭 이동이 뒤 화면으로 가지 않게 한다
+  requestAnimationFrame(() => box.querySelector('button')?.focus())
 
   void loadTrophySheet()
     .then((sheet) => {
