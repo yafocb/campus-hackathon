@@ -60,9 +60,9 @@ export const toggleMember = (id: string) => {
 }
 
 /** 별명만 적어 새 팀원을 더한다. 실명이나 연락처는 받지 않는다 */
-export const addMember = (name: string, id = uid('m')) => {
-  const nick = name.trim().slice(0, 8)
-  if (!nick || state.people.some((p) => p.name === nick) || quest().team.length >= TEAM_MAX) return
+export const addMember = (name: string, id = uid('m'), known = state.people) => {
+  const nick = hide(name.trim()).slice(0, 8)
+  if (!nick || known.some((p) => p.name === nick) || quest().team.length >= TEAM_MAX) return
   const m = newMember(id, nick, state.people.length)
   // 지금 팀원과 겹치지 않는 옷을 입혀 구별되게 한다
   const worn = quest().team.map(suitOf)
@@ -121,6 +121,8 @@ export const agreeRelief = (id: string) => {
 }
 
 export const assignAll = () => {
+  // 그사이 다른 기기에서 시작했으면 배정을 새로 하지 않는다
+  if (quest().startedAt) return
   const people = state.members.map((m) => ({ ...m, easing: reliefAgreed(m) ? m.relief!.percent : 0 }))
   state.plan.result = assignPlan(state.plan, people)
   applyToMembers(state.members, state.plan.tasks, state.plan.result)
@@ -128,6 +130,8 @@ export const assignAll = () => {
 
 export const startProject = () => {
   const { plan } = state
+  // 다시 시작하면 그사이 올라온 결과물이 지워진다
+  if (quest().startedAt) return openProject(state.current, 'mine')
   if (!plan.result || !dueDay()) return
   plan.works = startWorks(plan.tasks, plan.result)
   quest().startedAt = Date.now()
@@ -154,10 +158,18 @@ export const fileOf = async (taskId: string, round: number): Promise<File | unde
   return got
 }
 
+/** 적거나 체크하는 동안 화면을 그대로 두어서, 그사이 팀이 지운 작업을 누를 수도 있다 */
+export const REMOVED = '그사이 팀이 지운 작업이에요'
+const workOf = (taskId: string): Work => {
+  const w = state.plan.works[taskId]
+  if (!w) throw new Error(REMOVED)
+  return w
+}
+
 /** 작업 하나의 상태를 규칙에 따라 바꾼다. 규칙에 어긋나면 fn이 오류를 던진다. what은 활동 기록에 남길 말 */
 const change = (taskId: string, fn: (w: Work) => Work, what = '', who = me().id): boolean => {
   if (locked()) return false
-  state.plan.works[taskId] = fn(state.plan.works[taskId])
+  state.plan.works[taskId] = fn(workOf(taskId))
   if (what) note(what, taskId, who)
   return true
 }
@@ -177,8 +189,9 @@ export interface Upload extends Omit<Output, 'file'> {
 
 export const submitTask = (taskId: string, { file, link, memo }: Upload) => {
   if (quest().shared && file && file.size > FILE_MAX && !link?.trim()) throw new Error(`다른 기기에서는 ${FILE_MAX / 1024}KB까지만 열 수 있어요. 큰 파일은 링크로 올려 주세요`)
+  workOf(taskId)
   const late = lateOf(taskId)?.days
-  const out: Output = { ...(file && { file: { name: file.name, size: file.size } }), ...(link?.trim() && { link: link.trim() }), ...(memo?.trim() && { memo: hide(memo.trim()) }) }
+  const out: Output = { ...(file && { file: { name: hide(file.name), size: file.size } }), ...(link?.trim() && { link: link.trim() }), ...(memo?.trim() && { memo: hide(memo.trim()) }) }
   if (!change(taskId, (w) => submit(w, me().id, out), late ? `결과물을 올렸어요 (목표일보다 ${late}일 늦음)` : '결과물을 올렸어요')) return
   if (file) void putFile(fileKey(taskId, state.plan.works[taskId].rounds.at(-1)!.at), file)
   done()
@@ -213,7 +226,7 @@ export const canCancelAccept = (taskId: string): boolean =>
 export const cancelAccept = (taskId: string) => {
   if (quest().handed) throw new Error('제출했다고 알린 뒤에는 확인을 취소할 수 없어요')
   const { plan } = state
-  const { doer, rounds } = plan.works[taskId]
+  const { doer, rounds } = workOf(taskId)
   const moved = rounds.at(-1)?.ok?.days ?? {}
   if (!change(taskId, (w) => unaccept(w, me().id, nextWorks(taskId)), '확인을 취소했어요')) return
   for (const [id, [was, now]] of Object.entries(moved)) if (plan.days[id] === now) plan.days[id] = was
@@ -223,7 +236,12 @@ export const cancelAccept = (taskId: string) => {
 
 export const sendBackTask = (taskId: string, missing: string[], text: string) => {
   const why = hide(text.trim())
-  if (change(taskId, (w) => sendBack(w, me().id, reviewers(taskId), missing, why), `다시 부탁했어요: ${why}`)) done()
+  const back = (w: Work) => {
+    const next = sendBack(w, me().id, reviewers(taskId), missing, why)
+    // 올린 사람이 팀에서 나갔으면 고칠 사람이 없다. 맡을 사람을 새로 찾는다
+    return quest().team.includes(next.doer) ? next : help.release(next)
+  }
+  if (change(taskId, back, `다시 부탁했어요: ${why}`)) done()
 }
 
 /** 여러 번 되돌아온 작업의 판단을 다른 팀원에게 맡길 수 있는지 */
@@ -336,7 +354,8 @@ export const blocked = (c: Change): string => {
     case 'join':
       if (!c.name) return '별명을 적어 주세요'
       if (team.includes(c.who)) return '이미 함께하는 사람이에요'
-      if (state.people.some((p) => p.name === c.name && p.id !== c.who)) return '같은 별명을 쓰는 사람이 있어요'
+      // 이 팀에서만 견준다. 이 기기가 다른 프로젝트에서 만난 같은 별명까지 따지면 기기마다 결정이 달라진다
+      if (state.members.some((p) => p.name === c.name && p.id !== c.who)) return '같은 별명을 쓰는 사람이 있어요'
       return allDone() ? '모든 작업이 끝나서 다시 나눌 일이 없어요' : team.length < TEAM_MAX ? '' : `팀은 ${TEAM_MAX}명까지예요`
     case 'due':
       return badDay(c.day)
@@ -384,7 +403,7 @@ const apply = (c: Exclude<Change, { kind: 'scrap' }>) => {
       break
     case 'leave':
     case 'join':
-      if (c.kind === 'join' && !memberById(c.who)) addMember(c.name, c.who)
+      if (c.kind === 'join' && !memberById(c.who)) addMember(c.name, c.who, state.members)
       reshare(c)
       break
     case 'due':

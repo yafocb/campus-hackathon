@@ -118,6 +118,8 @@ const settleView = (before: Saved, after: Saved): void => {
   if ([...STEPS, 'landing'].includes(screen) && now.startedAt && !old?.startedAt) {
     Object.assign(state, { screen: 'project', page: 'mine' })
     refresh()
+    // 만들던 화면은 더 쓸 수 없다. 적던 것이 있어도 기다리지 않고 걷어 낸다
+    redraw()
     toast('팀원이 배정에 동의하고 프로젝트를 시작했어요')
   }
   // 대신 보던 가상 팀원의 자리에 진짜 팀원이 들어왔다

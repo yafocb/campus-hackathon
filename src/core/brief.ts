@@ -2,7 +2,7 @@ import { ROLES } from '../state/roles'
 import type { RoleKey } from '../state/types'
 import { findDates, todayText, type DateKind, type Deadline } from './dates'
 import prompt from './prompt.json'
-import { isOrder, scrub } from './safety'
+import { isOrder, scrub, scrubShort } from './safety'
 import { hoursFor, isKind, STANDARD, type Kind, type Standard } from './standard'
 import { findTerms, type Term } from './terms'
 import type { PlanTask } from './types'
@@ -155,6 +155,8 @@ type AiAnswer = Pick<Analysis, 'tasks' | 'notes'> & Partial<Pick<Analysis, 'date
 type Item = Record<string, unknown>
 const itemsOf = (v: unknown): Item[] => (Array.isArray(v) ? v.slice(0, 30).map((x) => (x ?? {}) as Item) : [])
 const wordsOf = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+/** 화면에 남는 글. 직접 붙여 넣은 답변에는 가리지 않은 연락처나 학번이 섞여 있을 수 있다 */
+const safeOf = (v: unknown, max: number): string => scrubShort(wordsOf(v, 400)).text.slice(0, max)
 
 /** 앞뒤에 다른 말이 붙은 답변에서 JSON만 읽는다. 없으면 오류를 던진다 */
 export const jsonIn = (answer: string): unknown =>
@@ -207,8 +209,8 @@ export const readAiAnswer = (answer: string, safeText: string, today = todayText
     } else if (wordsOf(it.title, 40) && ROLES.some((r) => r.key === it.role)) {
       extra.push({
         topic: '추가',
-        sub: wordsOf(it.sub, 20) || '추가 작업',
-        title: wordsOf(it.title, 40),
+        sub: safeOf(it.sub, 20) || '추가 작업',
+        title: safeOf(it.title, 40),
         role: it.role as RoleKey,
         hours: 3,
         after: [],
@@ -233,11 +235,11 @@ export const readAiAnswer = (answer: string, safeText: string, today = todayText
     .filter((d, i, all) => all.findIndex((x) => x.day === d.day && x.kind === d.kind) === i)
     .sort((a, b) => a.day.localeCompare(b.day))
   const terms = itemsOf(data.terms).flatMap((c, i): Term[] => {
-    const text = wordsOf(c.text, 120)
+    const text = safeOf(c.text, 120)
     if (!text) return []
     const evidence = proven(c.evidence)
     const [place] = findTerms([evidence || text], tasks)
-    return [{ id: `c${i + 1}`, name: wordsOf(c.name, 10) || place?.name || '조건', text, evidence, taskId: place?.taskId ?? '' }]
+    return [{ id: `c${i + 1}`, name: safeOf(c.name, 10) || place?.name || '조건', text, evidence, taskId: place?.taskId ?? '' }]
   })
 
   const notes: string[] = []

@@ -6,6 +6,7 @@ import { tellHidden } from './hidden'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
 import { dropTask, type Plan } from '../core/plan'
+import { scrub } from '../core/safety'
 import { POINTS } from '../core/terms'
 import type { PlanTask } from '../core/types'
 import { hide } from '../state/hide'
@@ -263,7 +264,8 @@ export const renderBrief = (): HTMLElement => {
 
     /* 다른 AI에게 묻기 */
     on<HTMLDetailsElement>('details', (el) => (el.ontoggle = () => (aiOpen = el.open)))
-    on<HTMLTextAreaElement>('#safe', (el) => (el.oninput = () => (plan.brief = el.value)))
+    // 고친 안내문도 저장하기 전에 다시 가린다
+    on<HTMLTextAreaElement>('#safe', (el) => (el.onchange = () => (plan.brief = el.value = scrub(el.value).text)))
     on<HTMLTextAreaElement>('#answer', (el) => (el.oninput = () => (answer = el.value)))
     on('#copy', (el) => {
       el.onclick = () => {

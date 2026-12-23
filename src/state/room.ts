@@ -9,6 +9,7 @@ import { FILE_MAX, getRoom, isReady, postRoom, sendFile, type Reply } from './re
 import { getFile, ownerId } from './save'
 import { alertsWanted } from './seen'
 import { emit, go, lookAs, openProject, profileOf, quest, state, subscribe, teamOf } from './store'
+import { hide } from './hide'
 import { edit, stored } from './sync'
 
 /**
@@ -121,7 +122,7 @@ export const lookUp = async (code: string): Promise<{ v: number; pack: Pack }> =
 export const join = async (code: string, seat: string, nick: string): Promise<void> => {
   beReal()
   const own = state.people[0]
-  if (nick) own.name = nick
+  if (nick) own.name = hide(nick)
   const profile = profileOf(own.id)
   for (let i = 0; i < 5; i++) {
     const { v, pack } = await lookUp(code)
@@ -135,7 +136,10 @@ export const join = async (code: string, seat: string, nick: string): Promise<vo
     edit((s) => {
       const { name } = own
       const mine = structuredClone(s.profiles[own.id] ?? profile)
+      const known = structuredClone(s.profiles)
       putPack(s, next)
+      // 가상 팀원은 어느 기기에서나 id가 같고, 진짜 팀원도 다른 프로젝트에서 이미 만났을 수 있다. 이 기기에 쌓인 기록을 덮지 않고 합친다
+      for (const id of Object.keys(next.profiles)) if (id !== own.id && known[id]) s.profiles[id] = mergeProfile(undefined, s.profiles[id], known[id])
       setRoom(s, code, { v: r.v!, base: next })
       if (!inside) return
       // 처음 상태로 되돌렸다가 돌아온 사람은 서버에 남은 내 기록을 되찾는다

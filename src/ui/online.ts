@@ -1,6 +1,7 @@
 import { ago, esc, h } from './dom'
 import { copyButton } from './share'
 import { toast } from './toast'
+import { scrubShort } from '../core/safety'
 import { CODE_LENGTH, isReal, readCode, type Pack } from '../core/shared'
 import { TEAM_MAX } from '../state/project'
 import { isInside, join, lookUp, online, share } from '../state/room'
@@ -178,7 +179,7 @@ const joinSheet = (): HTMLElement | null => {
     const seat = b.dataset.seat!
     nick = nick.trim()
     const taken = team.some((id) => id !== seat && pack.people[id].name === nick)
-    problem = !nick ? '닉네임을 적어 주세요' : taken ? '팀에 같은 이름이 있어요. 다른 닉네임을 적어 주세요' : ''
+    problem = !nick ? '닉네임을 적어 주세요' : taken ? '팀에 같은 이름이 있어요. 다른 닉네임을 적어 주세요' : scrubShort(nick).text !== nick ? '학번이나 연락처 대신 닉네임을 적어 주세요' : ''
     error.textContent = problem
     error.hidden = !problem
     if (problem) return input!.focus()

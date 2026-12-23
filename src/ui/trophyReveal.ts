@@ -162,6 +162,9 @@ const openReveal = (trophy: Trophy): void => {
  */
 export const syncReveal = (): void => {
   if (host) return
+  // 결과물이나 알림 창이 떠 있으면 그 뒤에 깔려 보이지 않는다. 창을 닫은 뒤에 연다
+  const modal = document.querySelector('dialog[open]')
+  if (modal) return modal.addEventListener('close', syncReveal, { once: true })
   // 아직 로그인(관문) 화면이면 띄우지 않는다. 획득 장면이 관문 버튼을 가리거나,
   // 누가 들어왔는지 정하기 전에 장면이 소비되는 일을 막는다. 로그인하면 바로 뜬다
   if (state.screen === 'login') return

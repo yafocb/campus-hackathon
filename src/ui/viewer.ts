@@ -1,7 +1,7 @@
 import { esc, h, pct } from './dom'
 import { toast } from './toast'
 import type { Round } from '../core/progress'
-import { acceptTask, canCancelAccept, cancelAccept, fileOf } from '../state/project'
+import { acceptTask, canCancelAccept, cancelAccept, fileOf, REMOVED } from '../state/project'
 import { batch, me, memberById, overallProgress, planTask, state, within } from '../state/store'
 
 /**
@@ -48,7 +48,9 @@ const refocus = (taskId: string) => document.querySelector<HTMLElement>(`[data-s
 
 /** 확인하려면 더 해야 하는 일. 다 했으면 빈 글자. rest는 체크하지 않은 조건의 수 */
 export const needText = (taskId: string, rest: number): string => {
-  const { rounds } = state.plan.works[taskId]
+  const work = state.plan.works[taskId]
+  if (!work) return REMOVED
+  const { rounds } = work
   const last = rounds.length - 1
   const shut = (part: Part) => !!rounds[last][part] && !opened.has(keyOf(part, taskId, last))
   if (shut('file') || (shut('link') && !rounds[last].file)) return '결과물을 열어 보면 확인할 수 있어요'

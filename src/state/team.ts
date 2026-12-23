@@ -6,6 +6,7 @@ import type { Work } from '../core/progress'
 import { dropOffer, passTo, shareIn, shareOut, splitBy } from '../core/reshare'
 import type { PlanTask } from '../core/types'
 import type { Change } from '../core/vote'
+import { hide } from './hide'
 import { newMember } from './mock'
 import { memberById, quest, state, uid } from './store'
 
@@ -23,7 +24,7 @@ export const leaveOf = (id: string): TeamChange => ({ kind: 'leave', who: id, na
 
 /** 별명이 같은 사람을 알고 있으면 그 사람이 (돌아)오는 것으로 본다 */
 export const joinOf = (name: string): TeamChange => {
-  const nick = name.trim().slice(0, NICK_MAX)
+  const nick = hide(name.trim()).slice(0, NICK_MAX)
   return { kind: 'join', who: state.people.find((p) => p.name === nick)?.id ?? uid('m'), name: nick }
 }
 

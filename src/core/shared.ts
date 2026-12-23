@@ -1,6 +1,7 @@
 import type { Member, Quest } from '../state/types'
 import { fillTopics } from './adapter'
 import type { Profile } from './growth'
+import { release } from './help'
 import { isDict, merge3, same } from './merge'
 import { dropTask } from './plan'
 import { isLink, newWork, type Work } from './progress'
@@ -163,7 +164,10 @@ export const isScrapped = (q: Quest): boolean => q.motions.some((m) => m.change.
 /** 처음부터 있던 몫은 어느 쪽에서 봐도 같다. 그 위에 프로젝트마다 받은 것을 한 번씩만 더한다 */
 export const mergeProfile = (base: Profile | undefined, mine: Profile, theirs: Profile): Profile => {
   const got = (p: Profile) => Object.values(p.earned ?? {}).reduce((a, n) => a + n, 0)
-  const out = merge3(base, mine, theirs)
+  const merged = merge3(base, mine, theirs)
+  // 둘이 거의 같이 마치면 같은 트로피가 서로 다른 모양으로 뽑힌다. 획득 장면으로 이미 본 모양을 남긴다
+  const seen = [...(mine.trophies ?? []), ...(theirs.trophies ?? [])].filter((t) => t.revealed && !base?.trophies?.some((x) => x.id === t.id))
+  const out = { ...merged, trophies: (merged.trophies ?? []).map((t) => seen.find((x) => x.id === t.id) ?? t) }
   return got(mine) + got(theirs) ? { ...out, xp: Math.max(mine.xp - got(mine), theirs.xp - got(theirs)) + got(out) } : out
 }
 
@@ -205,6 +209,19 @@ const settleWork = (w: Work, base: Work | undefined, mine: Work, theirs: Work): 
   if (w.help) w.help.offers = w.help.offers.filter((id) => id !== w.doer && !w.help!.declined.includes(id))
 }
 
+/**
+ * 마친 프로젝트는 잠겨서 고칠 수 없고, 경험치도 마친 순간의 모습으로 나눠 줬다. 그래서 계획과 팀은 마친 쪽(done)을 통째로 따른다.
+ * 그사이 다른 쪽이 더한 작업은 버리지 않고 지운 작업에 넣어 둔다.
+ */
+const followFinish = (out: Quest, done: Quest): void => {
+  const { plan } = out
+  const known = [...done.plan.tasks, ...done.plan.removed.map((r) => r.task)].map((x) => x.id)
+  const extra = plan.tasks.filter((x) => !known.includes(x.id)).map((task) => ({ task, work: plan.works[task.id], day: plan.days[task.id] ?? '', next: [] }))
+  Object.assign(out, { plan: { ...copy(done.plan), removed: [...copy(done.plan.removed), ...extra] }, team: [...done.team] })
+  if (done.gone) out.gone = copy(done.gone)
+  else delete out.gone
+}
+
 /** 같은 프로젝트를 두 곳에서 고친 것을 합친다. theirs는 먼저 저장된 쪽이다 */
 export const mergeQuest = (base: Quest, mine: Quest, theirs: Quest): Quest => {
   if (same(base, mine)) return theirs
@@ -228,12 +245,20 @@ export const mergeQuest = (base: Quest, mine: Quest, theirs: Quest): Quest => {
     const [x, y, z] = [b, m, t].map((q) => q.plan.works[id])
     if (y && z && !same(x, y) && !same(x, z) && !same(y, z)) settleWork(plan.works[id], x, y, z)
   }
+  // 한쪽에서 팀을 나가는 사이 다른 쪽에서 그 사람에게 일이 갔으면, 맡을 사람을 새로 찾는다
+  if (out.startedAt) {
+    for (const [id, w] of Object.entries(plan.works)) {
+      if (w.status === 'todo' && w.doer && !out.team.includes(w.doer)) plan.works[id] = release(w)
+      else if (w.help) w.help.offers = w.help.offers.filter((x) => out.team.includes(x))
+    }
+  }
+  if (!b.finishedAt && out.finishedAt) followFinish(out, m.finishedAt ? m : t)
   // 같은 제안이 양쪽에서 다르게 정해졌으면 통과한 쪽을 따른다. 통과한 쪽은 이미 바꿨고, 표도 더 많이 모였다
   for (const v of out.motions) {
     const ends = [m, t].map((q) => q.motions.find((x) => x.id === v.id)?.end)
     if (v.end && ends.some((e) => e?.passed)) v.end.passed = true
   }
-  if (out.startedAt) fillTopics(out.project.topics, plan.tasks, plan.works)
+  if (out.startedAt) fillTopics(out.project.topics, out.plan.tasks, out.plan.works)
   return out
 }
 

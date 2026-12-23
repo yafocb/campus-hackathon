@@ -69,7 +69,8 @@ export const renderLanding = (): HTMLElement => {
   // 적은 것을 바로 남겨 두어, 팀원이 들어올 때 화면을 다시 그려도 사라지지 않게 한다
   const title = root.querySelector<HTMLInputElement>('#pname')!
   title.onchange = () => {
-    p.name = title.defaultValue = title.value.trim() || p.name
+    p.name = title.defaultValue = title.value = hide(title.value.trim()) || p.name
+    tellHidden()
   }
   const keepBrief = () => {
     typed.set(quest(), (brief.defaultValue = brief.value))
@@ -100,6 +101,7 @@ export const renderLanding = (): HTMLElement => {
     e.preventDefault()
     const input = root.querySelector<HTMLInputElement>('#addName input')!
     addMember(input.value)
+    tellHidden()
     input.value = ''
     drawTeam()
   }
