@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { FRAMES, newPaper, POSES, sheetOf, show, stand, TALL, type Pose } from './people'
-import { ROOM_HALF } from './worlds'
 
 const flat = (radius: [number, number], color: string, opacity: number, y: number) => {
   const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
@@ -17,8 +16,8 @@ export class Avatar {
   anchor = new THREE.Vector3()
   target = new THREE.Vector3()
   speed = 4.5
-  /** 돌아다닐 수 있는 범위. 작업실과 내 방의 크기가 다르다 */
-  bounds = { x: ROOM_HALF - 1, z: ROOM_HALF - 1 }
+  /** 돌아다닐 수 있는 범위. 작업실과 내 방의 크기가 다르다. flat보다 바깥은 slope만큼 앞뒤가 좁아진다(비스듬히 자른 모서리) */
+  bounds = { x: 12, z: 12, flat: 12, slope: 0 }
   /** 가운데 조형물의 반지름. 뚫고 지나가지 않고 돌아서 간다 */
   block = 0
   /** 자리에서 일하는 중. 걷다가 멈추면 노트북을 편다 */
@@ -81,8 +80,8 @@ export class Avatar {
       p.x = Math.cos(a) * this.block
       p.z = Math.sin(a) * this.block
     }
-    p.x = THREE.MathUtils.clamp(p.x, -this.bounds.x, this.bounds.x)
-    p.z = THREE.MathUtils.clamp(p.z, -this.bounds.z, this.bounds.z)
+    p.x = this.inX(p.x)
+    p.z = this.inZ(p.x, p.z)
 
     this.play(walking ? (this.speed > 6 ? 'run' : 'walk') : (this.mood ?? (this.busy ? 'work' : 'idle')), dt)
     stand(this.paper, lean)
@@ -105,12 +104,18 @@ export class Avatar {
     uv.needsUpdate = true
   }
 
+  private inX(x: number) {
+    return THREE.MathUtils.clamp(x, -this.bounds.x, this.bounds.x)
+  }
+
+  private inZ(x: number, z: number) {
+    const max = this.bounds.z - Math.max(0, Math.abs(x) - this.bounds.flat) * this.bounds.slope
+    return THREE.MathUtils.clamp(z, -max, max)
+  }
+
   moveBy(dx: number, dz: number) {
-    this.target.set(
-      THREE.MathUtils.clamp(this.group.position.x + dx, -this.bounds.x, this.bounds.x),
-      0,
-      THREE.MathUtils.clamp(this.group.position.z + dz, -this.bounds.z, this.bounds.z),
-    )
+    const x = this.inX(this.group.position.x + dx)
+    this.target.set(x, 0, this.inZ(x, this.group.position.z + dz))
   }
 
   moveTo(v: THREE.Vector3) {

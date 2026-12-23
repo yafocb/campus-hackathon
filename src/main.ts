@@ -35,7 +35,7 @@ let failed = false
 const openSpace = () => {
   if (space || failed) return
   try {
-    space = createSpace(stage, tagsEl)
+    space = createSpace(stage, tagsEl, backToCampus)
   } catch (e) {
     console.warn('3D 공간을 열지 못했습니다', e)
     failed = true
