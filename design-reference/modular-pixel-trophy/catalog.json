@@ -1,0 +1,617 @@
+{
+  "version": "1.0.0",
+  "canvas": [
+    96,
+    96
+  ],
+  "slots": [
+    "base",
+    "cup",
+    "handles",
+    "badge",
+    "top"
+  ],
+  "compatibility": "각 슬롯에서 정확히 하나, 모든 교차 조합 허용. layer 오름차순으로 원점에 합성.",
+  "parts": [
+    {
+      "id": "base-01",
+      "name": "흑단명패",
+      "slot": "base",
+      "path": "parts/base-01.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-02",
+      "name": "고전전집",
+      "slot": "base",
+      "path": "parts/base-02.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-03",
+      "name": "비취신전",
+      "slot": "base",
+      "path": "parts/base-03.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-04",
+      "name": "전력코어",
+      "slot": "base",
+      "path": "parts/base-04.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "cup-01",
+      "name": "순금",
+      "slot": "cup",
+      "path": "parts/cup-01.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-02",
+      "name": "사파이어",
+      "slot": "cup",
+      "path": "parts/cup-02.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-03",
+      "name": "홍련",
+      "slot": "cup",
+      "path": "parts/cup-03.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-04",
+      "name": "백진주",
+      "slot": "cup",
+      "path": "parts/cup-04.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "handles-01",
+      "name": "소용돌이",
+      "slot": "handles",
+      "path": "parts/handles-01.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-02",
+      "name": "천사날개",
+      "slot": "handles",
+      "path": "parts/handles-02.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-03",
+      "name": "월계수",
+      "slot": "handles",
+      "path": "parts/handles-03.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-04",
+      "name": "황동관",
+      "slot": "handles",
+      "path": "parts/handles-04.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "badge-01",
+      "name": "하트",
+      "slot": "badge",
+      "path": "parts/badge-01.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-02",
+      "name": "방패",
+      "slot": "badge",
+      "path": "parts/badge-02.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-03",
+      "name": "에메랄드",
+      "slot": "badge",
+      "path": "parts/badge-03.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-04",
+      "name": "톱니",
+      "slot": "badge",
+      "path": "parts/badge-04.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "top-01",
+      "name": "왕관",
+      "slot": "top",
+      "path": "parts/top-01.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-02",
+      "name": "별",
+      "slot": "top",
+      "path": "parts/top-02.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-03",
+      "name": "고리행성",
+      "slot": "top",
+      "path": "parts/top-03.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-04",
+      "name": "수정탑",
+      "slot": "top",
+      "path": "parts/top-04.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "base-05",
+      "name": "자수정방석",
+      "slot": "base",
+      "path": "parts/base-05.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-06",
+      "name": "보물상자",
+      "slot": "base",
+      "path": "parts/base-06.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-07",
+      "name": "빙하",
+      "slot": "base",
+      "path": "parts/base-07.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "base-08",
+      "name": "증기기관",
+      "slot": "base",
+      "path": "parts/base-08.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 10
+    },
+    {
+      "id": "cup-05",
+      "name": "녹옥",
+      "slot": "cup",
+      "path": "parts/cup-05.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-06",
+      "name": "자련",
+      "slot": "cup",
+      "path": "parts/cup-06.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-07",
+      "name": "흑요석",
+      "slot": "cup",
+      "path": "parts/cup-07.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "cup-08",
+      "name": "파도",
+      "slot": "cup",
+      "path": "parts/cup-08.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 30
+    },
+    {
+      "id": "handles-05",
+      "name": "청룡",
+      "slot": "handles",
+      "path": "parts/handles-05.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-06",
+      "name": "리본",
+      "slot": "handles",
+      "path": "parts/handles-06.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-07",
+      "name": "불꽃",
+      "slot": "handles",
+      "path": "parts/handles-07.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "handles-08",
+      "name": "초승달",
+      "slot": "handles",
+      "path": "parts/handles-08.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 20
+    },
+    {
+      "id": "badge-05",
+      "name": "자주꽃",
+      "slot": "badge",
+      "path": "parts/badge-05.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-06",
+      "name": "번개",
+      "slot": "badge",
+      "path": "parts/badge-06.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-07",
+      "name": "고양이",
+      "slot": "badge",
+      "path": "parts/badge-07.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "badge-08",
+      "name": "딸기",
+      "slot": "badge",
+      "path": "parts/badge-08.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 40
+    },
+    {
+      "id": "top-05",
+      "name": "펼친책",
+      "slot": "top",
+      "path": "parts/top-05.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-06",
+      "name": "학사모",
+      "slot": "top",
+      "path": "parts/top-06.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-07",
+      "name": "태양",
+      "slot": "top",
+      "path": "parts/top-07.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    },
+    {
+      "id": "top-08",
+      "name": "새싹",
+      "slot": "top",
+      "path": "parts/top-08.png",
+      "pivot": [
+        48,
+        93
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "layer": 50
+    }
+  ]
+}

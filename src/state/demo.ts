@@ -186,6 +186,10 @@ export const seedDemo = () =>
     placeItem('desk', 2, 0)
     placeItem('plant', 1, 0)
     placeItem(`trophy:${profileOf(me().id).trophies[0].id}`, 3, 0)
-    for (const m of state.people) profileOf(m.id).seen = growthOf(m.id).level
+    for (const m of state.people) {
+      profileOf(m.id).seen = growthOf(m.id).level
+      // 예시 트로피는 이미 받아 둔 것이라 획득 장면을 띄우지 않는다
+      for (const t of profileOf(m.id).trophies) t.revealed = true
+    }
     goHome()
   })

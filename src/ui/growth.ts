@@ -7,6 +7,7 @@ import {
 } from '../state/growth'
 import { emit, enterSpace, me, memberById, profileOf, state } from '../state/store'
 import { catalog as loadCatalog, dollFrontUrl } from '../scene/doll'
+import { trophyAlt, trophyUrl } from './trophyArt'
 import partsSprite from '../assets/doll/parts.webp'
 import setsSprite from '../assets/doll/sets.webp'
 
@@ -294,12 +295,16 @@ export const trophyPanel = (): HTMLElement => {
     <p class="muted small">팀원 ${TROPHY.people}명 이상, 작업 ${TROPHY.tasks}개 이상인 프로젝트를 끝까지 마치고,
       내 몫의 ${TROPHY.share * 100}% 이상을 직접 끝내면 받아요.</p>
     ${trophies.length ? '' : '<p>아직 받은 트로피가 없어요.</p>'}
-    ${trophies.map((t) => `<form class="sub" data-trophy="${t.id}">
+    ${trophies.map((t) => `<form class="sub trophy-row" data-trophy="${t.id}">
+      <img class="trophy-pic" alt="${esc(trophyAlt(t.parts))}" />
       <label class="field"><span>🏆 ${esc(t.project)} · ${new Date(t.at).toLocaleDateString('ko-KR')}</span>
-        <input value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" /></label>
-      <button class="btn sm">제목 바꾸기</button>
+        <input value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" />
+        <button class="btn sm">제목 바꾸기</button></label>
     </form>`).join('')}`
   wrap.querySelectorAll<HTMLFormElement>('[data-trophy]').forEach((f) => {
+    const t = trophies.find((x) => x.id === f.dataset.trophy)
+    const img = f.querySelector<HTMLImageElement>('.trophy-pic')
+    if (t && img) void trophyUrl(t.parts).then((u) => (img.src = u)).catch(() => {})
     f.onsubmit = (e) => {
       e.preventDefault()
       renameTrophy(f.dataset.trophy!, f.querySelector('input')!.value)

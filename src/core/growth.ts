@@ -95,6 +95,12 @@ export interface Trophy {
   title: string
   project: string
   at: number
+  /** 무작위로 뽑은 파츠 id 5개(카탈로그 slots 순서). core/trophy.ts가 다룬다 */
+  parts?: string[]
+  /** parts를 뽑을 때의 카탈로그 버전 */
+  cat?: string
+  /** 획득 장면을 이미 보여 줬는지 (내 트로피에만 쓴다) */
+  revealed?: boolean
 }
 
 /** 혼자 만든 연습용 프로젝트나 무임승차로는 받을 수 없게 하는 조건 */
