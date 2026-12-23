@@ -3,8 +3,8 @@
 실제 사람들이 **섬**과 **팀 작업실**에서 서로를 보며 걸어 다니게 하는 서버다.
 Cloudflare Durable Objects로 장소마다 방 하나를 만든다. 무료 요금제 안에서 돈다.
 
-이번 작업은 **서버 + 앱이 가져다 쓸 연결 코드 + 시험 페이지**까지다.
-섬·방 화면에 실제로 붙이는 일은 다음 작업이다. (지금 앱은 그대로 혼자 돌아간다.)
+서버는 이미 Cloudflare에 올라가 실제 이용자가 쓰고 있고, 앱의 **홈 섬**도 여기에 붙어 있다.
+지금은 **팀 작업실**을 여기에 잇는 중이다(`src/net/team.ts`). 서버에 못 붙어도 앱은 그대로 혼자 돌아간다.
 
 ```
 room-server/     ← 서버(Cloudflare Worker + Durable Object), 시험 페이지, 테스트, 이 문서
@@ -56,9 +56,11 @@ npm run load             # N·DURATION_S 환경변수로 사람 수·시간 조�
 
 ---
 
-## 2. 나중에 Cloudflare에 올리기 (이번 작업에서는 하지 않음)
+## 2. Cloudflare에 올리기 (이미 올라가 있다)
 
-1. Cloudflare 계정을 만들고 로그인한다: `npx wrangler login`
+서버는 이미 배포돼 실제 이용자가 쓰고 있다. 이 컴퓨터는 Cloudflare에 로그인돼 있어 다시 배포만 하면 된다.
+
+1. (한 번만) Cloudflare 계정 로그인: `npx wrangler login` — 이 컴퓨터는 이미 되어 있다.
 2. `room-server/`에서 배포한다: `npm run deploy` (= `wrangler deploy`)
    - 무료 요금제에서 쓸 수 있는 **SQLite 기반 Durable Object**로 설정돼 있다
      (`wrangler.jsonc`의 `migrations: new_sqlite_classes`). 키-값 기반은 유료라 쓰지 않는다.
@@ -73,7 +75,7 @@ npm run load             # N·DURATION_S 환경변수로 사람 수·시간 조�
 | `ALLOWED_ORIGINS` | 연결을 받을 웹페이지 주소 (쉼표로 여러 개) | `https://campus-hackathon-wine.vercel.app` |
 | `PREVIEW_ORIGIN_RE` | Vercel 프리뷰 주소 형태(정규식) | `^https://campus-hackathon-[a-z0-9-]+\.vercel\.app$` |
 | `ISLAND_CAP` | 섬 하나 정원 | `30` |
-| `TEAM_CAP` | 팀 작업실 정원(책상 7개) | `7` |
+| `TEAM_CAP` | 팀 작업실 연결 정원 (책상은 7개지만 한 사람이 여러 기기로 붙어도 막히지 않게 넉넉히) | `20` |
 | `MAX_ISLANDS` | 섬 번호 상한 | `50` |
 
 - localhost(`http://localhost:*`, `127.0.0.1`, `[::1]`)는 포트를 가리지 않고 항상 허용한다.
@@ -85,7 +87,7 @@ npm run load             # N·DURATION_S 환경변수로 사람 수·시간 조�
 
 ## 3. 앱에 서버 주소 알려 주기
 
-앱(다음 작업)은 `room-client`를 가져다 이렇게 쓴다.
+앱은 `room-client`를 가져다 이렇게 쓴다(섬은 `src/net/island.ts`, 팀 작업실은 `src/net/team.ts`가 이미 이렇게 쓴다).
 
 ```ts
 import { RoomClient, Interpolator } from '../room-client'
@@ -115,16 +117,17 @@ room.move(x, y, dir, 'walk')
 
 ---
 
-## 4. 메시지 형식 (버전 `PROTOCOL_VERSION = 1`)
+## 4. 메시지 형식 (버전 `PROTOCOL_VERSION = 2`)
 
 정의는 **`room-client/protocol.ts` 한 파일**에만 있고 앱·서버·시험 페이지가 같이 쓴다.
 버전은 처음 주고받는 `hello`/`welcome`에만 담아, 앱과 서버 버전이 다르면 바로 알 수 있게 한다.
+없어도 되는 선택 칸(예: 팀 방의 `uid`)은 버전을 올리지 않고 더한다 — 옛 앱·옛 서버가 서로 그대로 붙게.
 
 **앱 → 서버**
 
 | `t` | 내용 |
 | --- | --- |
-| `hello` | `{ v, nick, look, resume? }` 입장(또는 재접속). 겉모습 `look = { suit, color?, badge?, doll? }` |
+| `hello` | `{ v, nick, look, at?, resume?, uid? }` 입장(또는 재접속). 겉모습 `look = { suit, color?, badge?, doll? }`. `uid`는 팀 방에서만(섬엔 없음) |
 | `move` | `{ x, y, dir, a }` 위치·방향·동작. 좌표 단위는 장소마다 다르고 서버는 해석하지 않는다 |
 | `emote` | `{ e }` 감정표현 (👋 👏 ❤️ ☕ — main과 같음) |
 | `dress` | `{ look }` 옷 갈아입기 |
@@ -145,13 +148,14 @@ room.move(x, y, dir, 'walk')
 - **동작(action)**: `idle walk run work wave joy` — main `src/scene/people.ts`의 `Pose`와 같다.
 - **감정표현(emote)**: `👋 👏 ❤️ ☕` — main `src/state/growth.ts`의 `EMOTES`와 같다.
 - **겉모습(look)**: 다른 사람 화면에 같은 캐릭터를 그리는 데 필요한 최소 id만. main의 `Profile.wear`(suit/color/badge)와 `Profile.doll`(옷장 파츠)을 따른다.
+- **팀원 id(uid)**: 팀 작업실에서만 함께 오는, 그 사람이 프로젝트의 누구인지 가리키는 바뀌지 않는 id(`welcome`·`joined`의 `PeerState.uid`에 실려 돌아온다). 앱은 이 값으로 "진짜 팀원 목록에 있을 때만 그린다 / 한 사람의 여러 기기를 하나로 본다 / 이름·옷은 프로젝트의 그 팀원 것을 쓴다"를 한다. **섬에는 모르는 사람이 있고 id가 바뀌지 않는 값이라, 섬에는 절대 담기지 않는다.** 서버는 뜻을 풀지 않고 형식·길이만 본다(`cleanUid`).
 - **보낸 사람은 서버가 연결을 보고 붙인다.** 메시지에 남의 id를 넣어도 남을 움직이거나 남 이름으로 보낼 수 없다.
 - 받은 메시지는 전부 형식·크기(최대 4KB)·횟수를 검사한다. 이상·과다 메시지는 버리고, 계속되면 그 연결만 끊는다. 한 사람의 이상한 메시지가 방 전체를 멈추지 않는다.
 
 ### 장소와 주소
 
 - 섬: `wss://…/island` (기본 1번) 또는 `/island/<번호>`. **한 섬 30명.** 차면 서버가 `full`로 알리고 앱이 다음 섬으로 붙는다. 새로 온 사람은 앞 섬의 빈자리부터 채운다(앱이 항상 1번부터 시도).
-- 팀 작업실: `wss://…/team/<초대코드>`. main이 만드는 6자리 코드 형식(`[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}`)만 받는다. **정원 7명.** 차면 새로 열지 않고 `full`로 알린다.
+- 팀 작업실: `wss://…/team/<초대코드>`. main이 만드는 6자리 코드 형식(`[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}`)만 받는다. **책상 7개**지만 한 사람이 여러 기기로 붙어도(화면엔 한 명으로 묶여 보인다) 막히지 않게 **연결 정원은 넉넉히(기본 20)** 둔다. 차면 새로 열지 않고 `full`로 알린다.
 
 ### 구역 (실제 방과 시험용 방)
 

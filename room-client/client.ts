@@ -45,6 +45,11 @@ export interface RoomClientOptions {
   target: RoomTarget
   nick: string
   look: Look
+  /**
+   * 팀 작업실에서만: 내가 이 프로젝트의 누구인지(팀원 id). 섬에서는 넣지 않는다(개인정보 보호).
+   * 넣으면 hello에 담겨 다른 사람 화면이 나를 알아보고, 내 다른 기기를 하나로 묶는다.
+   */
+  uid?: string
   /** 섬 번호 상한. 서버 설정(MAX_ISLANDS)과 맞춘다. 기본 50 */
   maxIsland?: number
   /** 테스트에서 WebSocket 구현을 바꿔 끼울 때 (기본: 전역 WebSocket) */
@@ -99,6 +104,8 @@ export class RoomClient {
 
   private nick: string
   private look: Look
+  /** 팀 방에서만 hello에 담는 팀원 id. 섬에서는 undefined (보내지 않는다) */
+  private readonly uid: string | undefined
   private resume: { id: string; key: string } | null = null
   private selfId: string | null = null
   private island: number // 지금 붙으려는 섬 번호 (1부터)
@@ -131,6 +138,7 @@ export class RoomClient {
     this.WS = options.WebSocketImpl ?? (globalThis as { WebSocket?: typeof WebSocket }).WebSocket!
     this.nick = options.nick
     this.look = options.look
+    this.uid = options.uid
     this.island = 1
   }
 
@@ -262,6 +270,7 @@ export class RoomClient {
           v: PROTOCOL_VERSION,
           nick: this.nick,
           look: this.look,
+          ...(this.uid && { uid: this.uid }),
           ...(this.lastState && { at: this.lastState }),
           ...(this.resume && { resume: this.resume }),
         }),

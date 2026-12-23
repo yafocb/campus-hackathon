@@ -16,6 +16,7 @@ import {
   cleanLook,
   cleanMove,
   cleanNick,
+  cleanUid,
   CLOSE,
   isEmote,
   PING,
@@ -56,6 +57,8 @@ interface Att {
   key: string
   nick: string
   look: Look
+  /** 팀 방에서만 함께 온 팀원 id. 섬에서는 없다(undefined). 뜻은 풀지 않고 그대로 전해 준다 */
+  uid?: string
   x: number
   y: number
   dir: number
@@ -158,7 +161,7 @@ export class Room extends DurableObject<Env> {
   private async onHello(
     ws: WebSocket,
     att: Att,
-    msg: { v?: unknown; nick?: unknown; look?: unknown; at?: unknown; resume?: unknown },
+    msg: { v?: unknown; nick?: unknown; look?: unknown; at?: unknown; resume?: unknown; uid?: unknown },
   ): Promise<void> {
     if (att.pid) return this.strike(ws, true) // 이미 입장함
 
@@ -180,6 +183,8 @@ export class Room extends DurableObject<Env> {
     // 들어올 때 알려 준 지금 자리(있으면). 다른 사람 화면에서 (0,0) 구석이 아니라 제자리에 바로 그려진다.
     // 형식이 틀리면 무시하고 기본값(0,0)으로 둔다 (잘못된 hello로 끊지는 않는다)
     const spawn = cleanMove(msg.at)
+    // 팀 방에서만 오는 팀원 id. 섬에서는 undefined. 형식이 틀려도 입장을 막지 않는다(그대로 undefined).
+    const uid = cleanUid(msg.uid)
 
     // 재접속: 같은 id·비밀값을 가진 연결이 아직 있으면 그 자리를 이어받는다
     const resume = this.readResume(msg.resume)
@@ -195,6 +200,7 @@ export class Room extends DurableObject<Env> {
           key: oldAtt.key,
           nick,
           look,
+          uid,
           x: spawn?.x ?? oldAtt.x,
           y: spawn?.y ?? oldAtt.y,
           dir: spawn?.dir ?? oldAtt.dir,
@@ -237,6 +243,7 @@ export class Room extends DurableObject<Env> {
       key,
       nick,
       look,
+      uid,
       x: spawn?.x ?? 0,
       y: spawn?.y ?? 0,
       dir: spawn?.dir ?? 0,
@@ -400,7 +407,10 @@ export class Room extends DurableObject<Env> {
   }
 
   private peerOf(att: Att): PeerState {
-    return { id: att.pid, nick: att.nick, x: att.x, y: att.y, dir: att.dir, a: att.a, look: att.look }
+    const peer: PeerState = { id: att.pid, nick: att.nick, x: att.x, y: att.y, dir: att.dir, a: att.a, look: att.look }
+    // 팀 방에서만 함께 온 값. 섬에서는 undefined라 담기지 않는다
+    if (att.uid) peer.uid = att.uid
+    return peer
   }
 
   private welcome(self: Att): ServerMsg {

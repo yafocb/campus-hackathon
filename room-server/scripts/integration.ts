@@ -36,8 +36,8 @@ async function scenario(name: string, fn: () => Promise<void>) {
   }
 }
 
-const mk = (target: { kind: 'island' | 'team'; code?: string }, nick: string) =>
-  new RoomClient({ url: BASE, target, nick, look, WebSocketImpl: WS })
+const mk = (target: { kind: 'island' | 'team'; code?: string }, nick: string, uid?: string) =>
+  new RoomClient({ url: BASE, target, nick, look, uid, WebSocketImpl: WS })
 
 async function until(cond: () => boolean, ms = 5000, label = 'condition'): Promise<void> {
   const t0 = Date.now()
@@ -58,6 +58,8 @@ async function main() {
     await ready(a)
     await ready(b)
     await until(() => b.getPeers().some((p) => p.id === a.id), 4000, 'b가 a를 봄')
+    // 섬 연결은 uid를 보내지 않는다 → 서버가 uid를 지어내지 않는다
+    assert.equal(b.getPeers().find((p) => p.id === a.id)?.uid, undefined, '섬 사람에는 uid가 없다')
     a.move(100, 50, 0, 'walk')
     a.move(120, 60, 0, 'idle') // 멈춤 → 바로 전송
     await until(() => {
@@ -140,6 +142,29 @@ async function main() {
     await until(() => t3.state === 'full', 5000, 't3는 가득 참')
     assert.equal(t3.state, 'full')
     ;[t1, t2, t3].forEach((c) => c.close())
+  })
+
+  // C3. 팀 방에서는 팀원 id(uid)를 서로 전해 준다 (섬에는 보내지 않는 값)
+  await scenario('C3. 팀 방에서 팀원 id(uid)가 그대로 전해진다', async () => {
+    const obs = mk({ kind: 'team', code: 'GHJK23' }, '봄', 'u-obs')
+    const a = mk({ kind: 'team', code: 'GHJK23' }, '가', 'u-aaa')
+    obs.connect()
+    await ready(obs)
+    a.connect()
+    await ready(a)
+    await until(() => obs.getPeers().some((p) => p.id === a.id), 4000, 'obs가 a를 봄')
+    assert.equal(obs.getPeers().find((p) => p.id === a.id)?.uid, 'u-aaa', 'a의 uid가 그대로 전해짐')
+    // 새로 들어온 obs가 welcome으로 받은 기존 사람(a)에도 uid가 실려 있다
+    const obs2 = mk({ kind: 'team', code: 'GHJK23' }, '봄2', 'u-obs2')
+    // 정원(cap=2)을 넘지 않게 obs를 먼저 비운다
+    obs.close()
+    await sleep(300)
+    obs2.connect()
+    await ready(obs2)
+    await until(() => obs2.getPeers().some((p) => p.id === a.id), 4000, 'obs2가 a를 봄')
+    assert.equal(obs2.getPeers().find((p) => p.id === a.id)?.uid, 'u-aaa', 'welcome에도 uid가 실림')
+    a.close()
+    obs2.close()
   })
 
   // D. 잘못된 입력을 막는 동안 다른 사람은 정상으로 움직인다
