@@ -124,22 +124,30 @@ export const agreeRelief = (id: string) => {
   if (m?.relief && m !== me() && !m.relief.yes.includes(me().id)) m.relief.yes.push(me().id)
 }
 
-export const assignAll = () => {
+/**
+ * 지금 팀·할 일로 담당을 정한다. 정했으면 true.
+ * 게임으로 나눈 프로젝트는 뽑은 묶음 그대로만 정하고, 자동 배정으로는 절대 넘어가지 않는다.
+ * 뽑은 것이 지금 팀·할 일과 맞지 않으면(그사이 팀원이 들어오는 등) 아무것도 바꾸지 않고 false를 돌려준다.
+ */
+export const assignAll = (): boolean => {
   // 그사이 다른 기기에서 시작했으면 배정을 새로 하지 않는다
-  if (quest().startedAt) return
+  if (quest().startedAt) return true
   const { plan } = state
-  const people = state.members.map((m) => ({ ...m, easing: reliefAgreed(m) ? m.relief!.percent : 0 }))
-  // 게임으로 나눴으면 뽑은 묶음 그대로 담당을 정한다. 거부권·가산점은 쓰지 않는다
-  const fixed = state.mode === 'game' && plan.mini?.done ? miniFixed(plan, state.members) : null
-  if (fixed) {
-    const r = assignFairly({ people, tasks: plan.tasks, fixed })
+  if (state.mode === 'game') {
+    // 게임에서는 거부권·가산점·몫 감면을 쓰지 않는다
+    const fixed = plan.mini?.done ? miniFixed(plan, state.members) : null
+    if (!fixed) return false
+    const r = assignFairly({ people: state.members.map((m) => ({ ...m, easing: 0 })), tasks: plan.tasks, fixed })
     const reason = miniReason(plan.mini!)
     for (const t of plan.tasks) r.reasons[t.id] = { text: reason }
     plan.result = r
-  } else {
-    plan.result = assignPlan(plan, people)
+    applyToMembers(state.members, plan.tasks, plan.result, miniPickedRoles(plan))
+    return true
   }
+  const people = state.members.map((m) => ({ ...m, easing: reliefAgreed(m) ? m.relief!.percent : 0 }))
+  plan.result = assignPlan(plan, people)
   applyToMembers(state.members, plan.tasks, plan.result, miniPickedRoles(plan))
+  return true
 }
 
 export const startProject = () => {

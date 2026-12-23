@@ -1,6 +1,7 @@
 /* 새 프로젝트 화면의 '게임 선택' 상자. 포크의 mg9 스타일을 옮겨 .game-picker로 가둔다.
    얼굴 타일은 스스로 어두운 배경을 가져서 밝은 화면에서도 글자가 읽힌다. */
-.game-picker { padding: 0; margin: 14px 0 0; border: 0; min-width: 0; }
+/* 위는 모드 칸과, 아래는 '프로젝트 이름' 칸과 떨어뜨린다 (AI 모드의 간격과 같게 22px) */
+.game-picker { padding: 0; margin: 14px 0 22px; border: 0; min-width: 0; }
 .game-picker legend { font-weight: 700; font-size: 14px; padding: 0; margin: 0 0 7px; color: var(--text); }
 .gp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .game-picker .gp-grid label { position: relative; display: block; cursor: pointer; margin: 0; min-width: 0; }

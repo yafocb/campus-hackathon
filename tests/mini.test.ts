@@ -177,6 +177,29 @@ test('자리에 앉아 id가 바뀌어도 추첨 결과는 그대로 남는다',
   assert.equal(after!['t1'].personId, before === 'm2' ? 'u-abc' : before)
 })
 
+test('차례 순서(order)는 게임에 적혀 모든 기기에서 같고, 자리 교체가 함께 바꾼다', () => {
+  const tasks = [task('t1', 3, 'planning'), task('t2', 3, 'design'), task('t3', 3, 'deck')]
+  const ms = members(3)
+  const g = makeMini(tasks, ms, 'wheel')
+  assert.deepEqual(g.order, ['m1', 'm2', 'm3'], '만들 때 팀원 순서를 그대로 적어 둔다 (기기마다 다른 people 순서에 안 흔들린다)')
+  // 자리를 이어받으면(renameIn) order의 id도 함께 바뀐다
+  const p = plan(tasks, g)
+  renameIn(p, 'm2', 'u-x')
+  assert.deepEqual(g.order, ['m1', 'u-x', 'm3'], 'order도 새 id로 바뀐다')
+  assert.ok(!miniStale(p, [ms[0], { id: 'u-x' } as Member, ms[2]]), '자리 교체는 그대로 맞는다')
+})
+
+test('뽑는 중에도 게임 속 사람이 지금 팀과 어긋나면(자리 교체가 아니라 교체) 다시 뽑는다', () => {
+  const tasks = [task('t1', 3, 'planning'), task('t2', 3, 'design'), task('t3', 3, 'deck')]
+  const ms = members(3)
+  const g = makeMini(tasks, ms, 'wheel')
+  miniPick(g, 'm1', 0) // 한 명만 뽑은 진행 중 상태 (아직 안 끝남)
+  assert.ok(!g.done)
+  assert.ok(!miniStale(plan(tasks, g), ms), '그대로면 끝나기 전에도 멀쩡하다')
+  // m2가 id가 함께 바뀌지 않은 채 다른 사람(m9)으로 교체된다
+  assert.ok(miniStale(plan(tasks, g), [ms[0], { id: 'm9' } as Member, ms[2]]), 'order에 있던 m2가 사라지면 끝나기 전에도 다시 뽑는다')
+})
+
 test('두 기기의 게임은 칸마다 섞지 않고 통째로 한쪽만 남긴다 (끝난 것이 이긴다, 두 기기가 같은 것을 고른다)', () => {
   const tasks = [task('t1', 3, 'planning'), task('t2', 3, 'design')]
   const ms = members(2)

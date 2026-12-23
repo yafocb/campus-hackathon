@@ -1,5 +1,5 @@
 import { esc, h } from './dom'
-import { go, save, state } from '../state/store'
+import { go, redraw, save, state } from '../state/store'
 import { toast } from './toast'
 import { makeMini, miniStale, type MiniType } from '../core/mini'
 import type { Plan } from '../core/plan'
@@ -33,6 +33,10 @@ const ensureGame = (plan: Plan, members: Member[], chosen: MiniType): boolean =>
   if (stale || (g && g.type !== chosen && noProgress)) {
     plan.mini = makeMini(plan.tasks, members, chosen)
     plan.result = null
+    // 게임을 새로 만들 때는 거부권 게임의 흔적(가산점·거부권·못 하겠다 표시)을 비운다. 게임에서는 쓰지 않는다
+    plan.auctions = []
+    plan.vetoes = {}
+    plan.refusals = []
     save()
     return stale && hadProgress
   }
@@ -41,7 +45,9 @@ const ensureGame = (plan: Plan, members: Member[], chosen: MiniType): boolean =>
 
 export const renderMini = (): HTMLElement => {
   const { plan, members } = state
-  const host = h('div', { class: 'overlay' }, '<section class="card sheet mini-wait"><p class="lede">게임을 준비하고 있어요…</p></section>')
+  // 기다리는 화면에도 나갈 길을 둔다 (게임 파일이 늦게 오거나 못 올 수 있다)
+  const host = h('div', { class: 'overlay' }, '<section class="card sheet mini-wait"><p class="lede">게임을 준비하고 있어요…</p><div class="row" style="margin-top:22px"><button class="btn ghost" id="wait-back">← 뒤로</button></div></section>')
+  host.querySelector<HTMLButtonElement>('#wait-back')!.onclick = () => go('brief')
 
   if (!plan.tasks.length || !members.length) {
     host.innerHTML = '<section class="card sheet"><h2>할 일과 팀원이 필요해요.</h2><div class="row" style="margin-top:22px"><button class="btn ghost" id="back">← 뒤로</button></div></section>'
@@ -66,13 +72,26 @@ export const renderMini = (): HTMLElement => {
 
   if (reDrawn) toast('할 일이나 팀원이 바뀌어서 추첨을 처음부터 다시 해요.')
 
-  const hooks = { leave: () => go('brief'), finish: () => go('assign'), persist: save }
-  void import('./miniPlay').then(async (m) => {
-    await m.preloadMini()
-    if (!host.isConnected || state.plan.mini !== g) return
-    if (g.type === 'wheel' || g.type === 'tarot') m.astralGame(host, g, plan, members, hooks)
-    else m.fateView(host, g, plan, members, hooks)
-  })
+  // 그릴 때마다 지금 팀원을 읽도록 함수로 건넨다 (자리 교체·새 팀원에도 안 깨진다)
+  const roster = () => state.members
+  const hooks = { leave: () => go('brief'), finish: () => go('assign'), persist: save, refresh: () => redraw(), note: (msg: string) => toast(msg) }
+  void import('./miniPlay')
+    .then(async (m) => {
+      await m.preloadMini()
+      // 기다리는 사이 다른 화면으로 갔거나 게임이 새로 만들어졌으면 붙이지 않는다
+      if (!host.isConnected || state.plan.mini !== g) return
+      if (g.type === 'wheel' || g.type === 'tarot') m.astralGame(host, g, plan, roster, hooks)
+      else m.fateView(host, g, plan, roster, hooks)
+    })
+    .catch(() => {
+      // 게임 파일을 못 받았다(인터넷 끊김·새 버전). 빈 화면으로 두지 말고 나갈 길과 다시 시도를 준다
+      if (!host.isConnected || state.plan.mini !== g) return
+      host.innerHTML =
+        '<section class="card sheet"><h2>게임을 열지 못했어요.</h2><p class="lede">인터넷 연결이 끊겼거나 새 버전이 올라왔을 수 있어요. 다시 시도해 주세요.</p><div class="row" style="margin-top:22px"><button class="btn ghost" id="back">← 뒤로</button><div style="flex:1"></div><button class="btn primary" id="retry">다시 시도</button></div></section>'
+      host.querySelector<HTMLButtonElement>('#back')!.onclick = () => go('brief')
+      // 다시 시도는 새로고침이어야 예전 창의 낡은 주소도 풀린다
+      host.querySelector<HTMLButtonElement>('#retry')!.onclick = () => location.reload()
+    })
   return host
 }
 

@@ -6,7 +6,7 @@ import handUrl from '../assets/games/hand.webp'
 import artUrl from '../assets/games/art.webp'
 import backUrl from '../assets/games/back.webp'
 import {
-  astralAngle, astralLabels, astralSlots, fateChoose, fateNext, fateReveal, fateRole, fateStart, fateSwap, miniPick, miniRand, miniShuffle,
+  astralAngle, astralLabels, astralSlots, fateChoose, fateNext, fateReveal, fateRole, fateStart, fateSwap, miniPick, miniRand, miniShuffle, miniStale,
   type MiniGame,
 } from '../core/mini'
 import type { Plan } from '../core/plan'
@@ -41,11 +41,15 @@ export interface MiniHooks {
   finish: () => void
   /** 화면은 그대로 두고 저장만 (움직이는 중에 새로고침해도 이어진다) */
   persist: () => void
+  /** 다른 기기가 먼저 진행했거나 팀·할 일이 바뀌어, 지금 상태로 화면을 처음부터 다시 그려야 할 때 */
+  refresh: () => void
+  /** 그림자 밖 한 줄 알림 */
+  note: (msg: string) => void
 }
 
 /* ---------------- 운명의 카드 ---------------- */
 
-export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Member[], hooks: MiniHooks): HTMLElement => {
+export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, roster: () => Member[], hooks: MiniHooks): HTMLElement => {
   host.className = 'mini-host'
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
@@ -56,7 +60,25 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
   shadow.append(s)
 
   const ranks = 'A 2 3 4 5 6 7 8 9 10 J Q K JOKER'.split(' ')
-  const name = (id: string) => esc(members.find((m) => m.id === id)?.name || '팀원')
+  // 그릴 때마다 지금 팀원을 읽는다. 자리를 이어받으면 새 이름으로 나오고, 못 찾아도 멈추지 않는다
+  const name = (id: string) => esc(roster().find((m) => m.id === id)?.name || '팀원')
+  // 화면을 그린 뒤로 게임이 바뀌었는지(다른 기기가 진행함·팀이 바뀜) 보는 표시
+  // 진행만 센다(사람 id는 넣지 않는다). 자리를 이어받아 id만 바뀐 것은 '진행'이 아니라 그대로 둔다
+  const sig = () => JSON.stringify({ f: !!g.fate, ph: g.fate?.phase, dr: g.fate?.draws.length, sel: g.fate?.selected, pk: g.picks.length, dn: g.done, sw: !!g.fate?.swapped })
+  let shown = ''
+  // 누르기 전에 부른다: 그린 뒤로 바뀌었으면 그 누름은 버리고 지금 모습으로 다시 그린다
+  const reconcile = (): boolean => {
+    if (plan.mini !== g || miniStale(plan, roster())) {
+      hooks.refresh()
+      return true
+    }
+    if (sig() !== shown) {
+      hooks.note('다른 기기에서 먼저 진행했어요. 지금 상황을 보여 드려요.')
+      draw()
+      return true
+    }
+    return false
+  }
   const $ = (x: string) => s.querySelector<HTMLElement>(x)
   const all = (x: string) => s.querySelectorAll<HTMLElement>(x)
   const short = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -104,7 +126,7 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
         const r = f!.deck[f!.selected!]
         const shown = phase === 'show'
         body += `<div class="ft-veil"><div class="ft-hero"><div class="ft-flip ${shown ? 'turned' : ''}">${shown ? face(r) : back}</div></div><strong>${shown ? (r === 13 ? '조커 · 역할 교환권 획득' : `${ranks[r]} · ${r + 1}점`) : '선택한 카드'}</strong></div>`
-        actions = shown ? btn('next', draws.length === members.length ? '역할 선택으로' : '다음 팀원') : btn('cancel', '다시 고르기', 'quiet') + btn('reveal', '카드 확인하기')
+        actions = shown ? btn('next', draws.length === order.length ? '역할 선택으로' : '다음 팀원') : btn('cancel', '다시 고르기', 'quiet') + btn('reveal', '카드 확인하기')
       }
     } else {
       title = phase === 'roles' ? `${name(current)}님, 역할을 고르세요` : phase === 'swap' ? '조커 효과 발동' : '역할 배정 완료'
@@ -133,6 +155,7 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
     s.innerHTML = `<section class="ft-panel"><header><button data-act="back" aria-label="이전 화면">‹</button><span>모각팀플　✦　운명의 카드</span><button data-act="rules" aria-label="게임 규칙">?</button></header><h1>${title}</h1><p>${hint}</p>${
       order.length ? `<div class="ft-order">${order.map((id, i) => `<span class="${id === current && phase !== 'end' ? 'active' : ''}">${i + 1}. ${name(id)} <b>${rank(id)}</b></span>`).join('')}</div>` : ''
     }<main>${body}</main><footer>${actions}</footer></section>`
+    shown = sig()
     if (phase === 'deal') {
       locked = true
       const grid = $('.ft-grid')!
@@ -150,11 +173,12 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
       })
       setTimeout(() => {
         locked = false
-        if (s.isConnected) {
-          g.fate!.phase = 'pick'
+        // 아직 섞는 중(deal)일 때만 넘긴다. 그사이 다른 기기가 진행했으면 그 상태를 지운다
+        if (s.isConnected && g.fate?.phase === 'deal') {
+          g.fate.phase = 'pick'
           hooks.persist()
           draw()
-        }
+        } else if (s.isConnected) draw()
       }, delay(2160))
     }
   }
@@ -178,10 +202,21 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
       hooks.leave()
       return
     }
-    if (a === 'start') fateStart(g, members)
-    else if (b.dataset.pick !== undefined) {
+    // 뽑는 동작을 하기 전에, 그린 뒤로 게임이 바뀌었으면 지금 모습으로 다시 그리고 이 누름은 버린다
+    if (reconcile()) return
+    if (a === 'start') {
+      // 다른 기기가 이미 시작했으면(fate가 있으면) 새로 섞지 않는다
+      if (g.fate) {
+        draw()
+        return
+      }
+      fateStart(g, roster())
+    } else if (b.dataset.pick !== undefined) {
       const r = b.getBoundingClientRect()
-      if (!fateChoose(g, +b.dataset.pick)) return
+      if (!fateChoose(g, +b.dataset.pick)) {
+        draw()
+        return
+      }
       draw()
       const hero = $('.ft-hero')!
       const t = hero.getBoundingClientRect()
@@ -192,7 +227,10 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
       f!.phase = 'pick'
       f!.selected = null
     } else if (a === 'reveal') {
-      if (!fateReveal(g)) return
+      if (!fateReveal(g)) {
+        draw()
+        return
+      }
       hooks.persist()
       if (short) {
         draw()
@@ -236,7 +274,7 @@ export const fateView = (host: HTMLElement, g: MiniGame, plan: Plan, members: Me
 
 /* ---------------- 운명의 룰렛 · 별빛 타로 ---------------- */
 
-export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: Member[], hooks: MiniHooks): HTMLElement => {
+export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, roster: () => Member[], hooks: MiniHooks): HTMLElement => {
   const root = host.attachShadow({ mode: 'open' })
   host.className = 'mini-host'
   const style = document.createElement('style')
@@ -252,7 +290,26 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
   const image = new Image()
   image.src = MINI_URLS.art
   const details = (i: number) => g.bundles[i].tasks.map((id) => esc(plan.tasks.find((t) => t.id === id)!.title)).join(' · ') || '공동 검토 및 지원'
-  const person = (id: string) => esc(members.find((m) => m.id === id)!.name)
+  // 그릴 때마다 지금 팀원을 읽어 이름을 찾는다. 자리를 이어받으면 새 이름으로, 못 찾아도 멈추지 않는다
+  const person = (id: string) => esc(roster().find((m) => m.id === id)?.name || '팀원')
+  // 차례 순서는 게임에 적힌 것(order)을 쓴다. 모든 기기에서 같고, 아직 뽑지 않은 사람을 순서대로 세운다
+  const order = (): string[] => (g.order?.length ? g.order : roster().map((m) => m.id))
+  // 뽑기 진행만 센다(사람 id는 넣지 않는다). 자리를 이어받아 id만 바뀐 것은 '진행'이 아니라 그대로 둔다
+  const sig = () => JSON.stringify({ t: g.turn, n: g.picks.length, dn: g.done })
+  let shown = ''
+  // 누르기 전에 부른다: 그린 뒤로 바뀌었으면 그 누름은 버리고 지금 모습으로 다시 그린다
+  const reconcile = (): boolean => {
+    if (plan.mini !== g || miniStale(plan, roster())) {
+      hooks.refresh()
+      return true
+    }
+    if (sig() !== shown) {
+      hooks.note('다른 기기에서 먼저 진행했어요. 지금 상황을 보여 드려요.')
+      render()
+      return true
+    }
+    return false
+  }
   const run = async (el: HTMLElement, frames: Keyframe[], duration: number, delay = 0, easing = 'ease-in-out') => {
     if (short || !el.animate) return
     const anim = el.animate(frames, { duration, delay, easing, fill: 'both' })
@@ -329,9 +386,11 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
 
   const render = () => {
     busy = false
+    shown = sig()
     ids = g.bundles.map((_, i) => i).filter((i) => !g.picks.some((p) => p.bundle === i))
+    const seq = order()
     const title = wheel ? '운명의 룰렛' : '별빛 타로'
-    const heading = `<article><header><button data-leave aria-label="이전 화면">‹</button><span>✦　${title}　✦</span><small>${g.turn} / ${members.length}</small></header>`
+    const heading = `<article><header><button data-leave aria-label="이전 화면">‹</button><span>✦　${title}　✦</span><small>${g.turn} / ${seq.length}</small></header>`
     if (g.done) {
       scene.innerHTML = `${heading}<h1>역할 배정 완료</h1><div class="summary">${g.picks
         .map((p) => `<div class="result"><span>${person(p.member)}</span><b>${esc(names[p.bundle])}</b><p>${details(p.bundle)}</p></div>`)
@@ -346,8 +405,13 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
     const board = wheel
       ? `<div class="orbit"><canvas width="1440" height="1440" aria-label="${esc(slots.map((i) => names[i]).join(', '))}"></canvas><i class="pin"></i></div>`
       : `<div class="deck" style="--size:${94 / row - 2}%;--small:${94 / mobile - 1}%">${deck.map((_, i) => `<button disabled class="back" data-tarot="${i}" aria-label="${i + 1}번째 타로 카드" style="--angle:${(i % row - (row - 1) / 2) * 1.7}deg"></button>`).join('')}</div>`
-    scene.innerHTML = `${heading}<h1>${person(members[g.turn].id)}님의 차례</h1><nav>${members
-      .map((m, i) => `<span class="${g.turn === i ? 'active' : ''}">${esc(m.name)}${g.picks[i] ? ` · ${esc(names[g.picks[i].bundle])}` : ''}</span>`)
+    // 차례인 사람은 순서에서 아직 안 뽑은 첫 사람. 칩과 결과는 순번이 아니라 그 사람의 뽑기를 찾아서 보여 준다
+    const curId = seq[g.turn] ?? seq.find((id) => !g.picks.some((p) => p.member === id)) ?? seq[0]
+    scene.innerHTML = `${heading}<h1>${person(curId)}님의 차례</h1><nav>${seq
+      .map((id) => {
+        const pick = g.picks.find((p) => p.member === id)
+        return `<span class="${id === curId ? 'active' : ''}">${person(id)}${pick ? ` · ${esc(names[pick.bundle])}` : ''}</span>`
+      })
       .join('')}</nav><main>${board}</main><div class="status" aria-live="polite"><p>${
       wheel ? `같은 역할이 마주 보는 두 칸에 있어요. 남은 역할당 확률은 1/${n}입니다.` : '카드를 섞고 있어요…'
     }</p></div><footer>${wheel ? '<button class="primary" data-spin>룰렛 돌리기</button>' : ''}</footer></article>`
@@ -390,7 +454,8 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
 
   const choose = async (b: HTMLElement) => {
     busy = true
-    const member = members[g.turn]
+    const seq = order()
+    const memberId = seq[g.turn] ?? seq.find((x) => !g.picks.some((p) => p.member === x))
     let id: number
     scene.querySelectorAll('button').forEach((x) => (x.disabled = true))
     if (wheel) {
@@ -398,9 +463,13 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
       const a = astralAngle(slots.length, pos)
       const c = $('canvas') as HTMLCanvasElement
       id = slots[pos]
-      // 돌리기 시작한 순간 저장: 도는 중에 새로고침해도 다시 뽑히지 않는다
-      if (!miniPick(g, member.id, id)) return
+      // 돌리기 시작한 순간 저장: 도는 중에 새로고침해도 다시 뽑히지 않는다. 이미 뽑힌 묶음이면 멈추지 말고 다시 그린다
+      if (!memberId || !miniPick(g, memberId, id)) {
+        render()
+        return
+      }
       hooks.persist()
+      shown = sig() // 이 기기가 방금 뽑았다. 다음 '다음 팀원' 누름이 '다른 기기가 진행함'으로 오해받지 않게
       b.textContent = '돌아가는 중…'
       await run(c, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${a}deg)` }], 4350, 0, 'cubic-bezier(.12,.52,.09,1)')
       c.style.transform = `rotate(${a}deg)`
@@ -408,8 +477,12 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
     } else {
       id = deck[Number((b as HTMLElement).dataset.tarot)]
       // 카드를 고른 순간 저장
-      if (!miniPick(g, member.id, id)) return
+      if (!memberId || !miniPick(g, memberId, id)) {
+        render()
+        return
+      }
       hooks.persist()
+      shown = sig() // 이 기기가 방금 뽑았다. 다음 '다음 팀원' 누름이 '다른 기기가 진행함'으로 오해받지 않게
       const r = b.getBoundingClientRect()
       b.style.visibility = 'hidden'
       $('main')!.insertAdjacentHTML('beforeend', '<div class="focus"><div><span class="back"></span></div></div>')
@@ -422,7 +495,7 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
     }
     if (!scene.isConnected) return
     busy = false
-    $('.status')!.innerHTML = `<div class="result"><b>${person(member.id)} · ${esc(names[id])}</b><p>${details(id)}</p></div>`
+    $('.status')!.innerHTML = `<div class="result"><b>${person(memberId)} · ${esc(names[id])}</b><p>${details(id)}</p></div>`
     $('footer')!.innerHTML = `<button class="primary" data-continue>${g.done ? '배정 결과 확인' : '다음 팀원 →'}</button>`
     ;($('[data-leave]') as HTMLButtonElement).disabled = false
   }
@@ -430,8 +503,10 @@ export const astralGame = (host: HTMLElement, g: MiniGame, plan: Plan, members: 
   scene.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button')
     if (!b || busy || b.disabled) return
-    if (b.hasAttribute('data-leave')) hooks.leave()
-    else if (b.hasAttribute('data-finish')) hooks.finish()
+    if (b.hasAttribute('data-leave')) return hooks.leave()
+    // 뽑기·다음으로 넘어가기 전에, 그린 뒤로 게임이 바뀌었으면 지금 모습으로 다시 그리고 이 누름은 버린다
+    if (reconcile()) return
+    if (b.hasAttribute('data-finish')) hooks.finish()
     else if (b.hasAttribute('data-continue')) render()
     else if (!g.done && (b.hasAttribute('data-spin') || b.hasAttribute('data-tarot'))) void choose(b)
   }

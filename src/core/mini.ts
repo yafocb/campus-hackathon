@@ -82,6 +82,8 @@ export interface MiniGame {
   type: MiniType
   /** 할 일이 바뀌면 추첨을 다시 하기 위한 표시. 사람 id는 넣지 않아서 자리 교체에도 그대로다 */
   taskKey: string
+  /** 차례 순서(팀원 id). 게임에 적어 두어 모든 기기에서 같고, 자리 교체는 renameIn이 함께 바꾼다 */
+  order: string[]
   bundles: Bundle[]
   turn: number
   picks: MiniPick[]
@@ -125,7 +127,7 @@ export const makeMini = (tasks: PlanTask[], members: Member[], type: MiniType): 
     b.tasks.push(t.id)
     b.hours += t.hours
   }
-  return { type: kind, taskKey: taskKeyOf(tasks), bundles: miniShuffle(bundles), turn: 0, picks: [], done: false }
+  return { type: kind, taskKey: taskKeyOf(tasks), order: members.map((m) => m.id), bundles: miniShuffle(bundles), turn: 0, picks: [], done: false }
 }
 
 /** 룰렛·타로에서 한 사람이 한 묶음을 뽑는다. 한 묶음은 한 사람만, 한 사람은 한 묶음만 */
@@ -232,18 +234,24 @@ export const astralLabels = (plan: Plan, g: MiniGame): string[] => {
 
 /* ---------------- 배정으로 이어 주기 ---------------- */
 
-/** 뽑은 게임이 지금 할 일·팀원과 더 맞지 않으면 true. 다시 뽑아야 한다 */
+/**
+ * 뽑은 게임이 지금 할 일·팀원과 더 맞지 않으면 true. 다시 뽑아야 한다.
+ * 끝난 게임만이 아니라 뽑는 중에도 본다: 게임에 적힌 사람(차례·뽑기·카드)이 지금 팀과 어긋나면
+ * (한 명을 다른 사람으로 바꾸는 등) 다시 뽑는다. 자리를 이어받은 것(renameIn)은 id가 함께 바뀌어 그대로 맞는다.
+ */
 export const miniStale = (plan: Plan, members: readonly { id: string }[]): boolean => {
   const g = plan.mini
   if (!g) return true
   if (g.taskKey !== taskKeyOf(plan.tasks)) return true
   if (g.bundles.length !== members.length) return true
-  // 뽑기 묶음은 팀원 수만큼 만들어졌다. 자리 교체는 picks의 id가 함께 바뀌어 그대로 맞는다
-  if (g.done) {
-    const picked = new Set(g.picks.map((p) => p.member))
-    if (picked.size !== members.length || !members.every((m) => picked.has(m.id))) return true
-  }
-  return false
+  const ids = new Set(members.map((m) => m.id))
+  const named = [
+    ...(g.order ?? []),
+    ...g.picks.map((p) => p.member),
+    ...(g.fate ? [...g.fate.order, ...g.fate.draws.map((d) => d.member), ...(g.fate.queue ?? []), ...(g.fate.swapped ? [g.fate.swapped] : [])] : []),
+  ]
+  // 게임에 적힌 사람이 지금 팀에 모두 있어야 한다. 팀원 수가 같아도(한 명을 바꿈) 어긋나면 다시 뽑는다
+  return named.some((id) => !ids.has(id))
 }
 
 /** 게임이 끝났고 지금 할 일·팀원과 맞으면, 모든 작업의 담당을 뽑은 묶음대로 돌려준다 */

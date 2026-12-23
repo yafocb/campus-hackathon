@@ -69,7 +69,7 @@ export const renderAssign = (): HTMLElement => {
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <b>${esc(m.name)}</b>
             ${meta ? `<span class="pill dyed" style="--dye:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
-            ${reliefAgreed(m) ? `<span class="pill">몫 ${m.relief!.percent}% 감면</span>` : ''}
+            ${!game && reliefAgreed(m) ? `<span class="pill">몫 ${m.relief!.percent}% 감면</span>` : ''}
           </div>
           <ul class="why tasks-why">${tasks.map((t) => {
             const mult = played.get(t.from ?? t.id)
@@ -103,7 +103,7 @@ export const renderAssign = (): HTMLElement => {
     root.innerHTML = `
       <section class="card sheet">${EXIT}
         <h2>역할 배정 결과</h2>
-        ${planCompare(members, plan, (m) => (reliefAgreed(m) ? ` <small>몫 ${m.relief!.percent}% 감면</small>` : ''))}
+        ${planCompare(members, plan, game ? () => '' : (m) => (reliefAgreed(m) ? ` <small>몫 ${m.relief!.percent}% 감면</small>` : ''))}
         ${r.warnings.length ? `<ul class="notice">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
         ${!game && big && big.hours > 1 ? `<div class="notice slim split">‘${esc(big.title)}’이 ${big.hours}시간으로 커서 고르게 나누지 못했어요.
           <button class="btn sm" id="split">둘로 나누기</button><div class="slot"></div></div>` : ''}
@@ -174,7 +174,12 @@ export const renderAssign = (): HTMLElement => {
     })
     click('#enter', () => {
       endTrial()
-      assignAll()
+      // 게임으로 나눈 결과가 지금 팀·할 일과 맞지 않으면(그사이 팀원이 들어오는 등) 자동 배정으로 넘어가지 않고
+      // 게임 화면으로 보내 다시 뽑게 한다. assignAll은 게임에서 뽑기가 맞지 않으면 false를 돌려준다
+      if (!assignAll()) {
+        go('game')
+        return
+      }
       startProject()
     })
     bindWhy(root)
