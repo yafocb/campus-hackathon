@@ -1,0 +1,1945 @@
+{
+  "version": 3,
+  "source": "atlas.webp",
+  "pixels": [
+    1536,
+    1024
+  ],
+  "world": [
+    850,
+    567
+  ],
+  "origin": "top-left",
+  "phaseUnit": "frames",
+  "route": [
+    [
+      197,
+      202
+    ],
+    [
+      200,
+      225
+    ],
+    [
+      232,
+      321
+    ],
+    [
+      250,
+      353
+    ],
+    [
+      284,
+      370
+    ],
+    [
+      424,
+      370
+    ],
+    [
+      556,
+      370
+    ],
+    [
+      589,
+      356
+    ],
+    [
+      610,
+      317
+    ],
+    [
+      637,
+      225
+    ],
+    [
+      661,
+      202
+    ]
+  ],
+  "options": {
+    "background": true,
+    "lighting": true,
+    "low": false,
+    "reduced": false,
+    "brightSea": true,
+    "tide": true
+  },
+  "performance": {
+    "fps": 20,
+    "lowFps": 8,
+    "skipLow": [
+      "shore",
+      "reed",
+      "sparkle"
+    ]
+  },
+  "distance": {
+    "unit": "world",
+    "near": 48,
+    "far": 173,
+    "idle": 0.35,
+    "active": 1,
+    "smoothingMs": 230
+  },
+  "assets": [
+    {
+      "id": "koi1",
+      "channel": "koi",
+      "path": "sprites/koi1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 708,
+          "y": 431,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        84,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/koi1-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/koi1-sea.png",
+      "tidePath": "sprites/koi1-tide.png"
+    },
+    {
+      "id": "koi2",
+      "channel": "koi",
+      "path": "sprites/koi2.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 158,
+          "y": 793,
+          "phase": 4,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        90,
+        52
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/koi2-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/koi2-sea.png",
+      "tidePath": "sprites/koi2-tide.png"
+    },
+    {
+      "id": "koi3",
+      "channel": "koi",
+      "path": "sprites/koi3.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1260,
+          "y": 814,
+          "phase": 8,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        90,
+        52
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/koi3-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/koi3-sea.png",
+      "tidePath": "sprites/koi3-tide.png"
+    },
+    {
+      "id": "reed4",
+      "channel": "reed",
+      "path": "sprites/reed4.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 598,
+          "y": 128,
+          "phase": 12,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        36,
+        40
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/reed4-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/reed4-sea.png",
+      "tidePath": "sprites/reed4-tide.png"
+    },
+    {
+      "id": "reed5",
+      "channel": "reed",
+      "path": "sprites/reed5.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 98,
+          "y": 443,
+          "phase": 16,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        40,
+        64
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/reed5-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/reed5-sea.png",
+      "tidePath": "sprites/reed5-tide.png"
+    },
+    {
+      "id": "reed6",
+      "channel": "reed",
+      "path": "sprites/reed6.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1296,
+          "y": 438,
+          "phase": 20,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        40,
+        54
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/reed6-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/reed6-sea.png",
+      "tidePath": "sprites/reed6-tide.png"
+    },
+    {
+      "id": "reed7",
+      "channel": "reed",
+      "path": "sprites/reed7.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 99,
+          "y": 818,
+          "phase": 24,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        36,
+        48
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/reed7-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/reed7-sea.png",
+      "tidePath": "sprites/reed7-tide.png"
+    },
+    {
+      "id": "reed8",
+      "channel": "reed",
+      "path": "sprites/reed8.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1380,
+          "y": 870,
+          "phase": 28,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        42,
+        61
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 10,
+      "blend": "source-over",
+      "color": "#ffffff",
+      "mask": "sprites/reed8-mask.png",
+      "maskApplied": true,
+      "brightPath": "sprites/reed8-sea.png",
+      "tidePath": "sprites/reed8-tide.png"
+    },
+    {
+      "id": "drift0",
+      "channel": "wave",
+      "path": "sprites/drift0.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 222,
+          "y": 487,
+          "phase": 0,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        70,
+        28
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift0-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift1",
+      "channel": "wave",
+      "path": "sprites/drift1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 643,
+          "y": 299,
+          "phase": 5,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        62,
+        27
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift1-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift2",
+      "channel": "wave",
+      "path": "sprites/drift2.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 683,
+          "y": 478,
+          "phase": 10,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        60,
+        29
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift2-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift3",
+      "channel": "wave",
+      "path": "sprites/drift3.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1210,
+          "y": 499,
+          "phase": 15,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        82,
+        28
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift3-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift4",
+      "channel": "wave",
+      "path": "sprites/drift4.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1375,
+          "y": 540,
+          "phase": 20,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        90,
+        22
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift4-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift5",
+      "channel": "wave",
+      "path": "sprites/drift5.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 165,
+          "y": 581,
+          "phase": 25,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        70,
+        26
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift5-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift6",
+      "channel": "wave",
+      "path": "sprites/drift6.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 730,
+          "y": 232,
+          "phase": 30,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        70,
+        25
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift6-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift7",
+      "channel": "wave",
+      "path": "sprites/drift7.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 134,
+          "y": 610,
+          "phase": 3,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        65,
+        28
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift7-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift8",
+      "channel": "wave",
+      "path": "sprites/drift8.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1240,
+          "y": 605,
+          "phase": 8,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        75,
+        30
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift8-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "drift9",
+      "channel": "wave",
+      "path": "sprites/drift9.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 508,
+          "y": 431,
+          "phase": 13,
+          "gain": 0.84
+        }
+      ],
+      "frame": [
+        57,
+        28
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 12,
+      "blend": "source-over",
+      "color": "#acf5ff",
+      "mask": "sprites/drift9-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.62
+    },
+    {
+      "id": "shore0",
+      "channel": "shore",
+      "path": "sprites/shore0.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 50,
+          "y": 467,
+          "phase": 0,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        55,
+        34
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore0-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.75
+    },
+    {
+      "id": "shore1",
+      "channel": "shore",
+      "path": "sprites/shore1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 140,
+          "y": 451,
+          "phase": 7,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        167,
+        35
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore1-mask.png",
+      "maskApplied": true,
+      "tideGain": 0
+    },
+    {
+      "id": "shore2",
+      "channel": "shore",
+      "path": "sprites/shore2.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 480,
+          "y": 345,
+          "phase": 14,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        164,
+        111
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore2-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.75
+    },
+    {
+      "id": "shore3",
+      "channel": "shore",
+      "path": "sprites/shore3.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 770,
+          "y": 345,
+          "phase": 21,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        158,
+        120
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore3-mask.png",
+      "maskApplied": true,
+      "tideGain": 0
+    },
+    {
+      "id": "shore4",
+      "channel": "shore",
+      "path": "sprites/shore4.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 928,
+          "y": 464,
+          "phase": 28,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        142,
+        32
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore4-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.75
+    },
+    {
+      "id": "shore5",
+      "channel": "shore",
+      "path": "sprites/shore5.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1199,
+          "y": 454,
+          "phase": 3,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        96,
+        43
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore5-mask.png",
+      "maskApplied": true,
+      "tideGain": 0
+    },
+    {
+      "id": "shore6",
+      "channel": "shore",
+      "path": "sprites/shore6.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1335,
+          "y": 490,
+          "phase": 10,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        110,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore6-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.75
+    },
+    {
+      "id": "shore7",
+      "channel": "shore",
+      "path": "sprites/shore7.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 612,
+          "y": 166,
+          "phase": 17,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        75,
+        35
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore7-mask.png",
+      "maskApplied": true,
+      "tideGain": 0
+    },
+    {
+      "id": "shore8",
+      "channel": "shore",
+      "path": "sprites/shore8.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 83,
+          "y": 904,
+          "phase": 24,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        122,
+        40
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore8-mask.png",
+      "maskApplied": true,
+      "tideGain": 0.75
+    },
+    {
+      "id": "shore9",
+      "channel": "shore",
+      "path": "sprites/shore9.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1300,
+          "y": 948,
+          "phase": 31,
+          "gain": 0.92
+        }
+      ],
+      "frame": [
+        124,
+        40
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 13,
+      "blend": "source-over",
+      "color": "#b0f4ff",
+      "mask": "sprites/shore9-mask.png",
+      "maskApplied": true,
+      "tideGain": 0
+    },
+    {
+      "id": "halo0",
+      "channel": "halo",
+      "path": "sprites/halo0.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 330,
+          "y": 492,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        86,
+        86
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 21,
+      "blend": "source-over",
+      "color": "#ffb344",
+      "mask": "sprites/halo0-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "halo1",
+      "channel": "halo",
+      "path": "sprites/halo1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 427,
+          "y": 486,
+          "phase": 7,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        86,
+        86
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 21,
+      "blend": "source-over",
+      "color": "#ffb344",
+      "mask": "sprites/halo1-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "halo2",
+      "channel": "halo",
+      "path": "sprites/halo2.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1008,
+          "y": 487,
+          "phase": 14,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        86,
+        86
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 21,
+      "blend": "source-over",
+      "color": "#ffb344",
+      "mask": "sprites/halo2-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "halo3",
+      "channel": "halo",
+      "path": "sprites/halo3.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1105,
+          "y": 494,
+          "phase": 21,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        86,
+        86
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 21,
+      "blend": "source-over",
+      "color": "#ffb344",
+      "mask": "sprites/halo3-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "deck0",
+      "channel": "deck",
+      "path": "sprites/deck0.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 341,
+          "y": 430,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        120,
+        140
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 20,
+      "blend": "source-over",
+      "color": "#ffcb68",
+      "mask": "sprites/deck0-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "deck1",
+      "channel": "deck",
+      "path": "sprites/deck1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1063,
+          "y": 430,
+          "phase": 13,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        120,
+        140
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 20,
+      "blend": "source-over",
+      "color": "#ffcb68",
+      "mask": "sprites/deck1-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "glint0",
+      "channel": "reflection",
+      "path": "sprites/glint0.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 291,
+          "y": 487,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        64,
+        70
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 19,
+      "blend": "source-over",
+      "color": "#ffd687",
+      "mask": "sprites/glint0-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "glint1",
+      "channel": "reflection",
+      "path": "sprites/glint1.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 472,
+          "y": 467,
+          "phase": 7,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        64,
+        70
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 19,
+      "blend": "source-over",
+      "color": "#ffd687",
+      "mask": "sprites/glint1-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "glint2",
+      "channel": "reflection",
+      "path": "sprites/glint2.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 983,
+          "y": 464,
+          "phase": 14,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        64,
+        70
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 19,
+      "blend": "source-over",
+      "color": "#ffd687",
+      "mask": "sprites/glint2-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "glint3",
+      "channel": "reflection",
+      "path": "sprites/glint3.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1164,
+          "y": 489,
+          "phase": 21,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        64,
+        70
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 19,
+      "blend": "source-over",
+      "color": "#ffd687",
+      "mask": "sprites/glint3-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "personal",
+      "channel": "mint",
+      "path": "sprites/personal.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 264,
+          "y": 220,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        180,
+        210
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 22,
+      "blend": "source-over",
+      "color": "#67ffca",
+      "mask": "sprites/personal-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "project",
+      "channel": "gold",
+      "path": "sprites/project.png",
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1101,
+          "y": 218,
+          "phase": 15,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        180,
+        210
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 22,
+      "blend": "source-over",
+      "color": "#ffc253",
+      "mask": "sprites/project-mask.png",
+      "maskApplied": true
+    },
+    {
+      "id": "sun0",
+      "channel": "sparkle",
+      "path": "sprites/sun0.png",
+      "mask": "sprites/sun0-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 635,
+          "y": 90,
+          "phase": 5,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun1",
+      "channel": "sparkle",
+      "path": "sprites/sun1.png",
+      "mask": "sprites/sun1-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 678,
+          "y": 259,
+          "phase": 16,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun2",
+      "channel": "sparkle",
+      "path": "sprites/sun2.png",
+      "mask": "sprites/sun2-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 514,
+          "y": 457,
+          "phase": 27,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun3",
+      "channel": "sparkle",
+      "path": "sprites/sun3.png",
+      "mask": "sprites/sun3-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 72,
+          "y": 590,
+          "phase": 6,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun4",
+      "channel": "sparkle",
+      "path": "sprites/sun4.png",
+      "mask": "sprites/sun4-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 10,
+          "y": 736,
+          "phase": 17,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun5",
+      "channel": "sparkle",
+      "path": "sprites/sun5.png",
+      "mask": "sprites/sun5-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 199,
+          "y": 884,
+          "phase": 28,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun6",
+      "channel": "sparkle",
+      "path": "sprites/sun6.png",
+      "mask": "sprites/sun6-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 420,
+          "y": 957,
+          "phase": 7,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun7",
+      "channel": "sparkle",
+      "path": "sprites/sun7.png",
+      "mask": "sprites/sun7-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1030,
+          "y": 935,
+          "phase": 18,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun8",
+      "channel": "sparkle",
+      "path": "sprites/sun8.png",
+      "mask": "sprites/sun8-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1325,
+          "y": 776,
+          "phase": 29,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun9",
+      "channel": "sparkle",
+      "path": "sprites/sun9.png",
+      "mask": "sprites/sun9-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1390,
+          "y": 605,
+          "phase": 8,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun10",
+      "channel": "sparkle",
+      "path": "sprites/sun10.png",
+      "mask": "sprites/sun10-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1192,
+          "y": 501,
+          "phase": 19,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun11",
+      "channel": "sparkle",
+      "path": "sprites/sun11.png",
+      "mask": "sprites/sun11-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 126,
+          "y": 499,
+          "phase": 30,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun12",
+      "channel": "sparkle",
+      "path": "sprites/sun12.png",
+      "mask": "sprites/sun12-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 676,
+          "y": 394,
+          "phase": 9,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun13",
+      "channel": "sparkle",
+      "path": "sprites/sun13.png",
+      "mask": "sprites/sun13-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1310,
+          "y": 934,
+          "phase": 20,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun14",
+      "channel": "sparkle",
+      "path": "sprites/sun14.png",
+      "mask": "sprites/sun14-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 58,
+          "y": 375,
+          "phase": 31,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "sun15",
+      "channel": "sparkle",
+      "path": "sprites/sun15.png",
+      "mask": "sprites/sun15-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 148,
+          "y": 30,
+          "phase": 10,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        122,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 14,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "trail0",
+      "channel": "wake",
+      "path": "sprites/trail0.png",
+      "mask": "sprites/trail0-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 698,
+          "y": 431,
+          "phase": 0,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        104,
+        50
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 11,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "trail1",
+      "channel": "wake",
+      "path": "sprites/trail1.png",
+      "mask": "sprites/trail1-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 148,
+          "y": 793,
+          "phase": 4,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        110,
+        52
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 11,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    },
+    {
+      "id": "trail2",
+      "channel": "wake",
+      "path": "sprites/trail2.png",
+      "mask": "sprites/trail2-mask.png",
+      "maskApplied": true,
+      "tideOnly": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "instances": [
+        {
+          "x": 1250,
+          "y": 814,
+          "phase": 8,
+          "gain": 1
+        }
+      ],
+      "frame": [
+        110,
+        52
+      ],
+      "columns": 8,
+      "count": 32,
+      "durationMs": 6400,
+      "loop": true,
+      "z": 11,
+      "blend": "source-over",
+      "color": "#dcfff3"
+    }
+  ],
+  "sea": {
+    "id": "teal",
+    "path": "sea.png",
+    "anchor": [
+      0,
+      0
+    ],
+    "frame": [
+      1536,
+      1024
+    ],
+    "z": 0,
+    "blend": "source-over",
+    "mask": "embedded-alpha",
+    "static": true,
+    "deltaRGB": [
+      17,
+      37,
+      29
+    ],
+    "tidePath": "tide.png",
+    "maskPath": "water-mask.png",
+    "tidePalette": [
+      "#379b9b",
+      "#2c8f97",
+      "#228290",
+      "#1b778d",
+      "#186c89",
+      "#156385",
+      "#15597e",
+      "#165277"
+    ]
+  }
+}
