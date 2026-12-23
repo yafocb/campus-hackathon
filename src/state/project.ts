@@ -510,7 +510,10 @@ export const resetAll = async () => {
 
 /** 프로젝트도 기록도 없는 상태로 시작한다 */
 export const startEmpty = () => {
+  const { name } = state.people[0]
   state.people = mockMembers()
+  // 적고 들어온 닉네임은 남긴다
+  state.people[0].name = name
   state.quests = [newQuest(state.people.map((p) => p.id))]
   state.current = state.quests[0].id
   state.profiles = mockProfiles()

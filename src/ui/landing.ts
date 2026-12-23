@@ -2,7 +2,7 @@ import { esc, h } from './dom'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
-import { go, goHome, me, quest, state } from '../state/store'
+import { go, goHome, quest, state } from '../state/store'
 import type { AppState } from '../state/types'
 import { worldPicker } from './worlds'
 
@@ -33,10 +33,7 @@ export const renderLanding = (): HTMLElement => {
         ${mode('game', '🎲 게임처럼 나누기', '테스트는 건너뛰고 거부권 카드부터 꺼내요. 가벼운 조별과제용.')}
       </div>
 
-      <div class="row">
-        <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
-        <label class="field"><span>내 닉네임</span><input id="pnick" value="${esc(me().name)}" maxlength="8" /></label>
-      </div>
+      <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
       <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
         <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명" /><button class="btn sm">추가</button></form></div>
       <label class="field"><span>과제 안내문</span>
@@ -67,7 +64,7 @@ export const renderLanding = (): HTMLElement => {
     root.querySelector('#count')!.textContent = `${team.length}명`
     const box = root.querySelector<HTMLElement>('#team')!
     box.innerHTML = state.people.map((m) => m.isMe
-      ? '<span class="chip pick" aria-pressed="true">나</span>'
+      ? `<span class="chip pick" aria-pressed="true">${esc(m.name)}${m.name === '나' ? '' : ' (나)'}</span>`
       : `<button class="chip pick" data-id="${m.id}" aria-pressed="${team.includes(m.id)}">${esc(m.name)}</button>`).join('')
     box.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -101,14 +98,12 @@ export const renderLanding = (): HTMLElement => {
 
   root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
     const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
-    const nick = root.querySelector<HTMLInputElement>('#pnick')!.value.trim()
     if (quest().team.length < 2) {
       error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
       error.hidden = false
       return
     }
     if (name) state.project.name = name
-    if (nick) me().name = nick
     if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
     if (!state.plan.tasks.length) {
       error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
