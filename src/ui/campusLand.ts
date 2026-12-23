@@ -139,6 +139,21 @@ const paint = () => {
 export const canStand = (x: number, y: number) =>
   x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && paint()[Math.floor(y) * MAP_W + Math.floor(x)] === 1
 
+/**
+ * 중심 둘레에서 발 디딜 수 있는 자리를 무작위로 하나 고른다. 여럿이 들어와도 한 점에 겹쳐 서지 않게 흩어 준다.
+ * 반지름 안에서 고르게 퍼지도록 하고, 못 찾으면 중심 그대로 돌려준다.
+ */
+export const scatter = (cx: number, cy: number, radius: number): Point => {
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2
+    const r = radius * Math.sqrt(Math.random())
+    const x = cx + Math.cos(a) * r
+    const y = cy + Math.sin(a) * r
+    if (canStand(x, y)) return [Math.round(x), Math.round(y)]
+  }
+  return [cx, cy]
+}
+
 /** 막히면 조금씩 비껴 가며 가장자리를 따라 미끄러진다 */
 const TURNS = [0, 0.26, -0.26, 0.52, -0.52, 0.79, -0.79, 1.05, -1.05, 1.31, -1.31]
 

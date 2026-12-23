@@ -1,6 +1,6 @@
 import { ROLES } from '../state/roles'
 import type { RoleKey } from '../state/types'
-import { findDates, todayText, type DateKind, type Deadline } from './dates'
+import { findDates, LAST_TIME, todayText, type DateKind, type Deadline } from './dates'
 import prompt from './prompt.json'
 import { isOrder, scrub, scrubShort } from './safety'
 import { hoursFor, isKind, STANDARD, type Kind, type Standard } from './standard'
@@ -158,9 +158,44 @@ const wordsOf = (v: unknown, max: number): string => (typeof v === 'string' ? v.
 /** 화면에 남는 글. 직접 붙여 넣은 답변에는 가리지 않은 연락처나 학번이 섞여 있을 수 있다 */
 const safeOf = (v: unknown, max: number): string => scrubShort(wordsOf(v, 400)).text.slice(0, max)
 
-/** 앞뒤에 다른 말이 붙은 답변에서 JSON만 읽는다. 없으면 오류를 던진다 */
-export const jsonIn = (answer: string): unknown =>
-  JSON.parse(answer.slice(answer.search(/[[{]/), Math.max(answer.lastIndexOf(']'), answer.lastIndexOf('}')) + 1))
+/** 여는 괄호와 짝이 맞는 닫는 괄호의 자리. 글이 잘려서 짝이 없으면 -1 */
+const endOf = (text: string, from: number): number => {
+  let depth = 0
+  let quoted = false
+  for (let i = from; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '\\') i++
+      else if (c === '"') quoted = false
+    } else if (c === '"') quoted = true
+    else if (c === '{' || c === '[') depth++
+    else if ((c === '}' || c === ']') && --depth === 0) return i
+  }
+  return -1
+}
+
+/**
+ * 앞뒤에 다른 말이 붙은 답변에서 JSON만 읽는다. 없으면 오류를 던진다.
+ * AI가 답을 적은 뒤에 스스로 고쳐서 한 번 더 적기도 한다. 그래서 여럿이면 마지막 것을 읽는다.
+ */
+export const jsonIn = (answer: string): unknown => {
+  let last: unknown
+  for (let i = 0; i < answer.length; i++) {
+    if (answer[i] !== '{' && answer[i] !== '[') continue
+    const end = endOf(answer, i)
+    if (end < 0) break
+    try {
+      const value: unknown = JSON.parse(answer.slice(i, end + 1))
+      // [1]처럼 글에 붙은 번호는 답이 아니다
+      if (!Array.isArray(value) || value.every((x) => typeof x === 'object')) last = value
+    } catch {
+      // 글에 섞인 괄호다
+    }
+    i = end
+  }
+  if (last === undefined) throw new SyntaxError('JSON이 없다')
+  return last
+}
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
@@ -229,7 +264,9 @@ export const readAiAnswer = (answer: string, safeText: string, today = todayText
       const evidence = proven(d.evidence)
       const day = evidence && dayIn(wordsOf(d.day, 10), evidence, today)
       if (!day) return []
-      const time = wordsOf(d.time, 5)
+      const said = wordsOf(d.time, 5)
+      // 규칙과 똑같이 자정은 그날의 끝으로 본다
+      const time = evidence.includes('자정') && /^(00|24):00$/.test(said) ? LAST_TIME : said
       return [{ kind: ['final', 'mid', 'talk'].includes(String(d.kind)) ? (d.kind as DateKind) : '', day, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '', evidence }]
     })
     .filter((d, i, all) => all.findIndex((x) => x.day === d.day && x.kind === d.kind) === i)

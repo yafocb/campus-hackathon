@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>모각팀플 공용 공간 — 시험 페이지</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #0f1222; color: #e8ecff; -webkit-text-size-adjust: 100%; }
+      #app { display: flex; flex-direction: column; height: 100%; }
+      .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; background: #161a30; border-bottom: 1px solid #2a2f52; }
+      .bar input, .bar select, .bar button { font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #39407a; background: #10142b; color: #e8ecff; }
+      .bar button { cursor: pointer; background: #2b367a; }
+      .bar button:active { background: #3a48a0; }
+      .status { margin-left: auto; font-size: 13px; opacity: 0.9; white-space: nowrap; }
+      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; background: #888; }
+      .dot.online { background: #3ad07a; }
+      .dot.connecting { background: #e0b53a; }
+      .dot.offline { background: #d04a4a; }
+      .dot.replaced, .dot.full { background: #b06be0; }
+      .emotes { display: flex; gap: 6px; padding: 8px; background: #161a30; border-top: 1px solid #2a2f52; }
+      .emotes button { font-size: 20px; padding: 6px 12px; border-radius: 10px; border: 1px solid #39407a; background: #10142b; cursor: pointer; }
+      canvas { flex: 1; width: 100%; touch-action: none; display: block; }
+      .hint { padding: 4px 8px; font-size: 12px; opacity: 0.6; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="bar">
+        <input id="nick" maxlength="10" placeholder="닉네임" value="김환" />
+        <select id="place">
+          <option value="island">섬</option>
+          <option value="team">팀 작업실</option>
+        </select>
+        <input id="code" maxlength="6" placeholder="초대코드" style="width: 96px; display: none" />
+        <button id="go">입장</button>
+        <button id="dress">옷 갈아입기</button>
+        <span class="status"><span class="dot" id="dot"></span><span id="stat">대기</span></span>
+      </div>
+      <canvas id="view"></canvas>
+      <div class="hint">방향키 / WASD 로 걷기 · 화면을 누르면 그쪽으로 걷기 · 두 창을 띄우면 서로 보입니다</div>
+      <div class="emotes">
+        <button data-e="👋">👋</button>
+        <button data-e="👏">👏</button>
+        <button data-e="❤️">❤️</button>
+        <button data-e="☕">☕</button>
+      </div>
+    </div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

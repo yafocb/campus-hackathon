@@ -2,24 +2,14 @@ import { h } from './dom'
 import { soundButton } from './soundButton'
 import { startCampusMotion } from './campusMotion'
 import { startCampusSea } from './campusSea'
-import { glide, route, type Point } from './campusLand'
+import { createPeerLayer } from './campusPeers'
+import { drawTraveller, defaultSheet } from './traveller'
+import { island } from '../net/island'
+import { glide, route, scatter, type Point } from './campusLand'
 import { dollIn } from '../core/doll'
 import { dollSheetUrl } from '../scene/doll'
 import { lookFor, suitOf } from '../state/growth'
 import { enterSpace, go, goHome, joined, me, state } from '../state/store'
-import astro from '../assets/people/astro.webp'
-import cat from '../assets/people/cat.webp'
-import cyborg from '../assets/people/cyborg.webp'
-import elf from '../assets/people/elf.webp'
-import hoodie from '../assets/people/hoodie.webp'
-import mechanic from '../assets/people/mechanic.webp'
-import neon from '../assets/people/neon.webp'
-import pilot from '../assets/people/pilot.webp'
-import varsity from '../assets/people/varsity.webp'
-import witch from '../assets/people/witch.webp'
-
-/** 캐릭터 동작 그림(2D). 홈 섬에서는 걷기/대기 두 줄만 쓴다. id는 core/growth.ts의 옷 id와 같다 */
-const SHEETS: Record<string, string> = { astro, cat, cyborg, elf, hoodie, mechanic, neon, pilot, varsity, witch }
 
 /**
  * 홈 섬(캠퍼스 지도)의 주요 지점. 850×567 지도 그림(public/campus/atlas.webp) 기준 좌표다.
@@ -36,15 +26,16 @@ let pos: Point = [...PLAZA]
 /** 이전 홈 섬 화면의 애니메이션/입력을 정리한다. main의 render가 매번 먼저 부른다 */
 export let cleanupCampus = () => {}
 
-/** 대시보드에서 홈 섬으로 들어간다. 광장 가운데에서 시작한다 */
+/** 대시보드에서 홈 섬으로 들어간다. 광장 안 빈자리에서 시작한다(여럿이 들어와도 한 점에 겹치지 않게) */
 export const enterCampus = () => {
-  pos = [...PLAZA]
+  pos = scatter(PLAZA[0], PLAZA[1], 64)
   go('campus')
 }
 
-/** 3D 공간에서 나와 홈 섬으로 돌아온다. 방금 나온 문 앞에서 시작한다 */
+/** 3D 공간에서 나와 홈 섬으로 돌아온다. 방금 나온 문 앞에서 조금씩 흩어져 시작한다 */
 export const backToCampus = () => {
-  pos = state.place === 'room' ? [...ROOM_DOOR] : [...OFFICE_DOOR]
+  const door = state.place === 'room' ? ROOM_DOOR : OFFICE_DOOR
+  pos = scatter(door[0], door[1], 30)
   state.panel = null
   go('campus')
 }
@@ -59,7 +50,7 @@ export const renderCampus = (): HTMLElement => {
       <button title="팀 작업실로 이동" class="portal right" aria-label="팀 작업실 포털">팀 작업실</button>
       <div class="traveller"><span></span><i></i></div>
     </div>
-    <nav class="isle-top"><button class="frame back">← 메인 <kbd>H</kbd></button><span class="frame"><i class="ico map"></i>모각 캠퍼스</span></nav>
+    <nav class="isle-top"><button class="frame back">← 메인 <kbd>H</kbd></button><span class="frame"><i class="ico map"></i>모각 캠퍼스</span><span class="frame isle-count" hidden></span></nav>
     <aside class="map-choice">
       <button class="frame west"><i class="ico house"></i>내 방</button>
       <button class="frame east"><i class="ico tasks"></i>팀 작업실</button>
@@ -84,9 +75,13 @@ export const renderCampus = (): HTMLElement => {
   const sprite = traveller.querySelector<HTMLElement>('i')!
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
   const help = main.querySelector<HTMLElement>('.route-help')!
+  // 진짜 다른 사람들을 그리는 층과, 몇 번 섬·몇 명인지 보여 줄 칸
+  const peerLayer = createPeerLayer(atlas)
+  const countEl = main.querySelector<HTMLElement>('.isle-count')!
+  let lastCount = ''
   traveller.querySelector('span')!.textContent = me().name
   // 꾸민 차림이면 파츠를 겹친 시트로 바꾼다. 준비될 때까지는 원래 옷 그림을 보여 준다
-  sprite.style.backgroundImage = `url(${SHEETS[suitOf(me().id)] ?? varsity})`
+  sprite.style.backgroundImage = `url(${defaultSheet(suitOf(me().id))})`
   const dollIds = dollIn(lookFor(me().id))
   if (dollIds) void dollSheetUrl(dollIds).then((u) => (sprite.style.backgroundImage = `url(${u})`)).catch(() => {})
 
@@ -107,6 +102,9 @@ export const renderCampus = (): HTMLElement => {
   let bgScale = -1
   let bgOffX = NaN
   let bgOffY = NaN
+  // 들어온 직후 다른 사람과 겹쳐 서 있으면 한 번 떨어뜨린다. 내가 움직이기 시작하면 그만둔다
+  let settled = false
+  let bornAt = 0
 
   /** 공간으로 들어간다. toOffice=true면 팀 작업실, false면 내 방 */
   const enter = (toOffice: boolean) => {
@@ -166,6 +164,25 @@ export const renderCampus = (): HTMLElement => {
   }, { signal: stop.signal })
 
   const frame = (now: number) => {
+    if (!bornAt) bornAt = now
+    // 들어온 직후, 다른 사람과 겹쳐 서 있으면 떨어진 빈자리로 한 번 옮긴다(가만히 있어도 서로 구분되게).
+    // 내가 조작을 시작하면(키·목적지) 더는 자리를 건드리지 않는다. 잠깐(2.5초) 안에만 맞춘다.
+    if (!settled && island.online) {
+      if (keys.size || goal) settled = true
+      else {
+        const others = [...island.peers.values()].map((p) => p.interp.sample(now) ?? { x: p.state.x, y: p.state.y })
+        const clash = (x: number, y: number) => others.some((o) => Math.hypot(o.x - x, o.y - y) < 40)
+        if (others.length && clash(pos[0], pos[1])) {
+          for (let i = 0; i < 40; i++) {
+            const c = scatter(PLAZA[0], PLAZA[1], 90)
+            if (!clash(c[0], c[1])) {
+              pos = c
+              break
+            }
+          }
+        } else if (now - bornAt > 2500) settled = true
+      }
+    }
     const dt = Math.min(0.05, (now - lastT) / 1000)
     lastT = now
     const on = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
@@ -233,12 +250,19 @@ export const renderCampus = (): HTMLElement => {
       seaBg.style.backgroundPosition = `${offX}px ${offY}px`
     }
 
-    const grow = clamp((my - 202) / 168, 0, 1)
-    const ts = clamp(0.49 + 0.135 * grow, 0.44, Math.max(0.45, 1.2 / scale))
-    traveller.style.transform = `translate(${mx}px,${my}px) scale(${ts})`
-    traveller.style.setProperty('--label-size', String(clamp(1.04 / (ts * scale), 0.85, 1.6)))
-    sprite.style.transform = `scaleX(${face})`
-    sprite.style.backgroundPosition = `${(-Math.floor(now / (moving ? 95 : 240)) % 8) * 64}px ${moving ? -96 : 0}px`
+    // 내 캐릭터를 그린다 (다른 사람도 campusPeers가 똑같은 함수로 그린다)
+    drawTraveller(traveller, sprite, mx, my, face, moving, now, scale)
+
+    // 진짜 다른 사람들에게 지금 내 자리를 알리고(기다리지 않는다), 그들을 그린다
+    island.send(mx, my, face, moving)
+    peerLayer.render(now, scale, traveller, my)
+    // 몇 번 섬·몇 명인지 (붙어 있을 때만. 혼자거나 못 붙으면 숨겨 메인과 같아 보인다)
+    const countText = island.online ? `${island.islandNo}번 섬 · ${island.count}명` : ''
+    if (countText !== lastCount) {
+      lastCount = countText
+      countEl.textContent = countText
+      countEl.hidden = !countText
+    }
 
     const dRoom = far(pos, ROOM_DOOR)
     const dOffice = far(pos, OFFICE_DOOR)
@@ -258,6 +282,7 @@ export const renderCampus = (): HTMLElement => {
     stop.abort()
     stopMotion()
     sea.destroy()
+    peerLayer.destroy()
     cleanupCampus = () => {}
   }
   return main
