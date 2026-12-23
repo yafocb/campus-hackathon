@@ -10,6 +10,7 @@
 import { partName, drawOrder } from '../core/trophy'
 import type { Trophy } from '../core/growth'
 import { esc } from './dom'
+import { state } from '../state/store'
 import { markRevealed, pendingReveal } from '../state/trophy'
 import { drawPart, loadTrophySheet, trophyAlt, TROPHY_SIZE } from './trophyArt'
 
@@ -151,6 +152,9 @@ const openReveal = (trophy: Trophy): void => {
  */
 export const syncReveal = (): void => {
   if (host) return
+  // 아직 로그인(관문) 화면이면 띄우지 않는다. 획득 장면이 관문 버튼을 가리거나,
+  // 누가 들어왔는지 정하기 전에 장면이 소비되는 일을 막는다. 로그인하면 바로 뜬다
+  if (state.screen === 'login') return
   const trophy = pendingReveal()
   if (!trophy || trophy.id === showingId) return
   openReveal(trophy)
