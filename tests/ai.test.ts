@@ -2,6 +2,7 @@
 // AI를 부르는 길 전체를 가짜 AI로 시험한다: 서버 함수(api/ai.js) → 브라우저 쪽(src/ai) → 답변 검사.
 // 열쇠와 연락처는 모두 시험용으로 지어낸 값이다.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import handler from '../api/ai.js'
 import { compare, readerNow, readingNow, startReading, stopWaiting, useList, usePasted } from '../src/ai/reading'
@@ -200,6 +201,10 @@ test('베이즈: 열쇠가 있으면 베이즈에 묻는다. 주소는 어디까
   assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'baze' })
   delete process.env.BAZE_API_KEY
   assert.deepEqual(await call('GET'), { status: 200, ready: true, by: 'gateway' })
+})
+
+test('베이즈: 우리 열쇠는 한국 서버에서 온 요청만 받으므로 함수를 서울에서 돌린다', () => {
+  assert.deepEqual(JSON.parse(readFileSync('vercel.json', 'utf8')).regions, ['icn1'])
 })
 
 test('베이즈: 거절한 까닭을 나눠서 알리고, 답이 조각으로 와도 읽는다', async () => {
