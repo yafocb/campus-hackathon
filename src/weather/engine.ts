@@ -28,6 +28,7 @@ import {
   BH, BW, EMIT_BOXES, GRASS_RECTS, LIGHT_RGB, LIGHTS, NAT_H, NAT_W,
   PORTAL_ELLIPSES, RAINBOW, RING_ELLIPSES, WATER_LIGHTS, WATER_POINTS,
 } from './lights'
+import { WARM } from './warmMask'
 
 /** 지금 날씨의 어두운 정도 0~1 */
 let weatherDarkness = 0
@@ -71,7 +72,6 @@ interface Drop { x: number; y: number; len: number; spd: number; near: number; l
 interface Flake { x: number; y: number; r: number; spd: number; ph: number; sway: number }
 interface Sprite { x: number; y: number; vx: number; vy: number; v: number; vt: number; flip: boolean; sp: number; phase: number }
 interface Wind { x: number; y: number; vx: number; len: number; ph: number; curl: number }
-interface Puff { x: number; y: number; vx: number; w: number; h: number; seed: number; row: number }
 interface Fly { x: number; y: number; ph: number; blink: number; dph: number; dr: number; br: number }
 
 export interface Weather { attach(parent: HTMLElement): void; detach(): void }
@@ -104,6 +104,11 @@ const RUST: Record<string, string>[] = [
 export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   const layer = document.createElement('div')
   layer.className = 'weather-layer'
+  // 지도(.atlas) 밖까지 화면 전체를 덮는 어두운 바탕. .isles 바탕색(바다)에 곱해져,
+  // PC 좌우 가장자리·휴대폰 안내창 밑처럼 지도가 닿지 않는 데도 어두워진다. 지도 자체는
+  // .atlas가 이 위에 그려지므로 두 번 어두워지지 않는다 (아래 깔린 바탕만 물든다).
+  const floor = document.createElement('div')
+  floor.className = 'wx-floor'
   const mk = (cls: string): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const c = document.createElement('canvas')
     c.className = cls
@@ -135,9 +140,11 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   let petals: Sprite[] = []
   let leaves: Sprite[] = []
   let winds: Wind[] = []
-  let puffs: Puff[] = []
   let flies: Fly[] = []
   const ripplePh = WATER_POINTS.map(() => rnd())
+  // 안개: 가로로 긴 잡음 무늬 두 장을 미리 구워 서로 다른 속도로 흘린다 (네모 덩어리가 안 생기게)
+  let fogLayers: HTMLCanvasElement[] = []
+  const fogScroll = [0, 0]
 
   // 어두운 날씨의 dark/glow 정적 이미지 + 불빛 세기 맵 (런타임 빗줄기 물들임용)
   interface Relight { cov: Float32Array; di: ImageData; gi: ImageData }
@@ -183,12 +190,14 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
         }
       }
     }
-    // 빛나는 픽셀 상자/포털/고리: 번짐을 조금 더 얹고 어둡게 안 되도록 cov를 올린다
+    // 빛나는 픽셀 상자: 상자 전체가 아니라 그 안에서 '실제로 빛나는 픽셀(warm)'만 밝힌다.
+    // (상자 전체를 올리면 어두운 날씨에 간판·창 둘레가 밝은 네모로 뜬다 — 시안 warm 조건과 동일)
     const emit = (x0: number, y0: number, x1: number, y1: number, rc: [number, number, number], str: number) => {
       const bx0 = Math.max(0, Math.round(x0 * N2BX)), bx1 = Math.min(BW - 1, Math.round(x1 * N2BX))
       const by0 = Math.max(0, Math.round(y0 * N2BY)), by1 = Math.min(BH - 1, Math.round(y1 * N2BY))
       for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
         const i = y * BW + x
+        if (!WARM[i]) continue
         cov[i] = Math.max(cov[i], str)
         gr[i] += rc[0] * str * 0.5; gg[i] += rc[1] * str * 0.5; gb[i] += rc[2] * str * 0.5
       }
@@ -275,11 +284,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       leaves = Array.from({ length: count(118) }, () => mkLeaf())
       winds = Array.from({ length: count(26) }, () => ({ x: rnd() * BW, y: 10 + rnd() * (BH - 20), vx: 55 + rnd() * 55, len: 20 + rnd() * 26, ph: rnd() * 6, curl: rnd() < 0.55 ? 1 : 0 }))
     } else if (id === 'fog') {
-      puffs = []
-      for (let row = 0; row < 5; row++) for (let i = 0; i < count(9); i++) puffs.push({
-        x: rnd() * BW, y: (row + 0.5) * BH / 5 + (rnd() - 0.5) * 30,
-        vx: (3 + rnd() * 5) * (row % 2 ? -1 : 1), w: 40 + rnd() * 70, h: 14 + rnd() * 16, seed: (rnd() * 1e9) | 0, row,
-      })
+      buildFog()
     } else if (id === 'firefly') {
       flies = Array.from({ length: Math.max(18, count(56)) }, () => {
         const g = GRASS_RECTS[Math.floor(rnd() * GRASS_RECTS.length)]
@@ -444,32 +449,62 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     return shAlpha / 0.22 * 0.3 // 그림자 세기만큼 어두워짐
   }
 
-  const drawFog = (dt: number, k: number) => {
-    const g = partG
-    g.fillStyle = '#dde6ec'
-    for (const p of puffs) {
-      p.x += p.vx * dt
-      if (p.x > BW + p.w) p.x = -p.w
-      if (p.x < -p.w) p.x = BW + p.w
-      // 바다(아래·가장자리·가운데 틈)는 짙게, 섬(위쪽 두 덩이)은 옅게
-      const yr = p.y / BH
-      const edge = Math.min(1, Math.abs(p.x - BW / 2) / (BW * 0.13))
-      const sea = Math.max(yr > 0.5 ? (yr - 0.5) / 0.5 : 0, (1 - edge) * 0.85, p.x < BW * 0.07 || p.x > BW * 0.93 ? 0.8 : 0)
-      const a = (0.07 + 0.24 * sea) * k
-      drawPuff(p.x, p.y, p.w, p.h, a, p.seed)
+  // 가로로 늘인 값잡음 (x축으로 이음새 없이 반복). 0~1
+  const makeNoise = (cellW: number, cellH: number, seed: number) => {
+    const nx = Math.max(2, Math.round(BW / cellW))
+    const ny = Math.max(2, Math.round(BH / cellH))
+    const grid = new Float32Array(nx * (ny + 1))
+    let s = seed >>> 0
+    const rr = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff }
+    for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) grid[j * nx + i] = rr()
+    const sm = (t: number) => t * t * (3 - 2 * t)
+    return (x: number, y: number) => {
+      const gx = (x / BW) * nx, gy = (y / BH) * ny
+      const ix = Math.floor(gx), iy = Math.floor(gy)
+      const tx = sm(gx - ix), ty = sm(gy - iy)
+      const i0 = ((ix % nx) + nx) % nx, i1 = (i0 + 1) % nx
+      const j0 = Math.min(ny, iy), j1 = Math.min(ny, iy + 1)
+      const a = grid[j0 * nx + i0], b = grid[j0 * nx + i1], c = grid[j1 * nx + i0], d = grid[j1 * nx + i1]
+      return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
     }
   }
-  const drawPuff = (bx: number, by: number, w: number, h: number, alpha: number, seed: number) => {
+  // 안개 무늬 두 장을 미리 굽는다 (시안 fog(): 가로 잡음 → 5단계 점무늬, 두 결). 한 번만.
+  const buildFog = () => {
+    if (fogLayers.length) return
+    const specs = [
+      { cw: 58, ch: 13, cw2: 24, ch2: 6, th: 0.12, al: 0.42, seed: 21 },
+      { cw: 34, ch: 8, cw2: 15, ch2: 4, th: 0.30, al: 0.34, seed: 1337 },
+    ]
+    for (const sp of specs) {
+      const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH
+      const g = cv.getContext('2d')!
+      const im = g.createImageData(BW, BH)
+      const n1 = makeNoise(sp.cw, sp.ch, sp.seed)
+      const n2 = makeNoise(sp.cw2, sp.ch2, sp.seed ^ 0x9e3779b9)
+      for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
+        const n = n1(x, y) * 0.68 + n2(x, y) * 0.32
+        // 바다(아래)는 짙게, 섬(위 띠)은 옅게 — 세로 농도만 두면 가로로 흘러도 결이 유지된다
+        const sea = 0.34 + 0.66 * clamp01((y / BH - 0.26) / 0.52)
+        const d = clamp01((n - sp.th) / 0.6 * 1.25) * sea
+        const q = stepDither(d, x, y, 5, 0.85)
+        const o = (y * BW + x) * 4
+        im.data[o] = 223; im.data[o + 1] = 230; im.data[o + 2] = 237
+        im.data[o + 3] = clamp01(q * sp.al * 1.5) * 255
+      }
+      g.putImageData(im, 0, 0)
+      fogLayers.push(cv)
+    }
+  }
+  const drawFog = (dt: number, k: number) => {
+    buildFog()
     const g = partG
-    let s = seed >>> 0
-    const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff }
-    const blocks = 7 + Math.floor(w / 14)
-    for (let i = 0; i < blocks; i++) {
-      const ang = r() * TAU, rad = r() * w * 0.5
-      const bw = Math.max(3, Math.round(w * (0.22 + r() * 0.4)))
-      const bh = Math.max(2, Math.round(h * (0.5 + r() * 0.6)))
-      g.globalAlpha = alpha * (0.4 + 0.6 * (1 - rad / (w * 0.5)))
-      px(g, bx + Math.cos(ang) * rad - bw / 2, by + Math.sin(ang) * rad * 0.5 - bh / 2, bw, bh)
+    const speed = [7, -11] // 버퍼px/초, 서로 다른 속도·방향
+    for (let li = 0; li < fogLayers.length; li++) {
+      fogScroll[li] += speed[li] * dt
+      let off = fogScroll[li] % BW; if (off < 0) off += BW
+      g.globalAlpha = k
+      g.drawImage(fogLayers[li], off - BW, 0)
+      g.drawImage(fogLayers[li], off, 0)
     }
     g.globalAlpha = 1
   }
@@ -564,7 +599,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
 
     if (!type) {
       weatherDarkness = 0
-      darkC.style.opacity = '0'; glowC.style.opacity = '0'
+      darkC.style.opacity = '0'; glowC.style.opacity = '0'; floor.style.opacity = '0'
       setAmbience(null, 0)
       nextShotAt = 0; flashUntil = 0
       raf = requestAnimationFrame(frame)
@@ -578,7 +613,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     let rl: Relight | null = null
     if (look) {
       if (shown !== type) { rl = buildRelight(type); shown = type } else rl = relightCache.get(type) ?? null
-    } else { darkC.style.opacity = '0'; glowC.style.opacity = '0' }
+    } else { darkC.style.opacity = '0'; glowC.style.opacity = '0'; floor.style.opacity = '0' }
 
     if (type === 'storm') stepLightning(now, k)
 
@@ -600,6 +635,10 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       const glowStrength = look.glow * k * (type === 'fog' ? 1 : (0.5 + 0.5 * k))
       darkC.style.opacity = String(type === 'fog' ? 0 : dark)
       glowC.style.opacity = String(clamp01(glowStrength) * flick)
+      // 지도 밖까지 덮는 어두운 바탕: 지도의 어두운 정도와 같은 색조·세기로
+      const [tr, tg, tb] = look.tint
+      floor.style.background = `rgb(${(tr * 255) | 0},${(tg * 255) | 0},${(tb * 255) | 0})`
+      floor.style.opacity = String(type === 'fog' ? 0 : dark)
     }
     // 번개 번쩍임 (화면 전체 더하기)
     if (flashPeak > 0) { addG.fillStyle = `rgba(234,240,255,${flashPeak})`; addG.fillRect(0, 0, BW, BH) }
@@ -621,6 +660,9 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   return {
     attach(parent: HTMLElement) {
       if (layer.parentElement !== parent) parent.appendChild(layer)
+      // 어두운 바탕은 지도(.atlas)의 부모(.isles) 맨 아래에 깔아, 지도보다 먼저 그려지게 한다
+      const host = parent.closest('.isles') ?? parent.parentElement
+      if (host && floor.parentElement !== host) host.insertBefore(floor, host.firstChild)
       if (attached) return
       attached = true
       if (t0 < 0) t0 = performance.now()
@@ -635,6 +677,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       weatherDarkness = 0
       stopWeatherSound()
       layer.remove()
+      floor.remove()
     },
   }
 }
