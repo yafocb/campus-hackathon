@@ -85,9 +85,15 @@ export const renderCampus = (): HTMLElement => {
   )
 
   const atlas = main.querySelector<HTMLElement>('.atlas')!
+  // 넓은 화면에서 지도 양옆을 메울 먼 수면 바탕. .isles 맨 뒤(지도 뒤)에 깐다
+  const seaBg = h('div', { class: 'sea-bg', 'aria-hidden': 'true' })
+  main.insertBefore(seaBg, main.firstChild)
   const stopMotion = startCampusMotion(atlas)
   // 바다 층은 campusMotion보다 먼저가 아니라 나중에 얹어 .atlas의 첫 자식(맨 아래)이 되게 한다
-  const sea = startCampusSea(atlas)
+  const sea = startCampusSea(atlas, seaBg)
+  // 지도 그림을 마스크 가능한 맨 아래 층으로 분리한다(양끝 14칸을 풀어도 버튼·캐릭터에는 안 걸리게)
+  const mapLayer = h('div', { class: 'atlas-map', 'aria-hidden': 'true' })
+  atlas.insertBefore(mapLayer, atlas.firstChild)
   const traveller = main.querySelector<HTMLElement>('.traveller')!
   const sprite = traveller.querySelector<HTMLElement>('i')!
   const visit = main.querySelector<HTMLButtonElement>('.visit')!
@@ -111,6 +117,10 @@ export const renderCampus = (): HTMLElement => {
   let scale = 1
   let offX = 0
   let offY = 0
+  // 먼 수면 바탕을 다시 맞출 기준값. 지도 배율/이동이 바뀔 때만 갱신한다
+  let bgScale = -1
+  let bgOffX = NaN
+  let bgOffY = NaN
 
   /** 공간으로 들어간다. toOffice=true면 팀 작업실, false면 내 방 */
   const enter = (toOffice: boolean) => {
@@ -208,6 +218,16 @@ export const renderCampus = (): HTMLElement => {
     const anchor = wide ? hh - 134 : Math.min(hh * 0.61, hh - (hh < 530 ? 78 : 155))
     offY = clamp(anchor - my * scale, hh - 567 * scale, 0)
     atlas.style.transform = `translate(${offX}px,${offY}px) scale(${scale})`
+
+    // 먼 수면 바탕을 지도와 같은 배율·위치로 맞춘다. 지도 원점(offX,offY)에 묶어 지도와 함께 움직이고 따로 미끄러지지 않는다
+    if (scale !== bgScale || offX !== bgOffX || offY !== bgOffY) {
+      bgScale = scale
+      bgOffX = offX
+      bgOffY = offY
+      const u = (scale * 850) / 1536 // far.webp 1픽셀 = 지도 850/1536칸 → 화면 픽셀
+      seaBg.style.backgroundSize = `${460 * u}px ${236 * u}px`
+      seaBg.style.backgroundPosition = `${offX}px ${offY}px`
+    }
 
     const grow = clamp((my - 202) / 168, 0, 1)
     const ts = clamp(0.49 + 0.135 * grow, 0.44, Math.max(0.45, 1.2 / scale))

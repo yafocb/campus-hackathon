@@ -27,9 +27,17 @@
 .friends span { position: absolute; left: 50%; top: -46px; transform: translate(-50%); background: var(--cream); color: var(--bg); border: 3px solid #32223a; border-radius: 12px; white-space: nowrap; padding: 8px 15px; }
 
 /* ── 홈 섬(캠퍼스 지도) ── */
-/* 바탕색과 지도 테두리 그림자는 Tide 물가 색에 맞춰, 넓은 화면에서 지도 양옆 여백과 물의 경계가 보이지 않게 한다 */
+/* 넓은 화면에서 지도 양옆은 먼 수면(.sea-bg)이 메우고, 바탕색은 그림이 뜨기 전·투명한 틈을 받친다 */
 .isles { background: #1c6f88; touch-action: none; -webkit-user-select: none; user-select: none; }
-.atlas { position: absolute; width: 850px; height: 567px; background: url('/campus/atlas.webp') center/100% 100%; transform-origin: 0 0; box-shadow: 0 0 42px 26px #1c6f88; }
+/* 먼 수면 바탕: 지도 뒤에 깔려 지도와 같은 배율·위치로 반복된다(크기·위치는 campus.ts가 갱신). 지도와 같은 매끈한 보간 */
+.sea-bg { position: absolute; inset: 0; background: url('/campus/sea/far.webp') repeat; opacity: 0; pointer-events: none; }
+.atlas { position: absolute; width: 850px; height: 567px; transform-origin: 0 0; }
+/* 지도 그림 층. 바다 캔버스와 함께 양끝 14칸(지도 단위)만 선형 마스크로 풀어 먼 수면과 잇는다(위아래는 그대로) */
+.atlas-map { position: absolute; inset: 0; background: url('/campus/atlas.webp') center/100% 100%; }
+.atlas-map, .atlas-sea {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.647%, #000 98.353%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 1.647%, #000 98.353%, transparent 100%);
+}
 
 .portal { position: absolute; transform: translate(-50%, -50%); top: 18%; font: 12px var(--head); padding: 5px 9px; background: #101629ed; color: var(--mint); border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
 .portal:after { content: ""; position: absolute; top: 100%; width: 52px; height: 86px; left: 50%; transform: translate(-50%); }

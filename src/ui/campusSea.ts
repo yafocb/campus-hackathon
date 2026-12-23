@@ -84,11 +84,12 @@ const loadAll = (): Promise<boolean> => {
   loadPromise = Promise.all([
     loadImg('/campus/sea/tide.webp'),
     ...ASSETS.map((a) => loadImg(`/campus/sea/${a.id}.webp`)),
+    loadImg('/campus/sea/far.webp'),
   ])
     .then((loaded) => {
-      const [tide, ...rest] = loaded
-      tideImg = tide
-      images = new Map(ASSETS.map((a, i) => [a.id, rest[i]]))
+      // loaded[0]=tide, loaded[1..n]=ASSETS 순서, 마지막 far.webp는 CSS 배경으로 쓰므로 캐시에만 남긴다
+      tideImg = loaded[0]
+      images = new Map(ASSETS.map((a, i) => [a.id, loaded[i + 1]]))
       loadState = 'ready'
       return true
     })
@@ -101,9 +102,10 @@ const loadAll = (): Promise<boolean> => {
 
 /**
  * 홈 섬 지도 위에 바다 층을 켠다. 돌려준 draw를 campus.ts의 frame에서 부르고,
- * 화면을 떠날 때 destroy로 치운다.
+ * 화면을 떠날 때 destroy로 치운다. bgEl은 넓은 화면 바탕에 깔 먼 수면(far.webp) 층으로,
+ * 캔버스와 함께 나타난다(크기·위치는 campus.ts가 지도 배율에 맞춰 갱신한다).
  */
-export const startCampusSea = (atlasEl: HTMLElement): SeaLayer => {
+export const startCampusSea = (atlasEl: HTMLElement, bgEl: HTMLElement): SeaLayer => {
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -132,11 +134,15 @@ export const startCampusSea = (atlasEl: HTMLElement): SeaLayer => {
     if (tideImg) ctx.drawImage(tideImg, 0, 0)
   }
 
-  /** 준비된 그림을 드러낸다. 처음이면 0.4초에 걸쳐, 다시 입장이면 바로 */
+  /** 준비된 그림(캔버스 + 먼 수면 바탕)을 함께 드러낸다. 처음이면 0.4초에 걸쳐, 다시 입장이면 바로 */
   const show = (fade: boolean) => {
     if (destroyed) return
-    if (fade) canvas.style.transition = 'opacity .4s ease'
+    if (fade) {
+      canvas.style.transition = 'opacity .4s ease'
+      bgEl.style.transition = 'opacity .4s ease'
+    }
     canvas.style.opacity = '1'
+    bgEl.style.opacity = '1'
   }
 
   const draw = (now: number, mx: number, my: number) => {
