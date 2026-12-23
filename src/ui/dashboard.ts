@@ -13,6 +13,8 @@ import { backOf } from '../core/progress'
 import { WAIT_DAYS } from '../core/vote'
 import { worldOf } from '../core/worlds'
 import { levelNews } from '../state/growth'
+import { signOutNaver } from '../state/auth'
+import { loginMode, logout } from '../state/account'
 import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
   canLookAs, daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, profileOf, recent,
@@ -40,7 +42,12 @@ export const topBar = (): HTMLElement => {
   bar.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', goHome)
   // 메인에서는 홈 섬(캠퍼스 지도)으로, 그 밖에서는 바로 작업실로 들어간다
   bar.querySelector<HTMLButtonElement>('#space')!.onclick = state.screen === 'home' ? enterCampus : () => enterSpace()
-  bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => go('login')
+  bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => {
+    // 네이버로 들어왔으면 세션까지 끊는다. 게스트는 로그인 화면으로만 돌아간다.
+    if (loginMode() === 'naver') void signOutNaver()
+    logout()
+    go('login')
+  }
   bar.querySelector('#logout')!.before(themeButton())
   bar.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   return bar
