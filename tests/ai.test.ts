@@ -285,6 +285,11 @@ test('AI가 살펴본 것: 형식이 맞는 답만 그 조건에 붙인다', () 
   assert.deepEqual([looks[3]?.found, looks[3]?.why.length, looks[4]], ['unsure', 120, undefined])
   assert.equal(readLooks(JSON.stringify([good]), 2)[1]?.found, 'no', '묶지 않은 목록도 읽는다')
   for (const broken of ['잘 모르겠어요', '{}', '{"checks":"yes"}', '{"checks":[{"n":1}]}']) assert.throws(() => readLooks(broken, 2), /읽지 못했어요/)
+  // 진짜 AI가 답을 적고 나서 스스로 고쳐 다시 적은 적이 있다
+  const first = '{"checks":[{"n":1,"found":"yes","why":"17번 줄이 {이상해요}."}]}'
+  const fixed = '{"checks":[{"n":1,"why":"17번 줄에 \\"표시\\"가 없어요.","found":"no"}]}'
+  assert.deepEqual(readLooks(`${first}\n\nWait, let me re-evaluate [1] {again}.\n\n${fixed}`, 1), [{ found: 'no', why: '17번 줄에 "표시"가 없어요.' }])
+  assert.equal(readLooks(`${first}\n다시 보면 {"checks":[{"n":1,"why":"잘린`, 1)[0]?.found, 'yes', '고쳐 적다가 잘렸으면 앞의 것을 읽는다')
 })
 
 /* ---------------- 브라우저 쪽 ---------------- */
