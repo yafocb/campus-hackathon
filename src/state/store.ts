@@ -4,12 +4,13 @@ import { daysUntil, LAST_TIME, todayText, type DateKind, type Deadline } from '.
 import { newProfile, type Profile } from '../core/growth'
 import { canTake } from '../core/help'
 import { planFrom } from '../core/plan'
-import { contributionOf, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Turn } from '../core/progress'
+import { contributionOf, phaseOf, plannedRatio, reviewersOf, statusLine, turnOf, waitingSince, type Contribution, type Phase, type Turn } from '../core/progress'
+import { isReal } from '../core/shared'
 import type { PlanTask } from '../core/types'
 import { daysSince, votersOf, WAIT_DAYS, waitedOut, type Motion } from '../core/vote'
 import { worldOf, type World } from '../core/worlds'
 import { mockMembers, mockProfiles, newProjectInfo } from './mock'
-import { load, save } from './save'
+import { keep, openSaved } from './sync'
 
 /**
  * 지금 상태와 저장, 조회, 화면 이동.
@@ -25,9 +26,7 @@ export const newQuest = (team: string[]): Quest => ({
   id: uid('q'), mode: 'ai', team, project: newProjectInfo(), plan: planFrom(), chat: [], motions: [], log: [],
 })
 
-type Saved = Pick<AppState, 'quests' | 'current' | 'people' | 'profiles'>
-
-const saved = load<Saved>()
+const saved = openSaved()
 const people = saved?.people ?? mockMembers()
 const first = newQuest(people.map((p) => p.id))
 
@@ -39,9 +38,12 @@ export const quest = (): Quest => state.quests.find((q) => q.id === state.curren
 
 export const teamOf = (q: Quest): Member[] => state.people.filter((p) => q.team.includes(p.id))
 
+/** 나간 팀원 */
+export const goneOf = (q: Quest): Member[] => state.people.filter((p) => q.gone?.some((g) => g.id === p.id))
+
 export const state: AppState = {
   screen: 'home',
-  page: 'mine',
+  page: 'board',
   place: 'office',
   host: 'm1',
   panel: null,
@@ -70,10 +72,12 @@ let muted = false
 
 export const emit = () => {
   if (muted) return
-  const { quests, current, people, profiles } = state
-  save({ quests, current, people, profiles } satisfies Saved)
-  listeners.forEach((fn) => fn(state))
+  keep(state)
+  redraw()
 }
+
+/** 저장하지 않고 화면만 다시 그린다. 다른 창이나 다른 기기에서 온 것을 보여 줄 때 쓴다 */
+export const redraw = () => listeners.forEach((fn) => fn(state))
 
 /** 여러 번 바꾸고 저장과 화면 그리기는 한 번만 한다 */
 export const batch = <T>(fn: () => T): T => {
@@ -86,6 +90,7 @@ export const batch = <T>(fn: () => T): T => {
     emit()
   }
 }
+export const inBatch = (): boolean => muted
 
 /** 다른 프로젝트를 잠깐 열고 돌아온다 */
 export const within = <T>(id: string, fn: () => T): T => {
@@ -105,6 +110,9 @@ export const me = (): Member => state.people.find((m) => m.isMe) ?? state.people
 export const memberById = (id: string) => state.people.find((m) => m.id === id)
 
 export const profileOf = (id: string): Profile => (state.profiles[id] ??= newProfile())
+
+/** 이 화면에서 대신 볼 수 있는 사람. 함께 쓰는 프로젝트의 진짜 팀원은 그 사람의 기기에서만 움직인다 */
+export const canLookAs = (m: Member): boolean => m === state.people[0] || !isReal(m.id)
 
 /** 다른 사람의 자리에서 본다. 한 화면으로 여러 사람 몫을 시연할 때 쓴다 */
 export const lookAs = (id: string) => {
@@ -181,6 +189,19 @@ export const lateOf = (taskId: string, q: Quest = quest()): { who: string[]; day
   if (kind === 'doer' && day && day < todayText()) return { who, days: daysUntil(todayText(), day) }
   const at = waitingSince(q.plan.works[taskId])
   return kind === 'review' && waitedOut(at, Date.now()) ? { who, days: daysSince(at, Date.now()) } : null
+}
+
+/** 이 작업이 지금 어디까지 왔는지 */
+export const phase = (taskId: string, q: Quest = quest()): Phase => phaseOf(turn(taskId, q).kind, !!lateOf(taskId, q))
+
+/** 계획대로라면 지금 이만큼 와 있어야 한다. 0~1 */
+export const planned = (q: Quest = quest()): number => plannedRatio(q.plan.tasks, q.plan.days, todayText())
+
+/** 지금 움직여야 다음으로 넘어가는 사람과, 그 사람이 확인할 것과 할 일의 수. 팀원 순서대로 */
+export const movers = (q: Quest = quest()): { who: string; review: number; work: number }[] => {
+  const turns = q.plan.tasks.map((t) => turn(t.id, q))
+  const count = (id: string, kind: Turn['kind']) => turns.filter((t) => t.kind === kind && t.who.includes(id)).length
+  return q.team.map((who) => ({ who, review: count(who, 'review'), work: count(who, 'doer') })).filter((m) => m.review + m.work > 0)
 }
 
 /** 늦은 지 며칠이 지나도록 결과물이 없으면 다른 팀원이 넘기자고 제안할 수 있다 */
@@ -322,8 +343,10 @@ export const applyNickname = (nick: string) => {
   goHome()
 }
 
-export const openProject = (id = state.current) => {
+/** 프로젝트를 연다. 처음에는 진척도를, 할 일을 눌러 들어왔으면 그 할 일을 보여 준다 */
+export const openProject = (id = state.current, page: AppState['page'] = 'board') => {
   state.current = id
+  state.page = page
   refresh()
   go('project')
 }

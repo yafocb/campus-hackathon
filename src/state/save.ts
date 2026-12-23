@@ -1,23 +1,71 @@
+import { newPersonId } from '../core/shared'
+
 /**
- * 이 브라우저에 저장한다. 서버가 없어서 다른 사람의 화면과는 공유되지 않는다.
- * 실시간 공유를 붙일 때는 이 파일만 바꾸면 된다. 저장 형식을 바꾸면 KEY의 숫자를 올린다.
+ * 이 브라우저에 저장한다. 저장소를 직접 만지는 곳은 이 파일뿐이다.
+ * 여러 창이 함께 쓰는 법은 sync.ts, 여러 기기가 함께 쓰는 법은 room.ts에 있다. 저장 형식을 바꾸면 KEY의 숫자를 올린다.
  */
 const KEY = 'teamquest:3'
+/** 이 창에서 보는 사람. 창마다 다를 수 있어서 따로 둔다 */
+const ME = 'teamquest:me'
+/** 이 기기의 주인. 처음 상태로 되돌려도 남겨 두어, 함께 쓰던 프로젝트의 내 자리로 돌아갈 수 있게 한다 */
+const OWNER = 'teamquest:id'
 
-export const load = <T>(): T | null => {
+/** 저장이 막힌 브라우저에서는 창을 닫을 때까지만 들고 있는다 */
+let kept: string | null = null
+let blocked = false
+/** 모두 지우고 새로 여는 중. 그사이에 옛 내용을 다시 저장하지 않는다 */
+let closing = false
+
+export const readText = (): string | null => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? 'null') as T | null
+    return blocked ? kept : localStorage.getItem(KEY)
   } catch {
-    return null
+    return kept
   }
 }
 
-export const save = (data: unknown): void => {
+export const writeText = (text: string): void => {
+  if (closing) return
+  kept = text
   try {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    localStorage.setItem(KEY, text)
   } catch {
-    // 저장이 막힌 브라우저에서는 창을 닫을 때까지만 남는다
+    blocked = true
   }
+}
+
+/** 다른 창이 저장하거나 지웠을 때 알려 준다 */
+export const onStored = (fn: () => void): void =>
+  addEventListener('storage', (e) => {
+    if (e.key === KEY || e.key === null) fn()
+  })
+
+export const readMe = (): string => {
+  try {
+    return sessionStorage.getItem(ME) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export const writeMe = (id: string): void => {
+  try {
+    sessionStorage.setItem(ME, id)
+  } catch {
+    // 새로고침하면 이 기기의 주인으로 돌아간다
+  }
+}
+
+export const ownerId = (): string => {
+  const id = newPersonId()
+  try {
+    const old = localStorage.getItem(OWNER)
+    if (old) return old
+    localStorage.setItem(OWNER, id)
+  } catch {
+    // 저장이 막힌 브라우저에서는 이번 방문 동안만 쓴다
+  }
+  return id
 }
 
 /* ---------------- 올린 파일 (IndexedDB) ---------------- */
@@ -55,6 +103,7 @@ export const dropFiles = async (prefix: string): Promise<void> => {
 
 /** 저장한 것을 모두 지운다 */
 export const wipe = async (): Promise<void> => {
+  closing = true
   held.clear()
   await run('readwrite', (s) => s.clear()).catch(() => undefined)
   try {

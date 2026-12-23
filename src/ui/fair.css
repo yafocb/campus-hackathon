@@ -1,0 +1,101 @@
+/*
+ * 누가 얼마나 맡았는지 견줘 보는 막대 (fair.ts, teamChange.ts).
+ * 모두 한 눈금 위에 놓는다. --len은 막대의 길이, --at은 1인 몫의 자리로, 둘 다 가장 긴 것을 1로 본 값이다.
+ * 끝낸 일과 남은 일의 색은 progress.css의 것을 그대로 쓴다.
+ */
+.fair-box { container-type: inline-size; margin: 0 0 18px; }
+.fair-box > .mini { margin: 4px 0 14px; }
+.fair { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fair > li { display: contents; }
+.fair .name { max-width: min(9em, 28cqi); overflow: hidden; color: var(--cream); font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+.fair .end { font-size: 15px; white-space: nowrap; }
+.fair .end b { color: var(--cream); }
+.fair .end small { margin-left: 4px; color: var(--muted); font-size: 13px; }
+
+.fair .rail { position: relative; }
+.fair .gauge, .fair .stack { width: calc(100% * var(--len)); height: 20px; }
+/* 남은 일은 테두리만 있는 빈칸으로. 막대가 어디서 끝나는지 보여야 서로 견줄 수 있다 */
+.fair .gauge > .ph-next, .fair-key .ph-next { background: none; box-shadow: inset 0 0 0 1.5px var(--c); border-radius: 3px; }
+.fair .stack { display: flex; gap: 2px; }
+.fair .stack > i { position: relative; flex: var(--w) 1 0; min-width: 2px; background: var(--frame); }
+.fair .stack > i:first-child { border-radius: 6px 0 0 6px; }
+.fair .stack > i:last-child { border-radius: 0 6px 6px 0; }
+.fair .stack > i:only-child { border-radius: 6px; }
+.fair .stack > i:hover { background: color-mix(in srgb, var(--frame) 65%, var(--cream)); }
+.fair .stack > i:focus { background: var(--cream); outline: none; }
+/* 누르거나 자판으로 고른 칸의 설명. 올려 볼 때는 브라우저가 title을 띄운다 */
+.fair .stack > i:focus::after { content: attr(title); position: absolute; bottom: calc(100% + 7px); z-index: 2; padding: 5px 10px; border: 1.5px solid var(--frame); border-radius: 8px; background: var(--panel-solid); color: var(--text); font: 600 13px/1.4 var(--sans); white-space: nowrap; }
+.fair .stack > .left:focus::after { left: 0; }
+.fair .stack > .right:focus::after { right: 0; }
+
+/* 1인 몫. 줄마다 그은 선이 위아래로 이어져 하나로 보인다. 막대 위를 지날 때만 양옆을 바탕색으로 띄운다 */
+.fair .goal { position: absolute; top: -8px; bottom: -8px; left: calc(100% * var(--at)); width: 2px; margin-left: -1px; background: var(--cream); }
+.fair .goal.over { box-shadow: -2px 0 0 var(--under, var(--panel-solid)), 2px 0 0 var(--under, var(--panel-solid)); }
+.fair > .goal-name { display: block; position: relative; grid-column: 2; height: 18px; margin-top: -4px; color: var(--cream); font-size: 13px; line-height: 18px; }
+.fair .goal-name span { position: absolute; left: clamp(46px, 100% * var(--at), 100% - 46px); transform: translateX(-50%); white-space: nowrap; }
+
+/* 더 맡은 일, 새로 맡는 일 */
+.gauge > .plus { display: grid; place-items: center; }
+.gauge > .plus::after, .plus-mark { content: '+'; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 4px; background: var(--cream); color: var(--panel-solid); font: 800 13px/1 var(--sans); }
+
+.fair-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.fair-key > span { display: inline-flex; align-items: center; gap: 7px; }
+.fair-key .gauge { width: 18px; }
+
+/* 글이 긴 팀 탭은 좁은 곳(휴대폰, 3D 공간의 창)에서 이름과 숫자를 윗줄로 올리고 막대를 끝까지 쓴다 */
+@container (max-width: 480px) {
+  .fair.wordy { grid-template-columns: minmax(0, 1fr); }
+  .fair.wordy > li:not(.goal-name) { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 6px 10px; }
+  .fair.wordy .name { max-width: 100%; }
+  .fair.wordy .rail { grid-area: 2 / 1 / 3 / 3; }
+  .fair.wordy .end { grid-area: 1 / 2; }
+  .fair.wordy .goal { top: -4px; bottom: -4px; }
+  .fair.wordy > .goal-name { grid-column: 1; }
+}
+
+/* ---------- 배정 결과 ---------- */
+.sheet .fair-box { margin: 14px 0 22px; }
+.sheet .verdict { align-items: flex-start; margin-bottom: 18px; }
+.assign .tasks-why li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
+.assign .tasks-why li:last-child { margin-bottom: 0; }
+.assign .tasks-why .btn { margin-left: auto; }
+.assign .reasons { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.assign .reasons summary { width: fit-content; padding: 4px 0; color: var(--blue); cursor: pointer; }
+.assign .reasons ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.assign .reasons li b { display: block; color: var(--text); }
+.assign .relief { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ---------- 팀 탭: 나간 팀원, 팀원이 바뀌었을 때 ---------- */
+.team-asks + .fair-box { margin-top: 20px; }
+.member.gone .head { filter: grayscale(1); opacity: 0.7; }
+/* 버튼 두 개를 나란히 두고, 열린 칸은 그 아래에 한 줄을 다 쓴다 */
+.team-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.team-tools > .copy { margin: 0; }
+.team-tools > .copy:has(textarea) { flex: 1 1 100%; }
+.team-change { display: contents; }
+.change-box { --under: var(--row); order: 1; flex: 1 1 100%; display: grid; gap: 14px; min-width: 0; padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--row); }
+.change-box .switch { justify-self: start; background: var(--panel-solid); }
+.change-box > .mini-form { margin: 0; padding: 0; border: 0; background: none; }
+.change-box p { margin: 0; line-height: 1.6; }
+.change-view { display: grid; gap: 14px; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.change-view h4 { margin: 0; color: var(--cream); font-size: 16px; }
+.change-view .moves { display: grid; grid-template-columns: fit-content(70%) 1fr; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.change-view .moves li { display: contents; }
+.change-view .moves i { font-style: normal; color: var(--mint); }
+.fair-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px 28px; }
+.fair-pair .fair-box { margin: 0; }
+/* 숫자 칸의 너비를 똑같이 두어야 양쪽 막대의 눈금이 같다 */
+.fair-pair .fair { grid-template-columns: max-content minmax(0, 1fr) 82px; column-gap: 10px; }
+.fair-pair figcaption { margin-bottom: 12px; color: var(--muted); font-weight: 700; }
+
+@media (max-width: 560px) {
+  /* 이름 줄만 얼굴 옆에 두고, 작업과 버튼은 카드 너비를 다 쓴다 */
+  .assign { row-gap: 8px; }
+  .assign > div:not(.score) { display: contents; }
+  .assign > div > :first-child { align-self: center; }
+  .assign .tasks-why, .assign .reasons, .assign .relief, .assign .score { grid-column: 1 / -1; margin: 0; }
+}
+@media (pointer: coarse) {
+  .assign .btn.sm, .team-asks .btn.sm, .team-tools .btn.sm, .team-tools .chip, .team-tools .switch button { min-height: 44px; }
+  .assign .reasons summary { padding: 11px 0; }
+}

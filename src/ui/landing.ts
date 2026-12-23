@@ -1,155 +1,93 @@
+import { openBrief } from './aiRead'
+import { EXIT } from './route'
 import { esc, h } from './dom'
+import { aiReady } from '../ai/client'
+import { tellHidden } from './hidden'
+import { shareBox } from './online'
 import { SAMPLE_BRIEF } from '../core/sample'
-import { DEFAULT_WORLD, worldOf, type WorldId } from '../core/worlds'
-import { addMember, readBrief, setDue, TEAM_MAX, toggleMember } from '../state/project'
-import { dueDay, go, goHome, me, quest, state } from '../state/store'
-import type { AppState } from '../state/types'
+import { DEFAULT_WORLD } from '../core/worlds'
+import { hide } from '../state/hide'
+import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
+import { canLookAs, goHome, quest, state } from '../state/store'
+import type { AppState, Quest } from '../state/types'
 import { worldPicker } from './worlds'
 
-/**
- * 새 프로젝트 만들기 — 단계별(포크 design/mogak-landing 23e92e5 모양·문구).
- * 1 분배 방식 → 2 프로젝트 정보(이름·닉네임·팀) → 3 과제 안내문 → 4 세계관 → 5 역할 뽑기.
- *
- * 포크 데모는 팀원이 가상이라 팀 고르기 단계가 없지만, main 의 "함께할 사람" 기능은
- * 사라지지 않게 2단계에 넣었다. 할 일 확인·수정은 main 의 brief 화면이 이어서 맡는다.
- */
-const STEPS = ['분배 방식', '프로젝트 정보', '과제 안내문', '세계관', '역할 뽑기']
+/** 적다 만 안내문. 다른 기기에서 팀원이 들어와 화면을 다시 그려도 남는다 */
+const typed = new WeakMap<Quest, string>()
 
+/**
+ * 랜딩 — 프로젝트 만들기.
+ * 두 모드 모두 안내문에서 할 일을 뽑는 것부터 시작하고, 역량 테스트를 거치는지만 다르다.
+ */
 export const renderLanding = (): HTMLElement => {
-  const root = h('div', { class: 'overlay mogak-wizard' })
+  const root = h('div', { class: 'overlay' })
   const p = state.project
 
-  // 단계 사이에 유지되는 입력값 (이 화면을 벗어나기 전까지 전역 다시 그리기는 없다)
-  let step = 1
-  let name = p.name === '새 프로젝트' ? '' : p.name
-  let brief = state.plan.brief
-  let world: WorldId = p.world ?? DEFAULT_WORLD
-  let due = dueDay()
-  let error = ''
+  const mode = (key: AppState['mode'], title: string, text: string) => `
+    <button class="mode" data-mode="${key}" aria-pressed="${state.mode === key}">
+      <b>${title}</b>
+      <small>${text}</small>
+    </button>`
 
-  const showError = (msg: string) => {
-    error = msg
-    const el = root.querySelector<HTMLElement>('[data-wiz-error]')
-    if (el) {
-      el.textContent = msg
-      el.hidden = !msg
-    }
-  }
+  root.innerHTML = `
+    <section class="card sheet">${EXIT}
+      <h1>새 프로젝트</h1>
+      <p class="lede">
+        과제 안내문을 넣으면 할 일을 뽑고, PPT·발표처럼 <b>모두가 기피하는 일</b>은 거부권과 가산점으로 나눠요.<br />
+        누가 시간을 적게 적어 내도 <b>몫은 줄지 않아요</b>.
+      </p>
 
-  /** 지금 단계의 입력을 변수에 담는다 (다음·이전으로 옮기기 전) */
-  const capture = () => {
-    if (step === 2) {
-      name = root.querySelector<HTMLInputElement>('#wiz-name')?.value.trim() ?? name
-      const nick = root.querySelector<HTMLInputElement>('#wiz-nick')?.value.trim()
-      if (nick) me().name = nick
-    }
-    if (step === 3) brief = root.querySelector<HTMLTextAreaElement>('#wiz-brief')?.value ?? brief
-    if (step === 5) due = root.querySelector<HTMLInputElement>('#wiz-due')?.value ?? due
-  }
-
-  const go2 = (n: number) => {
-    error = ''
-    step = Math.max(1, Math.min(5, n))
-    draw()
-    root.querySelector('.panel-body, .sheet')?.scrollTo(0, 0)
-  }
-
-  const draw = () => {
-    const progress = STEPS.map((_, i) => `<i class="${i < step ? 'active' : ''}"></i>`).join('')
-    root.innerHTML = `
-      <section class="card sheet mogak-wizard-card">
-        <header class="mogak-wizard-header">
-          <small>새 프로젝트 · ${step} / 5</small>
-          <div class="mogak-step-bars" aria-label="${step}단계, 총 5단계">${progress}</div>
-          <h1>${STEPS[step - 1]}</h1>
-        </header>
-        <div class="mogak-wizard-body">${body()}
-          <p class="form-error" role="alert" data-wiz-error ${error ? '' : 'hidden'}>${esc(error)}</p>
-        </div>
-        <footer class="mogak-wizard-footer">
-          <button type="button" class="btn ghost" data-back>${step === 1 ? '대시보드' : '← 이전'}</button>
-          ${step === 1 ? '' : `<button type="button" class="btn primary" data-next>${step === 5 ? '할 일 뽑기 →' : '다음 →'}</button>`}
-        </footer>
-      </section>`
-
-    root.querySelector<HTMLButtonElement>('[data-back]')!.onclick = () => {
-      if (step === 1) goHome()
-      else {
-        capture()
-        go2(step - 1)
-      }
-    }
-    root.querySelector<HTMLButtonElement>('[data-next]')?.addEventListener('click', advance)
-    bindStep()
-  }
-
-  const body = (): string => {
-    if (step === 1)
-      return `<div class="mogak-choice-list">
-        <button type="button" data-mode="ai" class="mogak-choice" aria-pressed="${state.mode === 'ai'}">
-          <span class="choice-art">🤖</span><span class="choice-copy"><b>AI 역할 추천</b>
-          <small>역량과 선호를 반영해 공정하게 나눠요. 규모 있는 팀플용.</small></span><span class="choice-arrow">›</span></button>
-        <button type="button" data-mode="game" class="mogak-choice" aria-pressed="${state.mode === 'game'}">
-          <span class="choice-art">🎲</span><span class="choice-copy"><b>게임처럼 나누기</b>
-          <small>테스트는 건너뛰고 거부권 카드로 역할을 정해요. 가벼운 조별과제용.</small></span><span class="choice-arrow">›</span></button>
-      </div>`
-    if (step === 2)
-      return `<div class="mogak-fields">
-        <label class="field"><span>프로젝트 이름</span><input id="wiz-name" maxlength="60" required placeholder="예: 캡스톤 프로젝트" value="${esc(name)}"></label>
-        <label class="field"><span>내 닉네임</span><input id="wiz-nick" maxlength="20" required autocomplete="nickname" value="${esc(me().name)}"></label>
-        <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
-          <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명"><button class="btn sm">추가</button></form></div>
-      </div>`
-    if (step === 3)
-      return `<label class="field"><span>과제 안내문</span>
-        <textarea id="wiz-brief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(brief)}</textarea></label>
-        <div class="mogak-upload-row"><button type="button" class="btn ghost" data-sample>예시 안내문 넣기</button></div>
-        <p class="note">안내문의 이름·학번·연락처는 가린 뒤에 넣어 주세요.</p>`
-    if (step === 4) return `<div data-wiz-worlds></div>`
-    return `<div class="mogak-ready-summary">
-        <div><span>프로젝트</span><strong>${esc(name || '새 프로젝트')}</strong></div>
-        <div><span>분배 방식</span><strong>${state.mode === 'game' ? '게임처럼 나누기' : 'AI 역할 추천'}</strong></div>
-        <div><span>세계관</span><strong>${esc(worldOf(world).name)}</strong></div>
-        <div><span>추출된 할 일</span><strong>${state.plan.tasks.length}개</strong></div>
+      <div class="mode-grid">
+        ${mode('ai', '🤖 AI 역할 추천', '역량 테스트 → 기피 업무 게임 → 배정과 이유 확인. 규모 있는 팀플용.')}
+        ${mode('game', '🎲 게임처럼 나누기', '테스트는 건너뛰고 거부권 카드부터 꺼내요. 가벼운 조별과제용.')}
       </div>
-      <label class="field mogak-due"><span>제출 마감일 (비워 두면 안내문에서 찾아요)</span><input id="wiz-due" type="date" value="${esc(due)}"></label>
-      <p class="note">할 일은 다음 화면에서 확인·수정할 수 있어요. 나를 뺀 팀원은 아직 시연용 가상 팀원이에요.</p>`
-  }
 
-  const bindStep = () => {
-    if (step === 1)
-      root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
-        b.onclick = () => {
-          state.mode = b.dataset.mode as AppState['mode']
-          go2(2)
-        }
-      })
-    if (step === 2) drawTeam()
-    if (step === 3)
-      root.querySelector<HTMLButtonElement>('[data-sample]')!.onclick = () => {
-        root.querySelector<HTMLTextAreaElement>('#wiz-brief')!.value = SAMPLE_BRIEF
-        showError('')
-      }
-    if (step === 4)
-      root.querySelector('[data-wiz-worlds]')!.replaceWith(
-        worldPicker(world, (id) => {
-          world = id
-          state.project.world = id
-        }),
-      )
+      <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
+      <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
+        <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명" /><button class="btn sm">추가</button></form></div>
+      <div class="field"><span>다른 기기의 팀원 초대하기</span><div id="invite"></div></div>
+      <label class="field"><span>과제 안내문</span>
+        <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(typed.get(quest()) ?? state.plan.brief)}</textarea></label>
+      <div class="field"><span>작업실 세계관 (나중에 바꿀 수 있어요)</span><div id="worlds"></div></div>
+      <p class="form-error" role="alert" hidden></p>
+
+      <div class="row" style="align-items:center">
+        <button class="btn ghost" id="back" style="flex:0 0 auto">← 대시보드</button>
+        <div style="flex:1"></div>
+        <button class="btn" id="sample" style="flex:0 0 auto">예시 안내문 넣기</button>
+        <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
+      </div>
+      <p class="muted" style="font-size:13px;margin:14px 0 0">
+        ${quest().shared ? '초대 코드로 들어온 팀원 말고는' : '데모 버전이라 나를 뺀 팀원은'} 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.<span id="aiNote"></span>
+      </p>
+    </section>
+  `
+
+  const brief = root.querySelector<HTMLTextAreaElement>('#pbrief')!
+  const error = root.querySelector<HTMLElement>('.form-error')!
+
+  // 적은 것을 바로 남겨 두어, 팀원이 들어올 때 화면을 다시 그려도 사라지지 않게 한다
+  const title = root.querySelector<HTMLInputElement>('#pname')!
+  title.onchange = () => {
+    p.name = title.defaultValue = title.value = hide(title.value.trim()) || p.name
+    tellHidden()
   }
+  const keepBrief = () => {
+    typed.set(quest(), (brief.defaultValue = brief.value))
+  }
+  brief.onchange = keepBrief
+
+  root.querySelector('#invite')!.replaceWith(shareBox())
+  root.querySelector('#worlds')!.replaceWith(worldPicker(p.world ?? DEFAULT_WORLD, (id) => (p.world = id)))
 
   const drawTeam = () => {
     const { team } = quest()
     root.querySelector('#count')!.textContent = `${team.length}명`
     const box = root.querySelector<HTMLElement>('#team')!
-    box.innerHTML = state.people
-      .map((m) =>
-        m.isMe
-          ? `<span class="chip pick" aria-pressed="true">${esc(m.name)}${m.name === '나' ? '' : ' (나)'}</span>`
-          : `<button class="chip pick" data-id="${m.id}" aria-pressed="${team.includes(m.id)}">${esc(m.name)}</button>`,
-      )
-      .join('')
+    // 다른 기기의 팀원은 초대 코드로 직접 들어온다. 이름만 골라 넣을 수 없다
+    box.innerHTML = state.people.filter((m) => canLookAs(m) || team.includes(m.id)).map((m) => m.isMe || !canLookAs(m)
+      ? `<span class="chip pick" aria-pressed="true">${esc(m.name)}${!m.isMe || m.name === '나' ? '' : ' (나)'}</span>`
+      : `<button class="chip pick" data-id="${m.id}" aria-pressed="${team.includes(m.id)}">${esc(m.name)}</button>`).join('')
     box.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
         toggleMember(b.dataset.id!)
@@ -157,38 +95,57 @@ export const renderLanding = (): HTMLElement => {
       }
     })
     root.querySelector<HTMLElement>('#addName')!.hidden = team.length >= TEAM_MAX
-    root.querySelector<HTMLFormElement>('#addName')!.onsubmit = (e) => {
-      e.preventDefault()
-      const input = root.querySelector<HTMLInputElement>('#addName input')!
-      addMember(input.value)
-      input.value = ''
-      drawTeam()
-    }
+  }
+  drawTeam()
+  root.querySelector<HTMLFormElement>('#addName')!.onsubmit = (e) => {
+    e.preventDefault()
+    const input = root.querySelector<HTMLInputElement>('#addName input')!
+    addMember(input.value)
+    tellHidden()
+    input.value = ''
+    drawTeam()
   }
 
-  const advance = () => {
-    capture()
-    if (step === 2) {
-      if (!name) return showError('프로젝트 이름을 입력해 주세요.')
-      if (!me().name.trim()) return showError('닉네임을 입력해 주세요.')
-      if (quest().team.length < 2) return showError('함께할 사람을 한 명 이상 골라 주세요.')
-      state.project.name = name
+  root.querySelectorAll<HTMLButtonElement>('.mode').forEach((btn) => {
+    btn.onclick = () => {
+      state.mode = btn.dataset.mode as AppState['mode']
+      root.querySelectorAll<HTMLElement>('.mode').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
     }
-    if (step === 3) {
-      if (!brief.trim()) return showError('과제 안내문을 입력하거나 예시를 넣어 주세요.')
-      if (brief !== state.plan.brief || !state.plan.tasks.length) readBrief(brief)
-      if (!state.plan.tasks.length) return showError(state.plan.notes[0] ?? '할 일을 찾지 못했어요. 안내문을 확인해 주세요.')
-    }
-    if (step === 4 && !world) return showError('세계관을 선택해 주세요.')
-    if (step === 5) {
-      if (due && due !== dueDay()) setDue(due)
-      if (!state.plan.tasks.length) return showError('할 일을 하나 이상 넣어 주세요.')
-      go('brief')
+  })
+
+  root.querySelector<HTMLButtonElement>('#back')!.onclick = goHome
+  root.querySelector<HTMLButtonElement>('#sample')!.onclick = () => {
+    brief.value = SAMPLE_BRIEF
+    keepBrief()
+    error.hidden = true
+  }
+
+  void aiReady().then((on) => {
+    if (on) root.querySelector('#aiNote')!.textContent = ' 가린 안내문은 AI에게 보내서 할 일을 뽑아요.'
+  })
+
+  const start = root.querySelector<HTMLButtonElement>('#start')!
+  start.onclick = () => {
+    const name = title.value.trim()
+    if (quest().team.length < 2) {
+      error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
+      error.hidden = false
       return
     }
-    go2(step + 1)
+    if (name) state.project.name = hide(name)
+    tellHidden()
+    const fresh = brief.value !== state.plan.brief || !state.plan.tasks.length
+    if (fresh) readBrief(brief.value)
+    typed.delete(quest())
+    if (!state.plan.tasks.length) {
+      error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
+      error.hidden = false
+      brief.focus()
+      return
+    }
+    start.disabled = true
+    void openBrief(fresh)
   }
 
-  draw()
   return root
 }

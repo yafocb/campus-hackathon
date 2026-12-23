@@ -4,20 +4,28 @@
  */
 
 /* ── 공통 ── */
-.gate, .isles { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; font-family: var(--head); color: var(--cream); }
+.gate, .isles { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; color: var(--cream); }
 
 /* ── 로그인(관문) ── */
-.gate { background: linear-gradient(90deg, #0e1531da, #11152c80 30%, transparent 66%), linear-gradient(transparent 60%, #10133190), url('/campus/gate.webp') center 53%/cover; }
+/* 그림 위에 바로 얹는 글자와 말풍선은 밝은 화면에서도 그대로 두고, 로그인 칸의 색(--gate-*)만 light.css가 바꾼다 */
+.gate {
+  --gate-card: #10162af7;
+  --gate-line: #829ac4;
+  --gate-field: #202c48;
+  --gate-edge: #6178a2;
+  --gate-sub: #c4d0ed;
+  background: linear-gradient(90deg, #0e1531da, #11152c80 30%, transparent 66%), linear-gradient(transparent 60%, #10133190), url('/campus/gate.webp') center 53%/cover;
+}
 .gate-front { position: absolute; left: 24%; width: min(386px, 41vw); top: 50%; transform: translate(-50%, -50%); text-align: center; }
-.gate h1 { margin: 0; color: var(--cream); font-size: min(8.5vw, 84px); letter-spacing: -.04em; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: .12em #11152e; text-shadow: 0 .08em #bb755e, 0 .12em #11152e; }
-.gate h1 span { color: var(--mint); text-shadow: 0 .08em #267b79, 0 .12em #11152e; }
-.gate p { margin: 12px 0 24px; font-size: 20px; text-shadow: 0 2px 4px #070b28; }
-.gate-form { display: grid; gap: 18px; padding: 28px; background: #10162af7; border: 2px solid #829ac4; box-shadow: 0 6px 20px #06071870; border-radius: 18px; }
-.gate-form label { display: flex; align-items: center; gap: 12px; font-size: 22px; }
-.gate small { color: #c4d0ed; font-size: 14px; }
+.gate h1 { margin: 0; color: #fef2dc; font-size: min(8.5vw, 84px); letter-spacing: -.04em; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: .12em #11152e; text-shadow: 0 .08em #bb755e, 0 .12em #11152e; }
+.gate h1 span { color: #7df7c8; text-shadow: 0 .08em #267b79, 0 .12em #11152e; }
+.gate p { margin: 12px 0 24px; color: #fef2dc; font-size: 20px; font-weight: 700; text-shadow: 0 1px 2px #070b28, 0 2px 6px #070b28; }
+.gate-form { display: grid; gap: 18px; padding: 28px; background: var(--gate-card); border: 2px solid var(--gate-line); box-shadow: 0 6px 20px #06071870; border-radius: 18px; }
+.gate-form label { display: flex; align-items: center; gap: 12px; font-size: 24px; }
+.gate small { color: var(--gate-sub); font: 600 14px var(--sans); }
 .gate label small { color: var(--mint); margin-left: auto; }
-.gate input { width: 100%; border-radius: 9px; border: 1px solid #6178a2; background: #202c48; padding: 14px; font: 18px var(--head); }
-.gate .primary { font-size: 21px; min-height: 51px; }
+.gate input { width: 100%; border-radius: 9px; border: 1px solid var(--gate-edge); background: var(--gate-field); padding: 14px; font: 600 18px var(--sans); }
+.gate .primary { font-size: 24px; line-height: 1; min-height: 51px; }
 
 /* 네이버 + 게스트 로그인 (포크 design/mogak-landing 모양·문구) */
 .gate-form.login-options { gap: 13px; }
@@ -38,7 +46,7 @@
 .friends i { display: block; width: min(10vw, 138px); aspect-ratio: 2/3; background: url('../assets/portraits.webp') no-repeat 33.333% bottom/1000% auto; image-rendering: pixelated; filter: drop-shadow(0 6px 2px #24142869); }
 .friends i:nth-child(3) { width: min(11.5vw, 160px); background-position: 66.667% bottom; transform: translateY(13px); }
 .friends i:last-child { background-position: 44.444% bottom; }
-.friends span { position: absolute; left: 50%; top: -46px; transform: translate(-50%); background: var(--cream); color: var(--bg); border: 3px solid #32223a; border-radius: 12px; white-space: nowrap; padding: 8px 15px; }
+.friends span { position: absolute; left: 50%; top: -46px; transform: translate(-50%); background: #fef2dc; color: #101525; border: 3px solid #32223a; border-radius: 12px; white-space: nowrap; padding: 8px 15px; font-weight: 700; }
 
 /* ── 홈 섬(캠퍼스 지도) ── */
 /* 넓은 화면에서 지도 양옆은 먼 수면(.sea-bg)이 메우고, 바탕색은 그림이 뜨기 전·투명한 틈을 받친다 */
@@ -58,7 +66,7 @@
   mask-composite: intersect;
 }
 
-.portal { position: absolute; transform: translate(-50%, -50%); top: 18%; font: 12px var(--head); padding: 5px 9px; background: #101629ed; color: var(--mint); border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
+.portal { position: absolute; transform: translate(-50%, -50%); top: 18%; font: 700 13px var(--sans); padding: 5px 9px; background: #101629ed; color: var(--mint); border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
 .portal:after { content: ""; position: absolute; top: 100%; width: 52px; height: 86px; left: 50%; transform: translate(-50%); }
 .portal.left { left: 23.2%; }
 .portal.right { left: 77.7%; color: var(--amber); }
@@ -71,15 +79,15 @@
 
 .traveller { position: absolute; pointer-events: none; transform-origin: 0 0; }
 .traveller i { background-size: 512px 576px; position: absolute; left: -32px; top: -95px; width: 64px; height: 96px; image-rendering: pixelated; filter: drop-shadow(0 3px 2px #14102377); }
-.traveller span { position: absolute; bottom: 82px; left: 0; transform: translate(-50%) scale(var(--label-size, 1)); transform-origin: 50% 100%; white-space: nowrap; padding: 4px 9px; border: 1px solid var(--mint); background: #101629ef; color: var(--mint); border-radius: 7px; font-size: 13px; }
+.traveller span { position: absolute; bottom: 82px; left: 0; transform: translate(-50%) scale(var(--label-size, 1)); transform-origin: 50% 100%; white-space: nowrap; padding: 4px 9px; border: 1px solid var(--mint); background: #101629ef; color: var(--mint); border-radius: 7px; font-size: 13px; font-weight: 700; }
 .traveller:before { content: ""; position: absolute; width: 46px; height: 10px; left: -25px; top: -7px; border: 2px solid var(--mint); border-radius: 50%; background: #10162945; box-shadow: 0 0 7px var(--mint); }
 
 .isle-top, .map-choice { position: absolute; display: flex; gap: 8px; left: 18px; top: 18px; }
 .map-choice { left: auto; right: 18px; }
 .route { position: absolute; bottom: 22px; left: 50%; transform: translate(-50%); text-align: center; background: #0e142bef; box-shadow: 0 5px 18px #07132280; border: 2px solid var(--frame); border-radius: 14px; padding: 12px 18px; width: min(390px, 94vw); }
-.route-help { font-size: 16px; margin: 1px 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.route .visit { width: 100%; }
-.frame kbd { font: 13px var(--head); color: var(--mint); border: 1px solid #5d9396; padding: 3px; border-radius: 5px; }
+.route-help { font-size: 15px; font-weight: 600; margin: 1px 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route .visit { width: 100%; font-size: 24px; line-height: 1.2; }
+.frame kbd { font: 700 13px var(--sans); color: var(--mint); border: 1px solid #5d9396; padding: 3px; border-radius: 5px; }
 .home-top .logo { color: var(--mint); }
 
 /* ── 반응형 ── */
@@ -88,7 +96,7 @@
   .map-choice, .isle-top { top: 10px; gap: 5px; }
   .map-choice { right: 10px; }
   .isle-top { left: 10px; }
-  .home-top .logo { font-size: 22px; }
+  .home-top .logo { font-size: 24px; }
   .home-top .pill { padding: 5px; }
   .home-top .btn.sm { padding: 8px; }
   .home-top .btn#space { font-size: 14px; padding: 8px; }
@@ -118,14 +126,14 @@
   .gate p { font-size: 14px; }
   .gate-front { left: 27%; width: 46vw; }
   .gate input { padding: 8px; }
-  .gate-form label { font-size: 16px; }
-  .gate .primary { min-height: 36px; font-size: 16px; padding: 5px; }
+  .gate-form label { font: 700 16px var(--sans); }
+  .gate .primary { min-height: 44px; font: 700 16px var(--sans); padding: 5px; }
   .friends { bottom: 25%; left: 73%; }
 }
 @media (max-height: 540px) {
   .route { bottom: 6px; padding: 5px; width: 250px; }
   .route-help { display: none; }
-  .route .visit { padding: 7px; }
+  .route .visit { padding: 7px; font: 700 16px/1.2 var(--sans); }
   .hud .emotes, .hud .due, .hint { display: none; }
 }
 @media (max-height: 520px) {

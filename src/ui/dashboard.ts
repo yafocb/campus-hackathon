@@ -1,6 +1,12 @@
-import { ago, dayText, dday, esc, h, pct } from './dom'
+import { ago, dayText, dday, esc, h } from './dom'
+import { bell } from './bell'
 import { portrait } from './portrait'
+import { addJoin } from './online'
+import { cardOverview } from './progress'
 import { enterCampus } from './campus'
+import { demoNote } from './demoNote'
+import { EXIT } from './dots'
+import { themeButton } from './theme'
 import { bindVotes, motionText, voteButtons } from './votes'
 import { round1 } from '../core/fair'
 import { backOf } from '../core/progress'
@@ -10,7 +16,7 @@ import { levelNews } from '../state/growth'
 import { auth, signOutNaver } from '../state/auth'
 import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
-  daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, overallProgress, profileOf, recent,
+  canLookAs, daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, profileOf, recent,
   startedQuests, state, teamOf, todos, within, type Ask, type Todo,
 } from '../state/store'
 import type { Quest } from '../state/types'
@@ -21,14 +27,17 @@ const nameOf = (id: string) => esc(memberById(id)?.name ?? '')
 export const topBar = (): HTMLElement => {
   const bar = h('header', { class: 'home-top' })
   const news = levelNews()
+  const place = state.screen === 'home' ? '캠퍼스' : '작업실'
+  const more = ` 입장${news ? ` · 레벨 ${news.level} 달성` : ''}`
   bar.innerHTML = `
     ${state.screen === 'home' ? '<span class="logo">모각팀플</span>' : '<button class="btn sm" id="home">← 대시보드</button>'}
     <span class="spacer"></span>
     <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
-      .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
-    <button class="btn sm" id="logout">로그아웃</button>
-    <button class="btn primary" id="space">${state.screen === 'home' ? '캠퍼스 입장' : '작업실 입장'}${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
+      .filter(canLookAs).map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+    <button class="btn sm" id="logout" aria-label="로그아웃" title="로그아웃">${EXIT}<span class="wide">로그아웃</span></button>
+    <button class="btn primary" id="space" aria-label="${place}${more}"><span>${place}<span class="wide">${more}</span></span></button>
   `
+  bar.querySelector('.pill')!.before(bell())
   bar.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', goHome)
   // 메인에서는 홈 섬(캠퍼스 지도)으로, 그 밖에서는 바로 작업실로 들어간다
   bar.querySelector<HTMLButtonElement>('#space')!.onclick = state.screen === 'home' ? enterCampus : () => enterSpace()
@@ -38,6 +47,7 @@ export const topBar = (): HTMLElement => {
     auth.mode = null
     go('login')
   }
+  bar.querySelector('#logout')!.before(themeButton())
   bar.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   return bar
 }
@@ -79,7 +89,8 @@ export const renderDashboard = (): HTMLElement => {
   const on = (q: string, fn: (d: DOMStringMap) => void) =>
     main.querySelectorAll<HTMLElement>(q).forEach((el) => (el.onclick = () => fn(el.dataset)))
   on('#new', newProject)
-  on('[data-open]', (d) => openProject(d.open))
+  on('[data-card]', (d) => openProject(d.card))
+  on('[data-open]', (d) => openProject(d.open, 'mine'))
   /** 답은 그 프로젝트에서 한 것으로 처리한다 */
   const answer = (q: string, act: (d: DOMStringMap) => void) => on(q, (d) => within(d.quest!, () => act(d)))
   answer('[data-yes-to]', (d) => answerHelp(d.task!, d.yesTo!, true))
@@ -104,7 +115,8 @@ export const renderDashboard = (): HTMLElement => {
     if (confirm(`빈 상태로 시작할까요? ${wipe}`)) startEmpty()
   }
 
-  root.append(topBar(), main, tools)
+  root.append(topBar(), demoNote(), main, tools)
+  addJoin(root)
   return root
 }
 
@@ -120,17 +132,14 @@ const projectOrder = (): Quest[] =>
 
 const projectCard = (q: Quest): string => {
   const { tasks, works } = q.plan
-  const done = tasks.filter((t) => works[t.id].status === 'done').length
   const left = tasks.filter((t) => works[t.id].doer === me().id && works[t.id].status !== 'done').length
-  const late = tasks.filter((t) => lateOf(t.id, q)).length
   const trophy = profileOf(me().id).trophies.find((t) => t.id === q.id)
   const d = daysLeft(q)
   const w = worldOf(q.project.world)
-  return `<button class="pcard" data-open="${q.id}" style="--world:${w.point}">
+  return `<button class="pcard" data-card="${q.id}" style="--world:${w.point}">
     <span class="pic w-${w.id}"></span>
-    <span class="between"><b>${esc(q.project.name)}</b>${q.finishedAt ? '<span class="muted">완료</span>' : `<span class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</span>`}</span>
-    <span class="bar"><i style="width:${pct(overallProgress(q))}"></i></span>
-    <span class="muted">${pct(overallProgress(q))} · 작업 ${done}/${tasks.length}${late && !q.finishedAt ? ` · <span class="late">${late}개 늦음</span>` : ''}</span>
+    <span class="between"><b>${esc(q.project.name)}${q.demo ? ' <i class="example">예시</i>' : ''}</b>${q.finishedAt ? '<span class="muted">완료</span>' : `<span class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</span>`}</span>
+    ${cardOverview(q)}
     <span class="between"><span class="faces">${teamOf(q).map(portrait).join('')}</span>
       <span class="muted">${q.finishedAt ? (trophy ? `🏆 ${esc(trophy.title)}` : '') : left ? `내 일 ${left}개 남음` : '내 일 끝'}</span></span>
   </button>`

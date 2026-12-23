@@ -10,7 +10,7 @@ import type { Person, PlanTask } from './types'
  * 언어모델이 아니라 계산으로 정하므로 같은 입력이면 항상 같은 결과가 나오고,
  * 이유도 계산에 쓴 값에서 그대로 가져온다.
  */
-const TOLERANCE = [1, 1.5, 2, 3, 4, 6, 8, 12]
+export const TOLERANCE = [1, 1.5, 2, 3, 4, 6, 8, 12]
 const NODE_LIMIT = 2_000_000
 const EPS = 1e-9
 
@@ -64,7 +64,7 @@ const sharesOf = (people: Person[], total: number, by: 'equal' | 'hours'): numbe
 }
 
 /** 다음 작업이 기다리는 일은 할 줄 아는 사람을, 나머지는 하고 싶은 사람을 먼저 본다 */
-const fitOf = (p: Person, t: PlanTask, waited: boolean) =>
+export const fitOf = (p: Pick<Person, 'skill' | 'taste'>, t: PlanTask, waited: boolean) =>
   waited ? p.skill[t.role] * 0.8 + p.taste[t.role] * 0.2 : p.skill[t.role] * 0.3 + p.taste[t.role] * 0.7
 
 export const assignFairly = (input: AssignInput): AssignResult => {

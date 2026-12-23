@@ -1,4 +1,5 @@
 import { h } from './dom'
+import { scrubShort } from '../core/safety'
 import { applyNickname, state } from '../state/store'
 import {
   auth, cleanNick, naverConfigured, naverStatusText, registerNaverNickname, signInNaver, signOutNaver,
@@ -14,6 +15,7 @@ import {
  *
  * 배경·캐릭터 그림·글꼴은 main 그대로 둔다(public/campus/gate.webp, 초상화 스프라이트).
  * 정한 닉네임은 팀의 첫 사람(나)의 이름으로 저장되고, 앱 전체와 공용 서버가 같은 이름을 쓴다.
+ * 닉네임에 학번·연락처가 들어가면(scrubShort) 막는다.
  */
 export const renderGate = (): HTMLElement => {
   const main = h('main', { class: 'gate' })
@@ -24,6 +26,16 @@ export const renderGate = (): HTMLElement => {
   if (auth.needNickname) bindRegister(main)
   else bindLogin(main)
   return main
+}
+
+/** 닉네임이 비었는지·PII가 들었는지 검사하고, 문제가 있으면 안내 문구를 돌려준다 */
+const nickProblem = (nick: string, first: { name: string }): string | null => {
+  const taken = state.people.some((m) => m !== first && m.name === nick)
+  const secret = scrubShort(nick).text !== nick
+  if (!nick) return '닉네임을 입력해 주세요.'
+  if (taken) return '같은 이름의 팀원이 있어요. 다른 닉네임을 적어 주세요.'
+  if (secret) return '학번이나 연락처 대신 닉네임을 적어 주세요.'
+  return null
 }
 
 /* ---------------- 로그인 (네이버 + 게스트) ---------------- */
@@ -58,9 +70,9 @@ const bindLogin = (main: HTMLElement) => {
   form.onsubmit = (e) => {
     e.preventDefault()
     const nick = cleanNick(input.value)
-    const taken = state.people.some((m) => m !== first && m.name === nick)
-    if (!nick || taken) {
-      input.setCustomValidity(taken ? '같은 이름의 팀원이 있어요. 다른 닉네임을 적어 주세요.' : '닉네임을 입력해 주세요.')
+    const problem = nickProblem(nick, first)
+    if (problem) {
+      input.setCustomValidity(problem)
       input.reportValidity()
       return
     }
@@ -85,14 +97,15 @@ const registerMarkup = (): string => `
 const bindRegister = (main: HTMLElement) => {
   const form = main.querySelector<HTMLFormElement>('[data-register]')!
   const input = form.querySelector('input')!
-  const btn = form.querySelector<HTMLButtonElement>('button[type="submit"], .btn.primary')!
+  const btn = form.querySelector<HTMLButtonElement>('.btn.primary')!
   const status = form.querySelector<HTMLElement>('.auth-status')!
   input.oninput = () => input.setCustomValidity('')
   form.onsubmit = async (e) => {
     e.preventDefault()
     const nick = cleanNick(input.value)
-    if (!nick) {
-      input.setCustomValidity('닉네임을 입력해 주세요.')
+    const problem = nickProblem(nick, state.people[0])
+    if (problem) {
+      input.setCustomValidity(problem)
       input.reportValidity()
       return
     }

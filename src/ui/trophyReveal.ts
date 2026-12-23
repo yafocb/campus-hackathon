@@ -10,6 +10,7 @@
 import { partName, drawOrder } from '../core/trophy'
 import type { Trophy } from '../core/growth'
 import { esc } from './dom'
+import { bookmark } from './focus'
 import { state } from '../state/store'
 import { markRevealed, pendingReveal } from '../state/trophy'
 import { drawPart, loadTrophySheet, trophyAlt, TROPHY_SIZE } from './trophyArt'
@@ -25,6 +26,8 @@ const FALL = 340
 const SPARK = 320
 
 let showingId: string | null = null
+/** 장면을 닫은 뒤 초점이 돌아갈 자리 */
+let back = (): void => {}
 let host: HTMLDivElement | null = null
 let raf = 0
 /** 장면이 떠 있는 동안 키 입력을 가로채는 리스너를 한꺼번에 떼기 위한 것 */
@@ -51,11 +54,13 @@ const close = (id: string): void => {
   showingId = null
   // 다 그린 뒤에 본 것으로 표시한다. 저장되고, 다음 대기 중인 트로피가 있으면 이어서 뜬다
   markRevealed(id)
+  if (!host) back()
 }
 
 const openReveal = (trophy: Trophy): void => {
   const parts = trophy.parts ?? []
   showingId = trophy.id
+  back = bookmark()
 
   const box = document.createElement('div')
   box.className = 'trophy-reveal'
@@ -157,6 +162,9 @@ const openReveal = (trophy: Trophy): void => {
  */
 export const syncReveal = (): void => {
   if (host) return
+  // 결과물이나 알림 창이 떠 있으면 그 뒤에 깔려 보이지 않는다. 창을 닫은 뒤에 연다
+  const modal = document.querySelector('dialog[open]')
+  if (modal) return modal.addEventListener('close', syncReveal, { once: true })
   // 아직 로그인(관문) 화면이면 띄우지 않는다. 획득 장면이 관문 버튼을 가리거나,
   // 누가 들어왔는지 정하기 전에 장면이 소비되는 일을 막는다. 로그인하면 바로 뜬다
   if (state.screen === 'login') return
