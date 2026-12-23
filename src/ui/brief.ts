@@ -1,10 +1,16 @@
+import { readerBox, waitView } from './aiRead'
+import { atStep, EXIT, syncRoute } from './route'
 import { dday, esc, h, stepBar } from './dom'
+import { usePasted } from '../ai/reading'
+import { tellHidden } from './hidden'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
 import { dropTask, type Plan } from '../core/plan'
+import { scrub } from '../core/safety'
 import { POINTS } from '../core/terms'
 import type { PlanTask } from '../core/types'
-import { ADDED, applyAnswer } from '../state/project'
+import { hide } from '../state/hide'
+import { ADDED } from '../state/project'
 import { ROLES, roleMeta } from '../state/roles'
 import { dateOf, daysLeft, go, state, uid } from '../state/store'
 import type { RoleKey } from '../state/types'
@@ -28,6 +34,8 @@ const evidence = (text: string) =>
  * 근거 문장을 함께 보여 주고, 제출일이 없거나 헷갈리면 지어내지 않고 묻는다.
  */
 export const renderBrief = (): HTMLElement => {
+  const wait = waitView()
+  if (wait) return wait
   const root = h('div', { class: 'overlay' })
   let message = ''
   let aiOpen = false
@@ -37,6 +45,7 @@ export const renderBrief = (): HTMLElement => {
     steps.set(state.plan, step)
     draw(true)
     root.scrollTop = 0
+    syncRoute()
   }
 
   const leave = () => {
@@ -59,21 +68,27 @@ export const renderBrief = (): HTMLElement => {
         <option value="" ${d.kind ? '' : 'selected'}>골라 주세요</option>
         ${Object.entries(DATE_NAMES).map(([k, label]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
-      <input type="date" data-day="${i}" value="${d.day}" aria-label="날짜" />
+      <input type="date" data-day="${i}" value="${d.day}" max="9999-12-31" aria-label="날짜" />
       <input type="time" data-time="${i}" value="${d.time || LAST_TIME}" aria-label="시각" />
       <button class="x" data-drop="${i}" aria-label="이 날짜 빼기">✕</button></div>
       ${d.evidence ? `<small class="why-line">“${esc(d.evidence)}”${d.time ? '' : ' · 시각이 없어서 23:59로 뒀어요'}</small>` : ''}</li>`
 
+  /** 날짜가 바뀌면 달라지는 것: 남은 날과 제출일 알림 */
+  const dueNote = () => {
+    const due = dateOf('final')
+    return due?.day ? `<b class="dday">${dday(daysLeft())}</b>` : '<b class="amber">최종 제출일을 꼭 넣어 주세요</b>'
+  }
+  const notices = () => state.plan.notes.map((n) => `<li>${esc(n)}</li>`).join('')
+
   /** 첫 쪽: 날짜와 묶음 목록 */
   const firstPage = (pages: string[]) => {
     const { plan, project } = state
-    const due = dateOf('final')
     return `
       <h2 tabindex="-1">할 일 ${plan.tasks.length}개를 찾았어요</h2>
       <p class="lede">모두 ${hoursOf(plan.tasks)}시간이에요. 날짜를 확인하고 하나씩 살펴보세요.</p>
       ${message ? `<p class="form-error" role="alert">${esc(message)}</p>` : ''}
-      ${plan.notes.length ? `<ul class="notice">${plan.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-      <h3 class="mini">날짜 ${due?.day ? `<b class="dday">${dday(daysLeft())}</b>` : '<b class="amber">최종 제출일을 꼭 넣어 주세요</b>'}</h3>
+      ${plan.notes.length ? `<ul class="notice">${notices()}</ul>` : ''}
+      <h3 class="mini">날짜 <span id="dueNote">${dueNote()}</span></h3>
       <ul class="dates">${project.dates.map(dateRow).join('')}</ul>
       <button class="link" id="addDate">+ 날짜 추가</button>
       <h3 class="mini" style="margin-top:20px">살펴볼 것</h3>
@@ -84,7 +99,7 @@ export const renderBrief = (): HTMLElement => {
       }).join('')}</div>
       <details class="fold" ${aiOpen ? 'open' : ''}>
         <summary>ChatGPT나 Claude로 다시 뽑기</summary>
-        <p class="muted">지금은 정해진 규칙으로 뽑아요. 요청문을 AI에게 보내고 답변을 붙여 넣으면 그 결과로 바꿔요.</p>
+        <p class="muted">요청문을 AI에게 보내고 답변을 붙여 넣으면 그 결과로 바꿔요.</p>
         <label class="field"><span>AI에게 보낼 안내문. 이름이나 연락처가 남아 있으면 지워 주세요</span><textarea id="safe" rows="4">${esc(plan.brief)}</textarea></label>
         <button class="btn sm" id="copy">1. 요청문 복사</button>
         <label class="field" style="margin-top:12px"><span>2. AI의 답변</span><textarea id="answer" rows="4">${esc(answer)}</textarea></label>
@@ -146,12 +161,13 @@ export const renderBrief = (): HTMLElement => {
     const pages = [TERMS, ...new Set(plan.tasks.map((t) => t.topic).filter((t) => t !== EXTRA)), EXTRA]
     const step = Math.min(steps.get(plan) ?? 0, pages.length)
     const page = pages[step - 1]
+    atStep(step, pages.length, move)
     const after = state.mode === 'game' ? '거부권 카드 꺼내기' : '역량 테스트 시작'
     const next = step === pages.length ? after : step ? `다음: ${nameOf(pages[step])}` : '하나씩 확인하기'
 
     root.innerHTML = `
       <section class="card sheet step">
-        ${stepBar(step + 1, pages.length + 1)}
+        ${EXIT}${stepBar(step + 1, pages.length + 1)}
         <div class="${moved ? 'moved' : ''}">
           ${step ? `<nav class="chips" aria-label="묶음 고르기">${['날짜', ...pages].map((t, i) =>
             `<button class="chip pick" data-go="${i}" aria-pressed="${i === step}">${esc(nameOf(t))}</button>`).join('')}</nav>` : ''}
@@ -165,6 +181,10 @@ export const renderBrief = (): HTMLElement => {
       </section>
     `
     message = ''
+    if (!step) root.querySelector('.lede')!.after(readerBox(() => {
+      steps.delete(state.plan)
+      draw()
+    }))
     if (moved) root.querySelector('h2')!.focus()
 
     const on = <T extends HTMLElement>(q: string, fn: (el: T) => void) => root.querySelectorAll<T>(q).forEach(fn)
@@ -185,11 +205,16 @@ export const renderBrief = (): HTMLElement => {
       project.dates[Number(el.dataset.kind)].kind = el.value as DateKind
       touched()
     })
-    act<HTMLInputElement>('[data-day]', 'onchange', (el) => {
+    // 자판으로는 한 자리씩 적어서, 적는 동안 칸을 다시 그리면 끝까지 적을 수 없다. 달라지는 글만 고친다
+    on<HTMLInputElement>('[data-day]', (el) => (el.onchange = () => {
       project.dates[Number(el.dataset.day)].day = el.value
       touched()
-    })
-    act<HTMLInputElement>('[data-time]', 'onchange', (el) => (project.dates[Number(el.dataset.time)].time = el.value || LAST_TIME))
+      root.querySelector('#dueNote')!.innerHTML = dueNote()
+      const box = root.querySelector('.notice')
+      if (box) box.innerHTML = notices()
+      if (!plan.notes.length) box?.remove()
+    }))
+    on<HTMLInputElement>('[data-time]', (el) => (el.onchange = () => (project.dates[Number(el.dataset.time)].time = el.value || LAST_TIME)))
     act('[data-drop]', 'onclick', (el) => project.dates.splice(Number(el.dataset.drop), 1))
     act('#addDate', 'onclick', () => project.dates.push({ kind: dateOf('final') ? 'talk' : 'final', day: '', time: LAST_TIME, evidence: '' }))
 
@@ -212,7 +237,8 @@ export const renderBrief = (): HTMLElement => {
       const commit = () => {
         const text = root.querySelector<HTMLInputElement>(input)!.value.trim()
         if (!text) return
-        add(text)
+        add(hide(text))
+        tellHidden()
         draw()
         root.querySelector<HTMLInputElement>(input)!.focus()
       }
@@ -238,7 +264,8 @@ export const renderBrief = (): HTMLElement => {
 
     /* 다른 AI에게 묻기 */
     on<HTMLDetailsElement>('details', (el) => (el.ontoggle = () => (aiOpen = el.open)))
-    on<HTMLTextAreaElement>('#safe', (el) => (el.oninput = () => (plan.brief = el.value)))
+    // 고친 안내문도 저장하기 전에 다시 가린다
+    on<HTMLTextAreaElement>('#safe', (el) => (el.onchange = () => (plan.brief = el.value = scrub(el.value).text)))
     on<HTMLTextAreaElement>('#answer', (el) => (el.oninput = () => (answer = el.value)))
     on('#copy', (el) => {
       el.onclick = () => {
@@ -255,7 +282,7 @@ export const renderBrief = (): HTMLElement => {
     on('#apply', (el) => {
       el.onclick = () => {
         try {
-          applyAnswer(answer)
+          usePasted(answer)
           answer = ''
           aiOpen = false
         } catch (e) {

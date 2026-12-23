@@ -1,8 +1,10 @@
 import { esc, h, pct } from './dom'
-import { changeText, needed, type Change, type Motion } from '../core/vote'
+import { tellHidden } from './hidden'
+import { changeText, editText, needed, type Change, type Edit, type Motion } from '../core/vote'
 import { dropTask } from '../core/plan'
 import { progressOf } from '../core/progress'
 import { propose, vote } from '../state/project'
+import { teamEffect } from '../state/team'
 import { me, memberById, motionTask, quest, state, votersIn, within } from '../state/store'
 import type { Quest } from '../state/types'
 
@@ -20,6 +22,7 @@ export const miniForm = (html: string, send: (d: FormData) => void): HTMLFormEle
     try {
       error.hidden = true
       send(new FormData(form))
+      tellHidden()
     } catch (err) {
       error.textContent = err instanceof Error ? err.message : '다시 시도해 주세요'
       error.hidden = false
@@ -55,10 +58,20 @@ export const removeEffect = (taskId: string, q: Quest = quest()): string => {
   return `지우면 진척도가 ${now}에서 ${after}로 바뀌고, 맡은 점수는 그대로예요.`
 }
 
+/** 작업을 고치면 무엇이 달라지는지. 시간이 바뀌면 진척도도 달라진다 */
+const editEffect = (c: Edit, q: Quest): string => {
+  const { tasks, works } = q.plan
+  const next = tasks.map((t) => (t.id === c.taskId ? { ...t, hours: c.hours } : t))
+  const [now, after] = [progressOf(tasks, works), progressOf(next, works)].map(pct)
+  return `${esc(editText(tasks.find((t) => t.id === c.taskId)!, c))}.${now === after ? '' : ` 통과되면 진척도가 ${now}에서 ${after}로 바뀌어요.`}`
+}
+
 const effect = (m: Motion, q: Quest): string => {
   if (m.change.kind === 'remove') return removeEffect(m.change.taskId, q)
+  if (m.change.kind === 'edit') return editEffect(m.change, q)
   if (m.change.kind === 'handover') return '통과되면 맡을 사람을 새로 찾아요.'
   if (m.change.kind === 'due') return '통과되면 남은 작업의 목표일도 다시 잡아요.'
+  if (m.change.kind === 'leave' || m.change.kind === 'join') return `통과되면 ${esc(teamEffect(m.change, q))}`
   if (m.change.kind === 'scrap') return '통과되면 작업, 결과물, 토론이 모두 지워져요.'
   return ''
 }

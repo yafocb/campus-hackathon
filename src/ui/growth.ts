@@ -147,7 +147,7 @@ const dollSection = (): string => {
       <p class="muted small">부위를 눌러 꾸며 보세요.</p>
       <button class="btn sm" data-key="doll-reset" data-dollreset ${cur ? '' : 'disabled'}>원래 캐릭터로</button>
     </div></div>
-    <nav class="tabs doll-tabs">${TABS.map(([title], i) =>
+    <nav class="tabs doll-tabs" aria-label="꾸밀 부위">${TABS.map(([title], i) =>
       `<button data-dolltab="${i}" data-key="dolltab-${i}" aria-selected="${i === dollTab}">${esc(title)}</button>`).join('')}</nav>
   </div>`
   const body = dollTab === 0 ? setsGrid(cat, cur) : slotsGrid(cat, cur, dollTab)
@@ -161,11 +161,11 @@ export const lookPanel = (): HTMLElement => {
     autoTab = false
   }
   wrap.innerHTML = `
-    <nav class="tabs look-tabs">
+    <nav class="tabs look-tabs" aria-label="옷장">
       <button data-look="char" data-key="tab-char" aria-selected="${lookTab === 'char'}">캐릭터</button>
       <button data-look="doll" data-key="tab-doll" aria-selected="${lookTab === 'doll'}">꾸미기</button>
     </nav>
-    ${lookTab === 'char' ? charSection() : dollSection()}`
+    <div>${lookTab === 'char' ? charSection() : dollSection()}</div>`
 
   wrap.querySelectorAll<HTMLButtonElement>('[data-look]').forEach((b) => (b.onclick = () => {
     lookTab = b.dataset.look as 'char' | 'doll'
@@ -246,11 +246,12 @@ export const roomPanel = (): HTMLElement => {
     const there = itemAt(room, x, z)
     const isTro = there && partsOf.has(there.id)
     const name = there ? nameOf(there.id) : ''
+    // 트로피가 놓인 칸은 우리 그림을 (줄 수를 자르는 .cells span 밖에) 바로 넣고, 그 밖엔 main처럼 글자를 span에 감싼다
     const inner = isTro
       ? `<img data-timg="${there!.id}" class="cell-pic" alt="" style="width:100%;height:100%;object-fit:contain;${TPIC}" />`
-      : esc(name.replace('🏆 ', '🏆'))
+      : `<span>${esc(name.replace('🏆 ', '🏆'))}</span>`
     return `<button data-x="${x}" data-z="${z}" data-item="${there?.id ?? ''}" aria-pressed="${!!there && there.id === picked}"
-      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" ${mine ? '' : 'disabled'}>${inner}</button>`
+      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" title="${esc(name)}" ${mine ? '' : 'disabled'}>${inner}</button>`
   }).join('')
 
   const furnChip = (b: { id: string; name: string }) => `<button class="chip pick" data-pick="${b.id}" aria-pressed="${b.id === picked}">
@@ -272,7 +273,7 @@ export const roomPanel = (): HTMLElement => {
           ? `<div class="chips">${trophies.map(troChip).join('')}</div>`
           : '<p class="muted small">프로젝트를 완료하면 트로피를 받아 여기에 놓을 수 있어요.</p>'}`
       : `<p class="muted small">${esc(host.name)}님의 방이에요. 구경만 할 수 있어요.</p>`}
-    <div class="cells" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
+    <div class="cells ${size.w > 6 ? 'big' : ''}" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
     ${mine ? `<div class="pair">
       <button class="btn sm" id="turn" ${placed ? '' : 'disabled'}>돌리기</button>
       <button class="btn sm" id="take" ${placed ? '' : 'disabled'}>치우기</button>

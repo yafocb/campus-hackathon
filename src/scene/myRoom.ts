@@ -61,7 +61,8 @@ const titleSprite = (text: string): THREE.Sprite => {
     c.fillStyle = 'rgba(16, 21, 37, 0.88)'
     c.fillRect(0, 0, 512, 96)
     c.fillStyle = '#fff1da'
-    c.font = '48px Pixelroborobo, Pretendard, sans-serif'
+    // 화면에서는 작게 보여서 픽셀 글꼴 대신 읽기 쉬운 고딕을 쓴다
+    c.font = '600 68px Pretendard, system-ui, sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.fillText(text, 256, 50, 480)

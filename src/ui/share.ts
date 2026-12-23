@@ -1,8 +1,9 @@
 import { dday, h, shortDay } from './dom'
+import { toast } from './toast'
 import { round1 } from '../core/fair'
 import { todayText } from '../core/dates'
 import { changeText } from '../core/vote'
-import { contribution, daysLeft, dueDay, dueTime, inbox, me, memberById, overallProgress, teamOf, type Ask } from '../state/store'
+import { contribution, daysLeft, dueDay, dueTime, goneOf, inbox, me, memberById, overallProgress, teamOf, type Ask } from '../state/store'
 import type { Quest } from '../state/types'
 
 /** 앱 밖(단톡방, 과제 게시판)에 붙여 넣을 글을 만든다. 이름은 별명만 쓴다 */
@@ -21,6 +22,7 @@ export const copyButton = (label: string, textOf: () => string): HTMLElement => 
     if (!navigator.clipboard) return byHand()
     navigator.clipboard.writeText(textOf()).then(() => {
       btn.textContent = '복사했어요'
+      toast('복사했어요. 원하는 곳에 붙여 넣으세요')
       setTimeout(() => (btn.textContent = label), 1500)
     }, byHand)
   }
@@ -63,11 +65,12 @@ export const noticeText = (q: Quest): string => {
 /** 누가 무엇을 했는지. 순위를 매기지 않고, 다른 팀원이 확인한 것만 적는다 */
 export const reportText = (q: Quest): string => {
   const { tasks, works, result } = q.plan
-  const people = teamOf(q).map((m) => {
+  const gone = goneOf(q)
+  const people = [...teamOf(q), ...gone].map((m) => {
     const c = contribution(m.id, q)
     const did = tasks.filter((t) => works[t.id].doer === m.id && works[t.id].status === 'done')
     return [
-      `\n${m.name}: 맡은 ${round1(c.assigned)}점, 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? `, 넘긴 ${round1(c.passed)}점` : ''}`,
+      `\n${m.name}${gone.includes(m) ? ' (나간 팀원)' : ''}: 맡은 ${round1(c.assigned)}점, 끝낸 ${round1(c.finished)}점${c.helped ? ` (더 맡은 일 ${round1(c.helped)}점)` : ''}${c.passed ? `, 넘긴 ${round1(c.passed)}점` : ''}`,
       ...did.map((t) => {
         const last = works[t.id].rounds.at(-1)!
         return `- ${t.title} ${round1(result!.points[t.id])}점 · ${shortDay(todayText(new Date(last.at)))} 제출, ${memberById(last.ok!.by)?.name} 확인`

@@ -48,6 +48,12 @@ const rnd = Math.random
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
 const N2BX = BW / NAT_W
 const N2BY = BH / NAT_H
+// 어두운 층·빛 번짐 캔버스는 지도보다 좌우로 조금 넓게(여백 MX만큼) 만든다. 지도 폭이 화면
+// 폭과 똑같이 맞춰지는 탓에, 캔버스 끝에서 곱하기 합성이 옅어지는 1~2px 가장자리가 화면 끝에
+// 걸려 좌우에 밝은 세로띠로 남았다. 여백을 어두운 색으로 채워 그 약한 끝을 화면 밖으로 민다.
+// (세로는 지도가 화면 위아래로 넘쳐 잘리므로 여백이 필요 없다. 입자 층은 지도 폭 그대로 둔다.)
+const MX = 24
+const BWX = BW + MX * 2
 
 /** 날씨별 색조와 어두운 정도 (시안 기준) */
 interface Look { tint: [number, number, number]; power: number; dark: number; glow: number }
@@ -109,18 +115,30 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   // .atlas가 이 위에 그려지므로 두 번 어두워지지 않는다 (아래 깔린 바탕만 물든다).
   const floor = document.createElement('div')
   floor.className = 'wx-floor'
-  const mk = (cls: string): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+  // 지도 그림(atlas.webp)은 좌우 끝 ~15px가 반투명(페더)이라, 그 자리엔 뒤의 바다 바탕색이
+  // 비친다. 어두운 층은 불투명이라 그 틈을 제 색(tint)으로 덮어 좌우에 밝은 세로띠가 생겼다.
+  // .atlas 맨 아래에 바탕색과 똑같은 불투명 판을 깔아, 그 틈에서도 어두운 층이 '곱할 바탕'을
+  // 갖게 한다. 맑을 땐 어두운 층이 꺼져 있어 지금과 똑같이 바탕색이 비친다(회귀 없음).
+  const atlasBg = document.createElement('div')
+  atlasBg.className = 'wx-atlas-bg'
+  const mk = (cls: string, wide = false): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const c = document.createElement('canvas')
     c.className = cls
-    c.width = BW
+    c.width = wide ? BWX : BW
     c.height = BH
+    if (wide) {
+      // 지도 폭(=버퍼 BW)을 기준으로 좌우로 MX만큼 넓히고, 그만큼 왼쪽으로 당겨 가운데를 맞춘다
+      c.style.width = `${(BWX / BW) * 100}%`
+      c.style.left = `${(-MX / BW) * 100}%`
+      c.style.right = 'auto'
+    }
     const ctx = c.getContext('2d')!
     ctx.imageSmoothingEnabled = false
     layer.appendChild(c)
     return [c, ctx]
   }
-  const [darkC, darkG] = mk('wx wx-dark')
-  const [glowC, glowG] = mk('wx wx-glow')
+  const [darkC, darkG] = mk('wx wx-dark', true)
+  const [glowC, glowG] = mk('wx wx-glow', true)
   const [, partG] = mk('wx wx-part')
   const [, addG] = mk('wx wx-add')
 
@@ -166,16 +184,17 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     const hit = relightCache.get(id)
     if (hit) { darkG.putImageData(hit.di, 0, 0); glowG.putImageData(hit.gi, 0, 0); return hit }
     const look = LOOK[id]!
-    const cov = new Float32Array(BW * BH)
-    const gr = new Float32Array(BW * BH)
-    const gg = new Float32Array(BW * BH)
-    const gb = new Float32Array(BW * BH)
+    // 캔버스는 지도보다 좌우로 MX 넓다(BWX). 모든 x좌표를 MX만큼 오른쪽으로 옮겨 굽는다.
+    const cov = new Float32Array(BWX * BH)
+    const gr = new Float32Array(BWX * BH)
+    const gg = new Float32Array(BWX * BH)
+    const gb = new Float32Array(BWX * BH)
     // 불빛마다 자기 둘레 상자만 돌며 세기(falloff)를 더한다
     for (const L of LIGHTS) {
-      const cx = L.x * N2BX, cy = L.y * N2BY
+      const cx = L.x * N2BX + MX, cy = L.y * N2BY
       const rb = L.r * N2BX
       const rc = LIGHT_RGB[L.col]
-      const x0 = Math.max(0, Math.floor(cx - rb)), x1 = Math.min(BW - 1, Math.ceil(cx + rb))
+      const x0 = Math.max(0, Math.floor(cx - rb)), x1 = Math.min(BWX - 1, Math.ceil(cx + rb))
       const y0 = Math.max(0, Math.floor(cy - rb * 1.25)), y1 = Math.min(BH - 1, Math.ceil(cy + rb * 1.3))
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
@@ -184,7 +203,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
           const d = Math.hypot(dx, dy)
           if (d >= 1) continue
           const f = Math.pow(1 - d, 1.4) * L.s
-          const i = y * BW + x
+          const i = y * BWX + x
           cov[i] += f
           gr[i] += rc[0] * f; gg[i] += rc[1] * f; gb[i] += rc[2] * f
         }
@@ -196,8 +215,8 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       const bx0 = Math.max(0, Math.round(x0 * N2BX)), bx1 = Math.min(BW - 1, Math.round(x1 * N2BX))
       const by0 = Math.max(0, Math.round(y0 * N2BY)), by1 = Math.min(BH - 1, Math.round(y1 * N2BY))
       for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
-        const i = y * BW + x
-        if (!WARM[i]) continue
+        if (!WARM[y * BW + x]) continue // warm 마스크는 지도 폭(BW) 기준
+        const i = y * BWX + (x + MX)
         cov[i] = Math.max(cov[i], str)
         gr[i] += rc[0] * str * 0.5; gg[i] += rc[1] * str * 0.5; gb[i] += rc[2] * str * 0.5
       }
@@ -205,12 +224,12 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     for (const b of EMIT_BOXES) emit(b[0], b[1], b[2], b[3], LIGHT_RGB.amber, 1)
     // 포털·고리: 호박 대신 민트/금, 가운데는 비운다(소용돌이가 보이게 glow만 옅게)
     const ellipse = (e: { cx: number; cy: number; rx: number; ry: number }, rc: [number, number, number], str: number, hollow: boolean) => {
-      const cx = e.cx * N2BX, cy = e.cy * N2BY, rx = e.rx * N2BX, ry = e.ry * N2BY
+      const cx = e.cx * N2BX + MX, cy = e.cy * N2BY, rx = e.rx * N2BX, ry = e.ry * N2BY
       for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(BH - 1, Math.ceil(cy + ry)); y++)
-        for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(BW - 1, Math.ceil(cx + rx)); x++) {
+        for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(BWX - 1, Math.ceil(cx + rx)); x++) {
           const d = Math.hypot((x - cx) / rx, (y - cy) / ry)
           if (d >= 1) continue
-          const i = y * BW + x
+          const i = y * BWX + x
           cov[i] = Math.max(cov[i], str) // 포털은 안 어두워진다 (소용돌이 보존)
           const g = hollow ? str * 0.28 * d : str * 0.5 // 가운데는 옅게, 가장자리는 진하게
           gr[i] += rc[0] * g; gg[i] += rc[1] * g; gb[i] += rc[2] * g
@@ -221,13 +240,13 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     for (let p = 0; p < RING_ELLIPSES.length; p++)
       ellipse(RING_ELLIPSES[p], p === 0 ? LIGHT_RGB.mint : LIGHT_RGB.gold, 0.85, false)
 
-    // ImageData로 굽는다 (dark=곱하기, glow=더하기)
-    const di = darkG.createImageData(BW, BH)
-    const gi = glowG.createImageData(BW, BH)
+    // ImageData로 굽는다 (dark=곱하기, glow=더하기). 폭은 BWX(지도보다 좌우로 넓다).
+    const di = darkG.createImageData(BWX, BH)
+    const gi = glowG.createImageData(BWX, BH)
     const [tr, tg, tb] = look.tint
     const noDark = look.dark <= 0.001
-    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-      const i = y * BW + x
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BWX; x++) {
+      const i = y * BWX + x
       const c = stepDither(clamp01(cov[i]), x, y, 5, 0.7)
       // dark: 둘레는 tint로 곱해 어둡게, 불빛 자리는 흰색(=그대로)
       const o = i * 4
@@ -260,7 +279,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     if (!rl) return 0
     const x = bx | 0, y = by | 0
     if (x < 0 || y < 0 || x >= BW || y >= BH) return 0
-    return rl.cov[y * BW + x]
+    return rl.cov[y * BWX + (x + MX)] // cov는 지도보다 넓은 BWX 기준, x를 MX만큼 민다
   }
 
   // ── 입자 뿌리기 ──
@@ -501,7 +520,9 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
     const speed = [7, -11] // 버퍼px/초, 서로 다른 속도·방향
     for (let li = 0; li < fogLayers.length; li++) {
       fogScroll[li] += speed[li] * dt
-      let off = fogScroll[li] % BW; if (off < 0) off += BW
+      // 정수 픽셀 위치에만 그린다. 소수점 위치로 그리면 이어 붙는 자리에서 한 열이 겹치거나
+      // 비어 보이는 세로줄이 생긴다. 무늬 자체는 좌우 끝이 이어지게 구웠으므로(주기 BW) 틈이 없다.
+      let off = Math.round(fogScroll[li]) % BW; if (off < 0) off += BW
       g.globalAlpha = k
       g.drawImage(fogLayers[li], off - BW, 0)
       g.drawImage(fogLayers[li], off, 0)
@@ -659,6 +680,8 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
   let attached = false
   return {
     attach(parent: HTMLElement) {
+      // 바탕 판은 지도(.atlas) 맨 아래(지도 그림보다 먼저)에 깐다
+      if (atlasBg.parentElement !== parent) parent.insertBefore(atlasBg, parent.firstChild)
       if (layer.parentElement !== parent) parent.appendChild(layer)
       // 어두운 바탕은 지도(.atlas)의 부모(.isles) 맨 아래에 깔아, 지도보다 먼저 그려지게 한다
       const host = parent.closest('.isles') ?? parent.parentElement
@@ -678,6 +701,7 @@ export const createWeather = (timing: WeatherTiming = TIMING): Weather => {
       stopWeatherSound()
       layer.remove()
       floor.remove()
+      atlasBg.remove()
     },
   }
 }

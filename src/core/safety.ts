@@ -26,7 +26,8 @@ interface Rule {
 const PRIVATE: Rule[] = [
   { name: '주민등록번호', find: /(?<!\d)\d{6}\s?-\s?[1-4]\d{6}(?!\d)/g, to: '[주민등록번호]' },
   { name: '전화번호', find: /(?<!\d)0(?:1[016789]|2|[3-6]\d|70)[-.\s)]?\s?\d{3,4}[-.\s]?\d{4}(?!\d)/g, to: '[전화번호]' },
-  { name: '이메일', find: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, to: '[이메일]' },
+  // 낱말의 첫 글자에서만 찾는다. 글자마다 다시 찾으면 띄어쓰기 없는 긴 글에서 화면이 멈춘다
+  { name: '이메일', find: /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, to: '[이메일]' },
   { name: '학번', find: /(?<=학번\s?[:：]?\s?)\d[\d-]{5,10}/g, to: '[학번]' },
   {
     // 홍길동(20231234), 홍길동 20231234
@@ -44,17 +45,30 @@ const PRIVATE: Rule[] = [
   { name: '이름', find: new RegExp(`(?<=(?:조장|팀장|조원|팀원|발표자|작성자|담당자|학생)\\s)[${SURNAME}][가-힣]{2}(?![가-힣])`, 'g'), to: unless(NOT_MEMBER) },
 ]
 
-export const scrub = (text: string): { text: string; found: string[] } => {
+/** 주소 속 숫자를 가리면 링크가 열리지 않고, 0.0213456789 같은 소수는 전화번호처럼 보인다. 둘은 그대로 둔다 */
+const KEEP = /((?:https?:\/\/|www\.|(?<![\w@.-])(?:[\w-]+\.)+[a-z]{2,}\/)[^\s()<>"'“”‘’]*|(?<![\w.])0\.\d+)/i
+
+const cover = (text: string, rules: Rule[]): { text: string; found: string[] } => {
   const count = new Map<string, number>()
-  let out = text
-  for (const { name, find, to } of PRIVATE)
-    out = out.replace(find, (hit: string, ...parts: string[]) => {
+  const hide = (part: string) => rules.reduce((out, { name, find, to }) =>
+    out.replace(find, (hit: string, ...parts: string[]) => {
       const next = typeof to === 'string' ? to : to(hit, ...parts)
       if (next !== hit) count.set(name, (count.get(name) ?? 0) + 1)
       return next
-    })
+    }), part)
+  // 나눈 조각 가운데 홀수 번째가 그대로 둘 것이다
+  const out = text.split(KEEP).map((part, i) => (i % 2 ? part : hide(part))).join('')
   return { text: out, found: [...count].map(([name, n]) => `${name} ${n}건`) }
 }
+
+/** 과제 안내문에서 가린다. 교수나 조교의 이름까지 가린다 */
+export const scrub = (text: string) => cover(text, PRIVATE)
+
+/**
+ * 채팅, 메모, 작업 이름처럼 팀원이 적는 짧은 글에서 가린다. 연락처와 번호만 가리고 이름은 두는데,
+ * "조장 지원님"의 별명이나 "조사 20261230까지"의 조사를 이름으로 잘못 읽기 때문이다.
+ */
+export const scrubShort = (text: string) => cover(text, PRIVATE.filter(({ name }) => !name.startsWith('이름')))
 
 /** 안내문에 섞인, AI에게 내리는 듯한 지시문 */
 const ORDERS = [

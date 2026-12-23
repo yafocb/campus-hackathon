@@ -1,14 +1,14 @@
 import type { Auction } from '../core/auction'
 import { addDays, todayText } from '../core/dates'
 import { canTake } from '../core/help'
-import { SAMPLE_BRIEF } from '../core/sample'
+import { SAMPLE_BRIEF, sampleResult } from '../core/sample'
 import type { WorldId } from '../core/worlds'
 import { growthOf, placeItem } from './growth'
 import {
   acceptTask, agreeRelief, answerHelp, askHelp, assignAll, finishProject, handIn, newProject, offerHelp, propose, readBrief, sendBackTask,
   startProject, submitTask, takeTask, vote, type Upload,
 } from './project'
-import { allDone, batch, canHandOver, goHome, locked, lookAs, me, profileOf, quest, reviewers, state, votersIn, waitingFor } from './store'
+import { allDone, batch, canHandOver, canLookAs, goHome, locked, lookAs, me, profileOf, quest, reviewers, state, votersIn, waitingFor } from './store'
 
 /**
  * 시연용. 실제 서비스에서는 이 파일과 화면의 "시연 도구"만 빼면 된다.
@@ -42,7 +42,7 @@ const ago = <T>(days: number, act: () => T): T => {
 const sample = (title: string): Upload =>
   title === '발표하기'
     ? { memo: '수업에서 발표를 마쳤어요' }
-    : { file: new File([`시연용 결과물입니다: ${title}`], `${title}.txt`, { type: 'text/plain' }) }
+    : { file: new File([sampleResult(title)], `${title}.txt`, { type: 'text/plain' }) }
 
 /* ---------------- 가상 팀원 움직이기 ---------------- */
 
@@ -53,8 +53,9 @@ const sample = (title: string): Upload =>
  */
 const step = (withMe: boolean): boolean => {
   const { tasks, works, result } = state.plan
-  const actors = state.members.filter((m) => withMe || !m.isMe).map((m) => m.id)
-  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id].doer === id ? result!.points[t.id] : 0), 0)
+  const crew = () => state.members.filter((m) => canLookAs(m) && (withMe || !m.isMe)).map((m) => m.id)
+  let actors = crew()
+  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id]?.doer === id ? result!.points[t.id] : 0), 0)
   const lightest = (ids: string[]): string | undefined => [...ids].sort((a, b) => burden(a) - burden(b))[0]
   let moved = false
   const act = (id: string, fn: () => void) => {
@@ -66,6 +67,8 @@ const step = (withMe: boolean): boolean => {
     const voter = votersIn(m).find((id) => actors.includes(id) && !(id in m.votes))
     if (voter) act(voter, () => vote(m.id, true))
   }
+  // 방금 통과된 제안으로 팀원이 바뀌었을 수 있다
+  actors = crew()
   for (const { id } of tasks) {
     const w = works[id]
     if (!w) continue
@@ -106,7 +109,7 @@ export const demoFinish = () =>
 
 /** 가상 팀원이 몫 감면에 답한다 */
 export const demoRelief = (id: string) => {
-  for (const m of state.members) if (!m.isMe) as(m.id, () => agreeRelief(id))
+  for (const m of state.members) if (!m.isMe && canLookAs(m)) as(m.id, () => agreeRelief(id))
 }
 
 /* ---------------- 처음 열었을 때의 대시보드 ---------------- */
@@ -151,15 +154,21 @@ const complete = (days: number, title: string) => {
   ago(days - 0.5, () => as(reviewers(idOf(title))[0], () => acceptTask(idOf(title))))
 }
 
+/** 직접 만든 프로젝트와 헷갈리지 않게 예시라고 표시해 둔다. 대시보드가 이 표시를 보고 알려 준다 */
+const makeExample = (...args: Parameters<typeof makeProject>) => {
+  makeProject(...args)
+  quest().demo = true
+}
+
 /** 완료한 프로젝트 하나, 마감이 가까운 것 하나, 한창 진행 중인 것 하나 */
 export const seedDemo = () =>
   batch(() => {
-    makeProject('교양 홍보 영상', '3분짜리 학교 홍보 영상을 만듭니다. 발표자료 8장으로 결과를 5분간 발표합니다.', { start: 33, due: -12, world: 'fantasy' })
+    makeExample('교양 홍보 영상', '3분짜리 학교 홍보 영상을 만듭니다. 발표자료 8장으로 결과를 5분간 발표합니다.', { start: 33, due: -12, world: 'fantasy' })
     for (let d = 32; !allDone(); d--) ago(d, () => step(true))
     ago(12.4, () => as('m4', () => handIn('학교 과제 게시판')))
     ago(12, () => finishProject('첫 팀플 완주'))
 
-    makeProject('캡스톤 중간발표', '학교 주변 식당 정보를 보여 주는 웹 서비스 시제품을 만듭니다. 발표자료 10장을 만들고 10분간 발표합니다.', { start: 9, due: 4, time: '18:00', world: 'cyber' })
+    makeExample('캡스톤 중간발표', '학교 주변 식당 정보를 보여 주는 웹 서비스 시제품을 만듭니다. 발표자료 10장을 만들고 10분간 발표합니다.', { start: 9, due: 4, time: '18:00', world: 'cyber' })
     complete(7, '화면 흐름 설계')
     complete(3, '화면 만들기')
     complete(1, '기능·데이터 만들기')
@@ -168,7 +177,7 @@ export const seedDemo = () =>
     ago(0.1, () => as(reviewers(test)[0], () => sendBackTask(test, ['찾은 오류 목록'], '휴대폰 화면에서도 확인해 주세요')))
     state.chat = [{ id: 'c1', authorId: 'm4', text: '시연은 제 노트북으로 할게요. 그 전에 한 번 맞춰 봐요', at: Date.now() - DAY / 8 }]
 
-    makeProject('지역 축제 활성화 제안', SAMPLE_BRIEF, { start: 6, due: 10, time: '18:00', talk: 13, world: 'modern' })
+    makeExample('지역 축제 활성화 제안', SAMPLE_BRIEF, { start: 6, due: 10, time: '18:00', talk: 13, world: 'modern' })
     complete(5, '자료 조사 1')
     complete(4.5, '설문 문항 만들기')
     complete(3, '자료 조사 2')

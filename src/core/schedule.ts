@@ -97,3 +97,7 @@ export const pushDays = (
   }
   return next
 }
+
+/** 달라진 목표일만 [바뀌기 전, 바뀐 뒤]로 모은다 */
+export const movedDays = (was: Record<string, string>, now: Record<string, string>): Record<string, [was: string, now: string]> =>
+  Object.fromEntries(Object.keys(now).filter((id) => was[id] !== now[id]).map((id) => [id, [was[id] ?? '', now[id]]]))

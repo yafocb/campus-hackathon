@@ -77,10 +77,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--tint);
 }
 
 .muted { color: var(--muted); }
@@ -133,7 +133,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   padding: 11px 13px;
   border-radius: 10px;
   border: 1px solid var(--line-strong);
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--field);
   outline: none;
 }
 .field input:focus, .field textarea:focus { border-color: var(--mint); }
@@ -165,7 +165,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   cursor: pointer;
   font-size: 13px;
 }
-.chip[aria-pressed="true"] { border-color: var(--rose); background: rgba(255, 107, 138, 0.14); color: #ffd4de; }
+.chip[aria-pressed="true"] { border-color: var(--rose); background: var(--rose-soft); color: var(--rose-text); }
 
 /* 배정 결과 카드 */
 .assign-list { display: grid; gap: 12px; margin: 18px 0 22px; }
@@ -177,7 +177,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   padding: 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--tint);
 }
 .assign .why { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .assign .why li { margin-bottom: 2px; }
@@ -204,7 +204,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sub-head .pct { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .task { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; }
 .task input { accent-color: var(--mint); width: 15px; height: 15px; }
-.task .owner { margin-left: auto; font-size: 11px; color: var(--muted); }
+.task .owner { margin-left: auto; font-size: 14px; color: var(--muted); }
 .task .x { border: 0; background: none; cursor: pointer; }
 .add-row { display: flex; gap: 6px; margin-top: 6px; }
 .add-row input { flex: 1; padding: 6px 9px; border-radius: 8px; border: 1px dashed var(--line-strong); background: transparent; }
@@ -217,12 +217,12 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .member .top { display: flex; align-items: center; gap: 6px; }
 .member .top b { font-size: 14px; }
 
-.chat-log { display: flex; flex-direction: column; gap: 10px; }
+.chat-log { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 .msg { font-size: 13px; line-height: 1.55; }
 .msg .who { font-weight: 700; margin-right: 6px; }
-.msg .time { font-size: 11px; color: var(--muted); margin-left: 6px; }
+.msg .time { font-size: 13px; color: var(--muted); margin-left: 6px; }
 .chat-input { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
-.chat-input input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(0,0,0,0.3); }
+.chat-input input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--field); }
 
 .files li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .files { list-style: none; margin: 0; padding: 0; }
@@ -280,7 +280,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .hint {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-  font-size: 12px; color: var(--muted); background: rgba(10,14,24,0.6);
+  font-size: 13px; color: var(--muted); background: rgba(10,14,24,0.6);
   padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
 }
 
