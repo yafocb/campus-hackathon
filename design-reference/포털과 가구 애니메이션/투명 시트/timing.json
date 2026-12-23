@@ -1,0 +1,107 @@
+{
+  "state": "idle",
+  "columns": 6,
+  "rows": 4,
+  "order": "row-major",
+  "durationMs": 6000,
+  "frameMs": 250,
+  "loop": true,
+  "assets": {
+    "home": {
+      "file": "개인 공간.png",
+      "theme": "외부 월드",
+      "frameSize": [
+        240,
+        240
+      ],
+      "pivot": [
+        120,
+        189
+      ]
+    },
+    "project": {
+      "file": "프로젝트 공간.png",
+      "theme": "외부 월드",
+      "frameSize": [
+        240,
+        240
+      ],
+      "pivot": [
+        120,
+        189
+      ]
+    },
+    "street": {
+      "file": "배너 가로등.png",
+      "theme": "현대",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    },
+    "lantern": {
+      "file": "황동 랜턴.png",
+      "theme": "스팀펑크",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    },
+    "crystal": {
+      "file": "수정 화단.png",
+      "theme": "판타지",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    },
+    "gear": {
+      "file": "맞물림 기어.png",
+      "theme": "스팀펑크",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    },
+    "city": {
+      "file": "홀로그램 도시.png",
+      "theme": "사이버펑크",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    },
+    "arm": {
+      "file": "조립 로봇.png",
+      "theme": "SF펑크",
+      "frameSize": [
+        160,
+        160
+      ],
+      "pivot": [
+        80,
+        120
+      ]
+    }
+  }
+}
