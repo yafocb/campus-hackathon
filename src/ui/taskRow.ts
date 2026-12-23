@@ -1,4 +1,4 @@
-import { dayText, esc, h } from './dom'
+import { esc, h, shortDay } from './dom'
 import { miniForm, openIn, proposeForm, removeEffect } from './votes'
 import { todayText } from '../core/dates'
 import { round1 } from '../core/fair'
@@ -150,8 +150,8 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
   row.innerHTML = `
     <i class="mark ${w.status}" title="${label}" aria-label="${label}">${mark}</i>
     <button class="title" data-act="fold" aria-expanded="${!brief}">${esc(t.title)}</button>
-    <span class="owner">${w.doer ? nameOf(w.doer) : '담당 없음'} · ${t.hours}시간</span>
-    ${day && w.status === 'todo' ? `<span class="owner ${lateOf(t.id) ? 'late' : ''}">${dayText(day, !waits)}</span>` : ''}
+    <span class="owner">${w.doer ? nameOf(w.doer) : '담당 없음'} · ${t.hours}h</span>
+    ${day && w.status === 'todo' ? `<span class="owner ${lateOf(t.id) ? 'late' : ''}">~${shortDay(day)}</span>` : ''}
     ${edit && !brief && w.status !== 'done' ? `<button class="x" data-act="more" title="더 보기" aria-label="${esc(t.title)} 더 보기">⋯</button>
       <div class="act more" hidden>
         ${doing && t.hours > 1 ? '<button class="btn sm" data-form="split">둘로 나누기</button>' : ''}

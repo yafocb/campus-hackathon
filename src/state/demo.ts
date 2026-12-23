@@ -179,8 +179,8 @@ export const seedDemo = () =>
     ago(0.2, () => as('m2', () => offerHelp(idOf('보고서 초안'))))
     ago(0.1, () => as('m2', () => propose({ kind: 'due', day: addDays(todayText(), 9), time: '18:00' }, '하루 먼저 내고 발표 연습을 하면 좋겠어요')))
     state.chat = [
-      { id: 'c1', authorId: 'm2', text: '설문은 오늘까지 34명이 답했어요', at: Date.now() - DAY / 6 },
-      { id: 'c2', authorId: 'm3', text: '결과물은 자료실에 올려 두면 각자 받아 가는 걸로 해요', at: Date.now() - DAY / 10 },
+      { id: 'c1', authorId: 'm2', text: '작업실 들어왔어요. 저는 먼저 레퍼런스부터 모을게요', at: Date.now() - DAY / 6 },
+      { id: 'c2', authorId: 'm3', text: '결과물은 자료실에 올려두면 각자 받아가는 걸로 🙆', at: Date.now() - DAY / 10 },
     ]
 
     placeItem('desk', 1, 1)

@@ -146,7 +146,7 @@ const removedList = (): HTMLElement | null => {
   if (!removed.length) return null
   const box = h('details', { class: 'fold' }, `<summary>지운 작업 ${removed.length}개</summary>`)
   for (const { task } of removed) {
-    const row = h('div', { class: 'task' }, `<span>${esc(task.title)}</span><span class="owner">${task.hours}시간</span>
+    const row = h('div', { class: 'task' }, `<span>${esc(task.title)}</span><span class="owner">${task.hours}h</span>
       ${locked() ? '' : '<button class="link">되살리자고 하기</button>'}<div class="act slot"></div>`)
     const slot = row.querySelector<HTMLElement>('.slot')!
     row.querySelector('button')?.addEventListener('click', () =>

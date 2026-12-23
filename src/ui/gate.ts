@@ -15,16 +15,16 @@ export const renderGate = (): HTMLElement => {
     <p>함께 만드는 우리 팀의 캠퍼스</p>
     <form class="gate-form">
       <label for="nick"><i class="ico house"></i>캠퍼스 로그인<small>GUEST</small></label>
-      <input id="nick" aria-label="닉네임" autocomplete="nickname" maxlength="8" required placeholder="닉네임을 입력하세요">
-      <button class="btn primary">시작하기</button><small>실명은 적지 마세요 · 이 기기에만 저장</small>
+      <input id="nick" aria-label="닉네임" autocomplete="nickname" maxlength="10" required placeholder="닉네임을 입력하세요">
+      <button class="btn primary">시작하기</button><small>닉네임으로 체험하기 · 이 기기에 저장</small>
     </form></div>
     <div class="friends" aria-hidden="true"><span>오늘도 같이 힘내자!</span><i></i><i></i><i></i></div>`,
   )
 
   const input = main.querySelector('input')!
   const first = state.people[0]
-  // 기본값은 지금 이름. 아직 기본 이름("나")이면 예시 닉네임을 보여 준다. 실명처럼 보이는 이름은 쓰지 않는다
-  input.value = first.name === '나' ? '모각이' : first.name
+  // 기본값은 지금 이름. 아직 기본 이름("나")이면 예시 닉네임을 보여 준다
+  input.value = first.name === '나' ? '김환' : first.name
   input.oninput = () => input.setCustomValidity('')
 
   main.querySelector('form')!.onsubmit = (e) => {
