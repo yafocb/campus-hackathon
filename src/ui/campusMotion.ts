@@ -2,12 +2,13 @@
  * 홈 섬(캠퍼스 지도)의 움직이는 얇은 층.
  *
  * 원본 지도 그림(public/campus/atlas.webp)은 그대로 두고, 그 위에 원본 픽셀을 그대로 옮겨 그린
- * 투명한 캔버스를 얹어 포털 2개·바닥 고리 2개·등불만 잔잔하게 움직인다. 3D도 새 그림도 쓰지 않는다.
+ * 투명한 캔버스를 얹어 포털 2개와 등불만 잔잔하게 움직인다. 3D도 새 그림도 쓰지 않는다.
+ * 포털 앞 바닥 고리와 다리 등불 후광은 바다 층(campusSea.ts)의 선착장·후광 불빛이 맡으므로 여기서는 빼,
+ * 한 자리가 두 번 밝아지지 않게 한다.
  *
  *  - 포털: 타원 안의 소용돌이와 별을 원으로 펴서 돌린 뒤 다시 타원으로 되돌려 테두리를 지킨다.
- *          (아치·기둥·집/문서 표시·바닥 고리는 타원 밖이라 건드리지 않는다)
- *  - 바닥 고리: 원본 픽셀을 더해(밝기만) 은은하게 오르내린다.
- *  - 등불: 노란 유리 자리의 밝기만 은은하게 일렁인다. 창문은 목록에 넣지 않아 제외된다.
+ *          (아치·기둥·집/문서 표시는 타원 밖이라 건드리지 않는다)
+ *  - 등불: 노란 유리 자리의 밝기만 은은하게 일렁인다. 창문과 다리 등불(바다 후광이 맡음)은 넣지 않는다.
  *
  * 첫 프레임(시각 0)은 각 효과가 원본과 완전히 같아 지도에 변화가 없다.
  * 캔버스는 .atlas 안에 들어가 지도와 함께 움직이고 확대되며, 캐릭터·이름표·버튼보다 아래에 있고
@@ -31,12 +32,6 @@ interface Portal {
   /** 도는 방향 (+1 / -1) */
   dir: number
 }
-interface Ring {
-  cx: number
-  cy: number
-  rx: number
-  ry: number
-}
 interface Lantern {
   cx: number
   cy: number
@@ -49,13 +44,7 @@ const PORTALS: Portal[] = [
   { cx: 1191, cy: 290, rx: 32, ry: 51, dir: -1 }, // 팀 작업실(금색) — 반대 방향
 ]
 
-/** 포털 앞 바닥 고리 (바닥에 눕힌 납작한 타원) */
-const RINGS: Ring[] = [
-  { cx: 350, cy: 357, rx: 70, ry: 19 },
-  { cx: 1190, cy: 358, rx: 66, ry: 20 },
-]
-
-/** 등불의 노란 유리 자리 (창문은 넣지 않는다) */
+/** 등불의 노란 유리 자리 (창문은 넣지 않는다). 다리 네 등불은 바다 층 후광이 맡아 여기서 뺐다 */
 const LANTERNS: Lantern[] = [
   // 내 방 섬
   { cx: 305, cy: 405, r: 12 }, // 문 왼쪽 기둥
@@ -66,23 +55,16 @@ const LANTERNS: Lantern[] = [
   { cx: 1250, cy: 418, r: 12 }, // 문 오른쪽 기둥
   { cx: 968, cy: 495, r: 12 }, // 왼쪽 가로등
   { cx: 1505, cy: 505, r: 12 }, // 오른쪽 가로등
-  // 다리·광장
-  { cx: 373, cy: 530, r: 12 }, // 왼쪽 다리 바깥
-  { cx: 470, cy: 537, r: 12 }, // 왼쪽 다리 안쪽
-  { cx: 1053, cy: 533, r: 12 }, // 오른쪽 다리 안쪽
-  { cx: 1150, cy: 540, r: 12 }, // 오른쪽 다리 바깥
+  // 광장 아래 다리
   { cx: 700, cy: 837, r: 13 }, // 아래 다리 왼쪽
   { cx: 813, cy: 837, r: 13 }, // 아래 다리 오른쪽
 ]
 
 /** 한 바퀴에 걸리는 시간 (ms) — 잔잔하게 */
 const SPIN_MS = 8200
-/** 바닥 고리 밝기 주기 (ms) */
-const RING_MS = 3400
 /** 등불 밝기 주기 (ms) */
 const LANTERN_MS = 2600
 /** 밝기를 더하는 정도 (0이 시작값이라 첫 프레임은 원본과 같다) */
-const RING_AMP = 0.42
 const LANTERN_AMP = 0.5
 /** 최소 다시 그리는 간격 (ms) — 초당 ~11번 */
 const FRAME_MS = 90
@@ -216,7 +198,6 @@ export const startCampusMotion = (atlasEl: HTMLElement): (() => void) => {
     octx.clearRect(0, 0, NAT_W, NAT_H)
     const t = now - start
     for (const p of PORTALS) spinPortal(octx, src, p, (p.dir * (t / SPIN_MS) * TAU) % TAU)
-    for (const r of RINGS) glow(octx, src, r.cx, r.cy, r.rx, r.ry, pulse(t, RING_MS, RING_AMP))
     LANTERNS.forEach((l, i) =>
       glow(octx, src, l.cx, l.cy, l.r, l.r, pulse(t, LANTERN_MS, LANTERN_AMP, i * 0.37)),
     )
@@ -227,12 +208,6 @@ export const startCampusMotion = (atlasEl: HTMLElement): (() => void) => {
       for (const p of PORTALS) {
         octx.beginPath()
         octx.ellipse(p.cx, p.cy, p.rx, p.ry, 0, 0, TAU)
-        octx.stroke()
-      }
-      octx.strokeStyle = '#00ffff'
-      for (const r of RINGS) {
-        octx.beginPath()
-        octx.ellipse(r.cx, r.cy, r.rx, r.ry, 0, 0, TAU)
         octx.stroke()
       }
       octx.strokeStyle = '#ffff00'

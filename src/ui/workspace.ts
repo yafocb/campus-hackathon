@@ -108,6 +108,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
       canUse('run') ? '<b>Shift</b> 달리기' : '',
       canUse('emote') ? '<b>1~4</b> 감정 표현' : '',
       office ? '책상 앞에서 <b>E</b> 눌러 작업 시작' : '',
+      '포탈 앞에서 <b>E</b> 눌러 나가기',
     ]
     root.appendChild(h('div', { class: 'hint' }, keys.filter(Boolean).join(' · ')))
   }
