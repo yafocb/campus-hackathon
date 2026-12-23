@@ -1,5 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import { enterAccount, loginMode } from './account'
+import { currentAccount, enterAccount, loginMode, logout } from './account'
+import { state } from './store'
 
 /**
  * 네이버 로그인. Supabase 가 네이버 OAuth 를 중개한다(앱이 네이버와 직접 토큰을 주고받지 않는다).
@@ -14,6 +15,17 @@ import { enterAccount, loginMode } from './account'
  */
 const URL = (import.meta.env.VITE_SUPABASE_URL || 'https://vmqjwkwyodcbmlbisplx.supabase.co').trim()
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_gXdN9WgdXccWyzWPZVXHAg_yylMx6ka').trim()
+/** 네이버 세션을 저장하는 localStorage 키 (정해 두어야 새로고침 때 세션 유무를 바로 확인할 수 있다) */
+const STORAGE_KEY = 'teamquest:naver:v2'
+
+/** 이 브라우저에 네이버 세션이 저장돼 있는지 (새로고침 때 세션 확인 전에 미리 안다) */
+export const hasNaverSession = (): boolean => {
+  try {
+    return !!localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return false
+  }
+}
 
 interface AuthState {
   /** 네이버 인증 연결이 준비됐는지 */
@@ -48,20 +60,34 @@ const nickOf = (session: Session | null): string => {
   return typeof raw === 'string' ? cleanNick(raw) : ''
 }
 
-/** 네이버 세션을 받아 로그인/닉네임 등록을 정한다 */
+/**
+ * 네이버 세션을 받아 로그인/닉네임 등록을 정한다 (포크 Xc 함수와 같은 조건).
+ *  - 닉네임이 없으면 어느 화면이든 닉네임 등록 화면으로 보낸다.
+ *  - 닉네임이 있으면 그 계정으로 입장하되, 이미 그 계정으로 들어와 있고 로그인 화면이 아니면 그대로 둔다
+ *    (탭을 전환하고 돌아올 때마다 다시 SIGNED_IN 이 와도 대시보드로 튕기지 않게 한다).
+ *  - 네이버로 들어온 상태에서 세션이 끝나면 로그인 화면으로 보낸다.
+ */
 const applySession = (session: Session | null): void => {
   auth.session = session
   if (session?.user) {
     const nick = nickOf(session)
     if (!nick) {
       auth.needNickname = true
+      if (state.screen !== 'login') {
+        state.screen = 'login'
+        state.panel = null
+      }
     } else {
       auth.needNickname = false
       auth.busy = false
-      enterAccount('naver', session.user.id, nick)
+      const alreadyHere = loginMode() === 'naver' && currentAccount() === session.user.id && state.screen !== 'login'
+      if (!alreadyHere) enterAccount('naver', session.user.id, nick)
     }
   } else if (loginMode() === 'naver' || auth.needNickname) {
     auth.needNickname = false
+    logout()
+    state.screen = 'login'
+    state.panel = null
   }
   onChange()
 }
@@ -70,7 +96,7 @@ const applySession = (session: Session | null): void => {
 export const initNaver = async (): Promise<void> => {
   try {
     client = createClient(URL, KEY, {
-      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: { storageKey: STORAGE_KEY, flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     })
     const query = new URLSearchParams(location.search)
     const fragment = new URLSearchParams(location.hash.slice(1))

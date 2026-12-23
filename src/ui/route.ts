@@ -237,9 +237,13 @@ const exit = () => {
   toast('만들던 내용은 남아 있어요')
 }
 
-/** 앱을 열 때 한 번. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌려놓고 true를 돌려준다 */
-export const startRoute = (): boolean => {
+/** 앱을 열 때 처음 본 주소. 로그인(관문)을 거치며 주소가 바뀌어도 새로고침 복원에 이 값을 쓴다 */
+let bootHash = ''
+
+/** 앱을 열 때 한 번. 뒤로 가기·새로고침·나가기를 받을 준비만 한다 (화면 복원은 restoreRoute가 맡는다) */
+export const initRoute = () => {
   firstTitle = document.title
+  bootHash = location.hash || HOME
   addEventListener('popstate', onPop)
   addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest?.('[data-exit]')) exit()
@@ -252,13 +256,26 @@ export const startRoute = (): boolean => {
     leave()
     emit()
   })
+}
+
+/**
+ * 같은 탭에서 새로고침한 것이면 처음 보던 화면으로 돌려놓고 true를 돌려준다.
+ * force는 네이버 세션을 확인한 뒤에 쓴다(예전 기록 유무와 상관없이 그 계정 화면으로 되돌린다).
+ */
+export const restoreRoute = (force = false): boolean => {
   const kept = session((s) => s.getItem(KEY))
   // 초대 링크로 왔으면 새로 온 것으로 보고 닉네임부터 묻는다
-  if (kept === null || firstVisit || new URLSearchParams(location.search).has('join')) return false
+  if (kept === null || (!force && firstVisit) || new URLSearchParams(location.search).has('join')) return false
   inside = true
   askedHeight = Number(kept) || 0
-  trail = savedTrail() ?? [location.hash || HOME]
+  trail = savedTrail() ?? [bootHash]
   following = true
-  open(readHash(location.hash))
+  open(readHash(bootHash))
   return true
+}
+
+/** 앱을 열 때 한 번. 준비 + 새로고침 복원을 함께 한다 (게스트·로그인 전 경로) */
+export const startRoute = (): boolean => {
+  initRoute()
+  return restoreRoute()
 }

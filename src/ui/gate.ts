@@ -14,7 +14,7 @@ import {
  * 닉네임에 학번·연락처가 들어가면(scrubShort) 막는다. 정한 닉네임 하나를 앱 전체가 쓴다.
  */
 export const renderGate = (): HTMLElement => {
-  const main = h('main', { class: 'gate world' })
+  const main = h('main', { class: 'gate' })
   main.innerHTML = `<section class="scene login" data-screen="login"><div class="login-content">
     <div class="login-logo"><h1 class="brand">모각팀플</h1><p class="tagline">함께 만드는 우리 팀의 캠퍼스</p></div>
     ${auth.needNickname ? registerForm() : loginOptions()}

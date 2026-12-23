@@ -14,12 +14,15 @@ import { openAccount } from './sync'
 export type LoginMode = 'guest' | 'naver'
 
 let mode: LoginMode | null = null
+let account: string | null = null
 /** 지금 로그인 방식 (없으면 로그인 전) */
 export const loginMode = (): LoginMode | null => mode
+/** 지금 로그인한 계정 (게스트=닉네임, 네이버=사용자 id). 없으면 null */
+export const currentAccount = (): string | null => account
 
 /** 계정 하나로 들어간다. 기록이 있으면 이어서, 없으면 처음 온 사람처럼 시작한다 */
-export const enterAccount = (m: LoginMode, account: string, nickname: string): void => {
-  const data = openAccount(m, account)
+export const enterAccount = (m: LoginMode, acc: string, nickname: string): void => {
+  const data = openAccount(m, acc)
   if (data) {
     state.quests = data.quests
     state.current = data.current
@@ -36,8 +39,9 @@ export const enterAccount = (m: LoginMode, account: string, nickname: string): v
     seedDemo()
   }
   mode = m
+  account = acc
   // 게스트는 이 탭에 닉네임을 남겨 새로고침해도 로그인이 유지되게 한다. 네이버는 세션으로 유지된다
-  writeGuest(m === 'guest' ? account : '')
+  writeGuest(m === 'guest' ? acc : '')
   const first = state.people[0]
   first.name = nickname
   for (const p of state.people) p.isMe = p === first
@@ -58,4 +62,5 @@ export const restoreGuest = (): boolean => {
 export const logout = (): void => {
   writeGuest('')
   mode = null
+  account = null
 }

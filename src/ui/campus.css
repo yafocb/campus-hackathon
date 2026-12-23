@@ -3,17 +3,22 @@
  * 로그인은 포크 design/mogak-landing 전체 화면 일러스트(public/campus/login-*.webp), 지도 그림은 public/campus/ 에 있다.
  */
 
-/* ── 공통 ── */
-.gate, .isles { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; color: var(--cream); }
+/* ── 공통(홈 섬) ── */
+.isles { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; color: var(--cream); }
 
-/* ── 로그인(관문): 포크 design/mogak-landing(be018b7) 모양·문구 그대로 ── */
+/* ── 로그인(관문): 포크 design/mogak-landing(be018b7) 모양·문구·치수 그대로 ── */
 /* 전체 화면 일러스트(PC=가로, 휴대폰=세로) 위에 반투명 카드. 글꼴 이름(MogakSerif/MogakSans)은
-   포크에도 실제 글꼴 파일이 없어 이름만 쓰고 Noto/시스템 글꼴로 떨어진다. 밝은 화면이어도 그대로 둔다. */
+   포크에도 실제 글꼴 파일이 없어 이름만 쓰고 Noto/시스템 글꼴로 떨어진다. 밝은 화면이어도 그대로 둔다.
+   세계관 카드용 .world 스타일(theme.css)을 받지 않도록 로그인 루트는 .gate 한 클래스만 쓴다.
+   카드가 화면보다 길면(가로로 든 휴대폰 등) .gate가 세로로 스크롤된다. */
 .gate {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
   --wide: url('/campus/login-wide.webp');
   --portrait: url('/campus/login-portrait.webp');
   container-type: inline-size;
-  background: #0b1f30;
+  background: #193646;
+  color: #fff8e8;
+  line-height: 1.42;
   font-family: MogakSans, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
 }
 .gate .scene.login {
@@ -27,23 +32,29 @@
   background-position: center;
 }
 .gate .login-content { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; width: 100%; }
-.gate .brand { margin: 0; font-family: MogakSerif, "Noto Serif KR", Batang, serif; letter-spacing: -.065em; font-weight: 400; color: #fff4d9; font-size: clamp(43px, 6.5cqw, 67px); line-height: 1; white-space: nowrap; }
-.gate .tagline { font-size: 13px; color: #fff3d7; margin: 8px 0 0; }
-.gate .login-form { width: 250px; padding: 11px 13px; display: grid; gap: 7px; background: #122a3a27; border: 1px solid #f4e1bd5e; border-radius: 6px; backdrop-filter: blur(2px); }
-.gate .login-form label { font-size: 12px; color: #fff3dc; }
+.gate .brand { margin: 0; font-family: MogakSerif, "Noto Serif KR", Batang, serif; letter-spacing: -.065em; font-weight: 400; color: #fff4d9; font-size: clamp(43px, 6.5cqw, 67px); line-height: 1.2; white-space: nowrap; text-shadow: 0 2px 11px #0a1d2cbb, 0 1px #0d293c80; }
+.gate .tagline { font-size: 13px; letter-spacing: .015em; color: #fff3d7; margin: 8px 0 0; white-space: nowrap; text-shadow: 0 1px 7px #122b3d; }
+.gate .login-form { width: 280px; max-width: 100%; padding: 12px 13px; display: grid; gap: 8px; background: #122a3a27; border: 1px solid #f4e1bd5e; border-radius: 6px; backdrop-filter: blur(2px); box-shadow: 0 8px 28px #0c1e2b1f; }
+.gate .login-form label { font-size: 12px; color: #fff0d3; letter-spacing: .02em; margin-left: 1px; text-shadow: 0 1px 4px #0b2232; }
 .gate .login-form form { display: grid; gap: 7px; }
-.gate .field { width: 100%; padding: 9px 10px; background: #0e273b49; border: 1px solid #fff0d25e; border-radius: 4px; color: #fff9ed; font-size: 16px; }
-.gate .field::placeholder { color: #fff3d78a; }
-.gate .gold-action { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 8px 12px; background: linear-gradient(105deg, #9b765656, #76573b3f 60%, #47341e3d); color: #fff4dc; border: 1px solid #e7cda18f; border-radius: 4px; font-size: 14px; cursor: pointer; }
-.gate .naver-action { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; background: #03c75a; color: #fff; border: 1px solid #b4f6c4; border-radius: 5px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gate .field { width: 100%; min-width: 0; padding: 9px 10px; margin-bottom: 14px; background: #0e273b49; border: 1px solid #fff0d25e; border-radius: 4px; color: #fff9ed; caret-color: #fff; font-size: 16px; line-height: 1.42; }
+.gate .field::placeholder { color: #f6e8d3b8; }
+.gate .gold-action { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 8px 12px; background: linear-gradient(105deg, #9b765656, #76573b3f 60%, #47341e3d); color: #fff4dc; border: 1px solid #e7cda18f; border-radius: 4px; font-size: 14px; font-weight: 500; letter-spacing: .025em; text-shadow: 0 1px 5px #1c1c24; cursor: pointer; }
+.gate .gold-action:hover { background: #a98a5e79; border-color: #fff0c7; }
+.gate .gold-action:disabled { opacity: .45; cursor: default; }
+.gate .naver-action { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; background: #03c75a; color: #fff; border: 1px solid #b4f6c4; border-radius: 5px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .gate .naver-action:hover:not(:disabled) { background: #02b351; }
-.gate .naver-action:disabled { opacity: .6; cursor: default; }
+.gate .naver-action:disabled { opacity: .65; cursor: default; }
 .gate .naver-mark { font-family: Arial, "Malgun Gothic", sans-serif; font-size: 20px; font-weight: 900; }
-.gate .auth-status { font-size: 12px; color: #fff7e9; text-align: center; margin: 0; }
+.gate .auth-status { font-size: 12px; color: #fff7e9; text-align: center; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
 .gate .guest-divider { display: flex; align-items: center; gap: 8px; color: #fff3dc; font-size: 11px; }
 .gate .guest-divider::before, .gate .guest-divider::after { content: ""; flex: 1; height: 1px; background: #fff0d24a; }
 .gate .guest-action { background: transparent; border: 1px solid #ead4ad5e; color: #fff3dc; padding: 7px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.gate .note { color: #fff3d7c4; font-size: 11px; text-align: center; margin: 0; }
+.gate .note { color: #fff3d7c4; font-size: 11px; text-align: center; margin: 1px 0 11px; text-shadow: 0 1px 4px #14252b; }
+/* 손가락 화면(터치)에서는 누를 칸을 44px 이상으로 키운다 (포크와 같다) */
+@media (hover: none) and (pointer: coarse) {
+  .gate .gold-action, .gate .field { min-height: 44px; }
+}
 
 /* ── 홈 섬(캠퍼스 지도) ── */
 /* 넓은 화면에서 지도 양옆은 먼 수면(.sea-bg)이 메우고, 바탕색은 그림이 뜨기 전·투명한 틈을 받친다 */
@@ -112,11 +123,19 @@
   .isle-top .frame, .map-choice .frame { padding: 0 8px; }
   .isle-top, .map-choice { gap: 4px; }
 }
-/* 휴대폰(좁은 화면): 로그인 세로 일러스트로 바꾸고 로고는 위, 카드는 아래로 (포크와 같다) */
+/* 휴대폰(좁은 화면): 로그인 세로 일러스트로 바꾸고 로고는 위, 카드는 아래로 (포크 치수 그대로) */
 @container (max-width: 630px) {
-  .gate .scene.login { background-image: linear-gradient(180deg, #10283a85 0%, transparent 22%, transparent 54%, #0a24375e 70%, #0b2235c2 100%), var(--portrait); }
+  .gate .scene.login { padding: 26px 16px max(24px, env(safe-area-inset-bottom)); background-image: linear-gradient(180deg, #10283a85 0%, transparent 22%, transparent 54%, #0a24375e 70%, #0b2235c2 100%), var(--portrait); }
   .gate .login-content { flex: 1; justify-content: space-between; align-items: center; gap: 0; }
   .gate .login-logo { text-align: center; }
+  .gate .brand { font-size: 43px; letter-spacing: -.07em; }
+  .gate .tagline { font-size: 11px; margin-top: 6px; }
+  .gate .login-form { width: 230px; padding: 9px 10px; gap: 5px; background: #132d3c38; }
+  .gate .login-form form { gap: 5px; }
+  .gate .field { padding: 7px 9px; min-height: 44px; }
+  .gate .login-form .gold-action { min-height: 39px; }
+  .gate .auth-status { font-size: 11px; }
+  .gate .note { font-size: 10px; }
 }
 @media (max-height: 540px) {
   .route { bottom: 6px; padding: 5px; width: 250px; }
