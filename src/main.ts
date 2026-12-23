@@ -2,6 +2,7 @@ import './style.css'
 import './ui/features.css'
 import './ui/theme.css'
 import './ui/campus.css'
+import './ui/trophy.css'
 
 import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
@@ -15,8 +16,10 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
+import { syncReveal } from './ui/trophyReveal'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
+import { normalizeTrophies } from './state/trophy'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
 
 const stage = document.getElementById('stage')!
@@ -85,6 +88,8 @@ const render = () => {
   if (scroll) scroller()?.scrollTo(0, scroll)
   // 꾸민 차림의 얼굴은 그림이 준비되면 배경만 바꿔 끼운다
   hydratePortraits(app)
+  // 아직 안 보여 준 새 트로피가 있으면 획득 장면을 띄운다 (어느 화면에서든)
+  syncReveal()
 }
 
 /**
@@ -111,6 +116,8 @@ addEventListener('keydown', (e) => {
 
 if (firstVisit) seedDemo()
 else settle()
+// 예전·예시 저장 데이터의 트로피에 조합이 없거나 깨졌으면 메운다 (기존 기록은 그대로 둔다)
+normalizeTrophies()
 // 앱은 언제나 닉네임 로그인(관문)에서 시작한다
 state.screen = 'login'
 subscribe(render)
