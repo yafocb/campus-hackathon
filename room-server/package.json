@@ -1,0 +1,29 @@
+{
+  "name": "mogak-room-server",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "모각팀플 공용 공간 서버 (Cloudflare Durable Objects). 섬·팀 작업실에서 실제 사람들이 서로를 보며 걷는다.",
+  "scripts": {
+    "dev": "cross-env WRANGLER_SEND_METRICS=false concurrently -k -n worker,page -c blue,green \"wrangler dev\" \"vite --config test/vite.config.ts\"",
+    "dev:worker": "cross-env WRANGLER_SEND_METRICS=false wrangler dev",
+    "dev:page": "vite --config test/vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/unit/*.test.ts",
+    "test:integration": "node --import tsx scripts/integration.ts",
+    "load": "node --import tsx scripts/load.ts",
+    "deploy": "cross-env WRANGLER_SEND_METRICS=false wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/ws": "8.18.2",
+    "concurrently": "10.1.0",
+    "cross-env": "10.1.0",
+    "playwright": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "wrangler": "4.177.0",
+    "ws": "8.23.4"
+  }
+}
