@@ -53,15 +53,25 @@ npm run build    # 타입체크 + 프로덕션 빌드
 AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조건을 뽑고, 확인하기 전에 결과물을 먼저 살펴본다. **정하는 것은 늘 사람이다.** AI는 체크를 대신하지 않고, 누가 무엇을 맡을지는 AI가 아니라 계산으로 정한다.
 연결하지 않았거나 AI가 답하지 못하면 정해진 규칙으로 뽑고, 누가 뽑은 목록인지 화면에 적는다. `npm run dev`와 파일 하나로 묶은 시연판에는 서버 함수가 없어서 늘 규칙으로 뽑는다.
 
-브라우저 → `api/ai.js`(서버 함수) → [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) 순서로 묻는다.
+브라우저 → `api/ai.js`(서버 함수) → AI 순서로 묻는다. 베이즈 열쇠가 있으면 [베이즈(BAZE) API Gateway](https://docs.mindlogic.ai/docs/general/api-gateway/getting-started/overview)에, 없으면 [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)에 묻는다.
 
-1. Vercel에 배포한다. 함수가 프로젝트의 신분증(OIDC)으로 묻기 때문에 **따로 넣을 열쇠가 없다**
-2. 팀에 AI Gateway 크레딧이 있어야 한다. 처음이면 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. 쓸 수 있는 금액(Budget)도 여기서 정해 둔다
-3. 배포한 주소의 `/api/ai`를 열어 `{"ready":true}`가 나오는지 보고, 새 프로젝트를 하나 만들어 본다
+**베이즈로 켜기**
+
+1. Vercel의 환경 변수에 아래 셋을 넣는다. 팀 공용(Shared)으로 넣었으면 이 프로젝트에 **연결(Link)** 해야 함수가 읽는다
+2. **Deployments** → 최신 배포 → **Redeploy**. 환경 변수는 다시 배포해야 반영된다
+3. 배포한 주소의 `/api/ai`를 열어 `{"ready":true,"by":"baze"}`가 나오는지 보고, 새 프로젝트를 하나 만들어 본다
+
+| 환경 변수 | 쓰임 |
+| --- | --- |
+| `BAZE_API_KEY` | 베이즈의 API Gateway 화면에서 만든 열쇠. 크레딧은 열쇠를 만든 계정에서 나간다 |
+| `BAZE_HOST` | 그 화면에 적힌 주소. `aws`나 `ncp`로 적어도 되고, 비우면 `aws`(factchat-cloud.mindlogic.ai) |
+| `BAZE_MODEL` | 베이즈의 모델 ID. 비우면 `api/ai.js`의 `BAZE_MODEL` |
+
+**Vercel AI Gateway로 켜기** — 프로젝트의 신분증(OIDC)으로 묻기 때문에 따로 넣을 열쇠가 없다. 대신 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. `/api/ai`에는 `"by":"gateway"`로 나온다.
 
 | 환경 변수 (모두 안 넣어도 된다) | 쓰임 |
 | --- | --- |
-| `AI_MODEL` | 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `DEFAULT_MODEL` |
+| `AI_MODEL` | 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `GATEWAY_MODEL` |
 | `AI_GATEWAY_API_KEY` | OIDC 대신 열쇠로 물을 때 |
 | `AI_BASE_URL` | 시험할 때 가짜 AI의 주소 |
 
@@ -71,7 +81,7 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 
 | `reason` | 까닭 |
 | --- | --- |
-| `not-ready` | OIDC가 꺼져 있거나 열쇠가 틀림 |
+| `not-ready` | 열쇠가 틀렸거나 막혀 있음, 열쇠와 `BAZE_HOST`가 다른 기관의 것임, OIDC가 꺼져 있음 |
 | `no-credit` | 크레딧을 다 썼거나 결제 수단을 등록하지 않음 |
 | `too-many` | 한 곳에서 10분에 20번을 넘게 물었거나 AI Gateway의 한도에 걸림 |
 | `too-slow`, `failed` | 45초 안에 답이 없음, 모델 이름이 틀렸거나 AI가 잘못 답함 |
