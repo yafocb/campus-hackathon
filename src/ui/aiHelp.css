@@ -1,0 +1,63 @@
+/*
+ * AI가 배정을 설명하고, 큰 작업을 나눠 보고, 예상 질문과 할 일을 뽑아 주는 칸 (aiBox.ts를 쓰는 화면들).
+ * 확인이 끝난 것이 아니라서 ai.css처럼 점선으로 두르고, 누가 쓴 글인지 맨 앞에 적는다.
+ */
+.ai { flex: 1 1 100%; display: block; min-width: 0; margin: 6px 0; padding: 12px 14px; border: 1.5px dashed var(--frame); border-radius: 12px; color: var(--text); font-size: 14px; font-weight: 400; line-height: 1.6; }
+.ai[hidden] { display: none; }
+.ai[data-at='fail'] { border-color: var(--line-strong); }
+.ai-mark { display: inline-block; margin-right: 8px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--cream); font-size: 12px; line-height: 1.7; }
+.ai > .ai-busy { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+.ai p { margin: 6px 0 0; }
+/* 다시 물은 것이 실패해서 앞서 받은 답을 함께 보여 줄 때 */
+.ai .ai-old { margin-bottom: 8px; color: var(--muted); }
+.ai ul, .ai ol { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ai li { overflow-wrap: anywhere; }
+.ai-note { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.ai-quote { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* ---------- 배정이 궁금할 때 ---------- */
+#why:not(:empty) { margin: 0 0 24px; }
+#why .chip { padding: 7px 12px; text-align: left; }
+#why .chip:hover { border-color: var(--mint); }
+#why .add-row { margin-top: 8px; }
+/* 너비를 정해 두지 않으면 휴대폰에서 입력 칸이 화면을 밀어낸다 */
+#why .add-row input { width: 100%; min-width: 0; padding: 9px 12px; border-style: solid; background: var(--field); }
+/* 묻는 버튼과 못 하겠다는 버튼을 오른쪽에 나란히 모은다. 좁은 화면에서는 줄이 나뉘어서 저마다 오른쪽에 붙는다 */
+@media (min-width: 561px) { .assign .tasks-why .btn:not([hidden]) + .btn { margin-left: 0; } }
+.why-answer { flex: 1 1 100%; }
+.why-answer > p { margin: 12px 0 0; font-size: 14px; }
+.why-plain b { margin-right: 4px; }
+.notice.split .mini-form { color: var(--text); line-height: 1.5; }
+
+/* ---------- 발표 예상 질문 ---------- */
+.ai-talk .mini-form[hidden] { display: none; }
+.ai-talk textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); font-size: 14px; line-height: 1.6; resize: vertical; }
+/* 첫 줄이 AI 표시와 나란히 놓이게 한다 */
+.ai-found, .ai-questions { display: contents; }
+.ai-found > p:first-child, .ai-questions > p:first-child { display: inline; margin: 0; }
+.ai-questions .copy { margin-top: 10px; }
+.ai-questions summary { cursor: pointer; line-height: 1.6; }
+.ai-q { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--well); }
+.ai-q > summary { list-style: none; }
+.ai-q > summary::-webkit-details-marker { display: none; }
+.ai-q > summary::after { content: '▾'; float: right; margin-left: 10px; color: var(--muted); }
+.ai-q[open] > summary::after { content: '▴'; }
+.ai-q > summary:hover, .ai-tip > summary:hover { color: var(--mint); }
+.ai-q > summary b { font-weight: 600; }
+.ai-tip { margin-top: 8px; }
+.ai-tip > summary { color: var(--blue); }
+.ai-tip > p { margin-bottom: 6px; }
+
+/* ---------- 토론에서 할 일 뽑기 ---------- */
+.ai-chat { display: grid; gap: 6px; margin: 4px 0 12px; padding-top: 12px; border-top: 1px dashed var(--line-strong); font-size: 13.5px; line-height: 1.55; }
+.ai-chat .ai { margin: 0; }
+.ai-found .line .muted { flex: 1 1 150px; }
+.ai-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--well); }
+.ai-pick:has([data-pick]:checked) { border-color: var(--mint); background: var(--mint-soft); }
+.ai-pick > label:first-child { flex: 1 1 180px; display: flex; align-items: flex-start; gap: 9px; min-width: 0; cursor: pointer; }
+.ai-pick [data-pick] { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--mint); }
+.ai-pick .ai-quote { flex: 1 1 100%; }
+/* 좁은 채팅 창에서 보내기 버튼이 밖으로 밀리지 않게 한다 */
+.chat-input input { min-width: 0; }
+/* '보러 가기'로 왔을 때 묶음의 제목이 화면 끝에 붙지 않게 한다 */
+.topic { scroll-margin-top: 14px; }

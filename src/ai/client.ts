@@ -1,7 +1,7 @@
 import { withoutOrders } from '../core/brief'
 import { readLooks, type Look } from '../core/check'
 import prompt from '../core/prompt.json'
-import { scrub } from '../core/safety'
+import { scrub, scrubShort } from '../core/safety'
 
 /**
  * 서버의 AI 함수(api/ai.js)에 묻는다. AI가 연결되지 않은 곳에서는 아무것도 보내지 않는다.
@@ -57,6 +57,26 @@ const ask = async (body: object): Promise<string> => {
   throw new Error(WHY.get(String(data.reason)) ?? 'AI가 답하지 못했어요.')
 }
 
+/** AI가 답하기는 했지만 쓸 수 없는 답일 때 */
+export class Unreadable extends Error {}
+
+/**
+ * 정해진 일을 묻고, read로 답을 검사해서 쓸 모양으로 바꾼다. read가 오류를 던지면 한 번만 더 묻는다.
+ * 사람 이름은 부르는 쪽에서 가리고 넘긴다. 연락처와 번호는 여기서 한 번 더 가린다.
+ */
+export const askFor = async <T>(kind: 'why' | 'split' | 'questions' | 'chat', given: Record<string, string>, read: (answer: string) => T): Promise<T> => {
+  const body = { kind, ...Object.fromEntries(Object.entries(given).map(([name, text]) => [name, scrubShort(text).text])) }
+  for (let left = 2; left; left--) {
+    const answer = await ask(body)
+    try {
+      return read(answer)
+    } catch {
+      // 한 번 더 묻거나, 아래에서 읽지 못했다고 알린다
+    }
+  }
+  throw new Unreadable('AI의 답을 읽지 못했어요. 다시 물어봐 주세요.')
+}
+
 /** 안내문에서 할 일을 뽑아 달라고 한다. 돌려받은 글은 readAiAnswer()로 검사해서 쓴다 */
 export const askBrief = async (text: string): Promise<string> => {
   const safe = withoutOrders(scrub(text).text)
@@ -70,8 +90,8 @@ export interface Material {
   conditions: string[]
   memo?: string
   link?: string
-  /** 글 파일의 이름과 내용 */
-  file?: { name: string; text: string }
+  /** 파일의 이름과 글, 프로그램으로 정확히 센 것(쪽수, 글자 수). 긴 글은 앞부분만 보낸다 */
+  file?: { name: string; text: string; facts?: string[] }
 }
 
 /** 결과물이 조건을 채웠는지 먼저 살펴봐 달라고 한다. 조건과 같은 순서로 돌려주고, 답을 읽지 못한 조건은 비워 둔다 */
@@ -84,7 +104,7 @@ export const askCheck = async ({ title, conditions, memo, link, file }: Material
     conditions: lines,
     memo: safe(memo, limits.memo),
     link: safe(link),
-    ...(file && { file: { name: safe(file.name), text: safe(file.text, limits.file) } }),
+    ...(file && { file: { name: safe(file.name), text: safe(file.text, limits.file), facts: safe(file.facts?.join(', ')), cut: file.text.length > limits.file } }),
   })
   return readLooks(answer, lines.length)
 }

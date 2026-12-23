@@ -1,4 +1,6 @@
 import { addAiCheck } from './aiCheck'
+import { addQuestions } from './aiQuestions'
+import { partsIn, splitHelp } from './aiSplit'
 import { esc, h, shortDay } from './dom'
 import { editForm } from './taskEdit'
 import { bindFiles, confirmResult, needText, outputText, undoConfirm } from './viewer'
@@ -148,6 +150,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
   addAiCheck(row, t.id)
 
   const slot = row.querySelector<HTMLElement>('.slot')!
+  if (!brief) addQuestions(slot, t)
   const boxes = [...row.querySelectorAll<HTMLInputElement>('.checklist input')]
   const missing = () => boxes.filter((b) => !b.checked).map((b) => b.value)
   const ok = row.querySelector<HTMLButtonElement>('[data-act=ok]')
@@ -183,14 +186,14 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
       (d) => sendBackTask(t.id, missing(), String(d.get('note'))),
     ),
     edit: () => editForm(t.id),
-    split: () => miniForm(
+    split: () => splitHelp(t, miniForm(
       `<div class="line"><input name="first" value="${esc(t.title)} 1" aria-label="첫 번째 이름" /></div>
        <div class="line"><input name="second" value="${esc(t.title)} 2" aria-label="두 번째 이름" />
          <label class="hours"><input type="number" name="hours" min="1" max="${t.hours - 1}" value="${Math.floor(t.hours / 2)}" aria-label="두 번째 시간" /> 시간</label>
          <button class="btn sm primary">나누기</button></div>
        <p class="muted">합은 ${t.hours}시간 그대로예요. 나눈 뒤 한 조각만 도움을 요청할 수 있어요.</p>`,
-      (d) => splitWork(t.id, String(d.get('first')), { title: String(d.get('second')), hours: Number(d.get('hours')) }),
-    ),
+      (d) => splitWork(t.id, String(d.get('first')), { title: String(d.get('second')), hours: Number(d.get('hours')) }, partsIn(d)),
+    )),
     day: () => proposeForm(
       (d) => ({ kind: 'day', taskId: t.id, day: String(d.get('day')) }),
       '목표일이 바뀌면 뒤 작업도 영향을 받아요.',
