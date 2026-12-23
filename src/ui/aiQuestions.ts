@@ -7,11 +7,11 @@ import { readFile } from '../ai/readFile'
 import type { Round } from '../core/progress'
 import { scrub } from '../core/safety'
 import { fileOf } from '../state/project'
-import { locked, me, planTask, state } from '../state/store'
+import { locked, planTask, state } from '../state/store'
 import type { Task } from '../state/types'
 
 /**
- * 발표와 관련된 내 작업에 붙는 칸. 앞 작업의 결과물과 붙여 넣은 대본으로 예상 질문을 받는다.
+ * 발표와 관련된 작업에 붙는 칸. 맡은 사람이 아니어도 함께 연습할 수 있게 팀원 모두에게 보인다. 앞 작업의 결과물과 붙여 넣은 대본으로 예상 질문을 받는다.
  * 질문만 먼저 보여 주고, 스스로 답해 본 뒤에 실마리를 열게 한다.
  */
 
@@ -102,7 +102,7 @@ const resultView = (t: Task, r: Answer): HTMLElement => {
   return el
 }
 
-/** 작업 줄의 입력 칸 앞에 끼운다. 발표와 관련된 내 작업이 아니거나 AI를 쓸 수 없으면 아무것도 하지 않는다 */
+/** 작업 줄의 입력 칸 앞에 끼운다. 발표와 관련된 작업이 아니거나 AI를 쓸 수 없으면 아무것도 하지 않는다 */
 export const addQuestions = (slot: HTMLElement, t: Task) => {
   const box = questionBox(t)
   if (box) void aiReady().then((on) => on && slot.isConnected && slot.before(box))
@@ -111,7 +111,7 @@ export const addQuestions = (slot: HTMLElement, t: Task) => {
 const questionBox = (t: Task): HTMLElement | null => {
   const task = planTask(t.id)
   const w = state.plan.works[t.id]
-  if (!task || !w || locked() || w.doer !== me().id || w.status === 'done') return null
+  if (!task || !w || locked() || w.status === 'done') return null
   if (task.role !== 'present' && !KINDS.includes(task.kind ?? '')) return null
 
   const key = `questions/${state.current}/${t.id}`

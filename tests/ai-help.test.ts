@@ -296,6 +296,7 @@ test('토론: 근거가 대화에 없거나 이미 있는 일은 버리고, 시�
       { title: '두 사람 말 이어 붙이기', kind: 'pm', role: 'pm', quote: '방문객 수를 받아야 할 것 같아요 포스터도 만들자' },
       { title: '자료 조사하기', kind: 'research_a', role: 'planning', quote: '방문객 수를 받아야' },
       { title: '모르는 종류', kind: 'dance', role: 'planning', quote: '포스터도 만들자' },
+      { title: '인쇄소에 전화하기', kind: 'quick', role: 'pm', quote: '포스터도 만들자' },
     ],
     decisions: [
       { text: '팀원 3의 의견대로 파란색으로 가요.', quote: '팀원 3님 의견대로 파란색으로 가요' },
@@ -306,6 +307,7 @@ test('토론: 근거가 대화에 없거나 이미 있는 일은 버리고, 시�
     ['방문객 수 요청하기', 'pm', STANDARD.interview_make.hours, '환'],
     ['포스터 만들기', 'design', STANDARD.poster.hours, '지원'],
     ['모르는 종류', 'planning', 2, '지원'],
+    ['인쇄소에 전화하기', 'pm', 1, '지원'],
   ])
   assert.deepEqual(r.decisions, [{ text: '지원님의 의견대로 파란색으로 가요.', quote: '지원님 의견대로 파란색으로 가요', who: '하늘' }])
 })
@@ -397,7 +399,9 @@ const through = async (body: object) => {
 }
 
 test('요청문: 토론에서 고르는 표와 분야가 앱의 표준 시간표와 똑같다', () => {
-  assert.deepEqual(prompt.chat.rules.filter((l) => l.startsWith('- ')), Object.entries(STANDARD).map(([k, s]) => `- ${k}: ${s.title} (${s.hours}시간)`), 'standard.ts를 고쳤으면 prompt.json의 kind 표도 고쳐 주세요')
+  const [quick, ...table] = prompt.chat.rules.filter((l) => l.startsWith('- '))
+  assert.match(quick, /^- quick: .*\(1시간\)$/)
+  assert.deepEqual(table, Object.entries(STANDARD).map(([k, s]) => `- ${k}: ${s.title} (${s.hours}시간)`), 'standard.ts를 고쳤으면 prompt.json의 kind 표도 고쳐 주세요')
   assert.ok(prompt.chat.rules.includes(`role: ${ROLES.map((r) => `${r.key}(${r.label})`).join(', ')}`), 'roles.ts를 고쳤으면 prompt.json의 role도 고쳐 주세요')
 })
 
