@@ -1,1 +1,54 @@
-/* AI가 읽은 결과 */
+/*
+ * AI가 읽은 결과의 모양 (aiRead.ts, aiCheck.ts).
+ * AI의 의견은 확인이 끝난 것이 아니다. 꽉 찬 칸은 완료에만 쓰고, 여기서는 점선과 빈 동그라미로 그린다.
+ */
+
+/* ---------- 누가 뽑은 목록인지, 두 목록 견주기 ---------- */
+.reader { display: grid; gap: 12px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 14px; line-height: 1.55; }
+.reader-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.reader-line .grow { flex: 1 1 200px; min-width: 0; }
+.reader-more { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.reader-more .switch { justify-self: start; }
+.reader-more dl { display: grid; gap: 6px; margin: 0; }
+.reader-more dl > div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
+.reader-more dt { color: var(--muted); }
+.reader-more dd { margin: 0; min-width: 0; }
+.reader-more p { margin: 0; font-size: 13px; }
+
+/* ---------- AI가 읽는 동안: 보낸 글을 한 줄씩 짚는다 ---------- */
+.ai-lines { display: grid; gap: 2px; margin: 0 0 10px; padding: 14px 12px; list-style: none; border-radius: 12px; background: var(--row); color: var(--muted); font-size: 14px; line-height: 1.8; }
+.ai-lines li { overflow: hidden; padding: 0 8px; border-radius: 6px; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---------- 확인하기 전에 AI가 먼저 살펴보기 ---------- */
+.ai-check { padding-right: 9px; font-size: 13.5px; outline: none; }
+.ai-check .grow { flex: 1; min-width: 0; }
+.ai-look { flex: 1 1 100%; display: grid; gap: 11px; min-width: 0; padding: 12px 14px; border: 1.5px dashed var(--frame); border-radius: 12px; font-size: 14px; line-height: 1.5; }
+.ai-look p, .ai-look ul { margin: 0; }
+.ai-look > p.muted { font-size: 13px; }
+.ai-look-top b { color: var(--cream); font-size: 15px; }
+.ai-look-top span { color: var(--amber); }
+.ai-look ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.ai-look li { display: flex; gap: 10px; }
+.ai-look li > i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border: 1.5px solid var(--c); border-radius: 5px; color: var(--c); font: 800 12px/1 var(--sans); }
+.ai-look li > span { min-width: 0; }
+.ai-look small { display: block; color: var(--muted); font-size: 13.5px; }
+.ai-look small b { color: var(--c); }
+.ai-look .yes { --c: var(--mint); }
+.ai-look .no { --c: var(--amber); }
+.ai-look .unsure { --c: var(--text); }
+.ai-busy { flex: 0 0 auto; width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--mint); border-radius: 50%; }
+
+@media (max-width: 560px) {
+  .reader-more .switch { justify-self: stretch; }
+  .reader-more .switch button { flex: 1; padding: 5px 6px; line-height: 1.3; }
+  .ai-wait #now { flex: 1 1 100%; order: -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-lines li { animation: ai-read calc(var(--n) * 0.45s) linear calc(var(--i) * 0.45s) infinite backwards; }
+  .ai-busy { animation: ai-spin 0.9s linear infinite; }
+}
+@keyframes ai-read {
+  0%, 30%, 100% { background: transparent; color: var(--muted); }
+  5%, 12% { background: color-mix(in srgb, var(--mint) 22%, transparent); color: var(--text); }
+}
+@keyframes ai-spin { to { transform: rotate(1turn); } }

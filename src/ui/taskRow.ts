@@ -1,3 +1,4 @@
+import { addAiCheck } from './aiCheck'
 import { esc, h, shortDay } from './dom'
 import { miniForm, openIn, proposeForm, removeEffect } from './votes'
 import { todayText } from '../core/dates'
@@ -165,6 +166,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     <div class="act slot"></div>
   `
   bindFiles(row)
+  addAiCheck(row, t.id)
 
   const slot = row.querySelector<HTMLElement>('.slot')!
   const boxes = [...row.querySelectorAll<HTMLInputElement>('.checklist input')]

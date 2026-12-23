@@ -33,9 +33,39 @@ npm run build    # 타입체크 + 프로덕션 빌드
 2. 설정은 `vercel.json` 을 읽어서 자동으로 채워지므로 그대로 Deploy
 3. 이후 `main` push → Production, 다른 브랜치/PR push → Preview URL 자동 생성
 
-> 환경변수는 아직 없음. 나중에 Supabase나 LLM API 키를 붙이면
+> 환경변수 없이도 배포된다. AI는 아래 [AI 연결하기](#ai-연결하기)를 본다. 나중에 Supabase 같은 것을 붙이면
 > Vercel 프로젝트 Settings → Environment Variables 에 넣고,
 > 클라이언트에서 쓸 값만 `VITE_` 접두사를 붙입니다 (접두사가 붙은 값은 번들에 그대로 노출되니 비밀키는 금지).
+
+## AI 연결하기
+
+AI는 두 가지를 돕는다. 안내문에서 할 일 · 날짜 · 제출 조건을 뽑고, 확인하기 전에 결과물을 먼저 살펴본다. **정하는 것은 늘 사람이다.** AI는 체크를 대신하지 않고, 누가 무엇을 맡을지는 AI가 아니라 계산으로 정한다.
+연결하지 않았거나 AI가 답하지 못하면 정해진 규칙으로 뽑고, 누가 뽑은 목록인지 화면에 적는다. `npm run dev`와 파일 하나로 묶은 시연판에는 서버 함수가 없어서 늘 규칙으로 뽑는다.
+
+브라우저 → `api/ai.js`(서버 함수) → [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) 순서로 묻는다.
+
+1. Vercel에 배포한다. 함수가 프로젝트의 신분증(OIDC)으로 묻기 때문에 **따로 넣을 열쇠가 없다**
+2. 팀에 AI Gateway 크레딧이 있어야 한다. 처음이면 Vercel의 AI Gateway 화면에서 결제 수단을 등록해야 무료 크레딧이 열린다. 쓸 수 있는 금액(Budget)도 여기서 정해 둔다
+3. 배포한 주소의 `/api/ai`를 열어 `{"ready":true}`가 나오는지 보고, 새 프로젝트를 하나 만들어 본다
+
+| 환경 변수 (모두 안 넣어도 된다) | 쓰임 |
+| --- | --- |
+| `AI_MODEL` | 다른 모델을 쓸 때. 기본값은 `api/ai.js`의 `DEFAULT_MODEL` |
+| `AI_GATEWAY_API_KEY` | OIDC 대신 열쇠로 물을 때 |
+| `AI_BASE_URL` | 시험할 때 가짜 AI의 주소 |
+
+열쇠는 Vercel의 환경 변수에만 넣는다. 저장소에도, `VITE_`로 시작하는 변수에도 넣지 않는다.
+
+AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
+
+| `reason` | 까닭 |
+| --- | --- |
+| `not-ready` | OIDC가 꺼져 있거나 열쇠가 틀림 |
+| `no-credit` | 크레딧을 다 썼거나 결제 수단을 등록하지 않음 |
+| `too-many` | 한 곳에서 10분에 20번을 넘게 물었거나 AI Gateway의 한도에 걸림 |
+| `too-slow`, `failed` | 45초 안에 답이 없음, 모델 이름이 틀렸거나 AI가 잘못 답함 |
+
+이름 · 학번 · 연락처는 브라우저에서 가리고, 연락처는 서버에서 한 번 더 가린다. 안내문은 8,000자, 글 파일(txt · md · csv · json)은 6,000자까지만 보내고, 파일 이름은 보내지 않는다. 링크 안이나 PDF · PPT · 한글 파일은 AI가 보지 못하고, 화면에도 그렇게 적는다.
 
 ## 화면 흐름
 
@@ -45,7 +75,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
   ├─ 지금 답할 것(확인 · 찬반 · 도움 · 맡을 사람 찾기) · 내 할 일 · 프로젝트 · 최근 활동
   ├─ 프로젝트: 내 할 일 · 전체 작업 · 팀 · 자료실 · 토론
   │            모두 끝나면 제출했다고 알리기 → 다른 팀원이 확인하고 마치기 → 조건을 채운 팀원에게 트로피
-  ├─ + 새 프로젝트: 팀원과 안내문 → 날짜 · 제출 조건 · 할 일 확인(한 묶음씩) → 역량 테스트(한 문제씩) → 기피 업무 게임 → 배정과 이유 → 시작
+  ├─ + 새 프로젝트: 팀원과 안내문 → (AI가 읽기) → 날짜 · 제출 조건 · 할 일 확인(한 묶음씩) → 역량 테스트(한 문제씩) → 기피 업무 게임 → 배정과 이유 → 시작
   │                 (게임처럼 나누기를 고르면 역량 테스트를 건너뛴다)
   └─ 캠퍼스 입장: 지도를 걸어서 작업실이나 내 방 문으로 간다 (프로젝트 화면에서는 작업실로 바로 들어간다)
        ├─ 작업실: 공간(세계관) · 내 할 일 · 팀 · 채팅 · 옷장 · 시점
@@ -69,6 +99,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | --- | --- |
 | 프로젝트마다 함께할 사람 고르기 (2~7명, 별명만) | `src/ui/landing.ts` |
 | 안내문에서 할 일 뽑기, 안내문에 섞인 지시문 거르기 | `src/core/brief.ts`, `src/ui/brief.ts` |
+| AI가 안내문을 읽기, 규칙으로 뽑은 것과 견주고 바꾸기 | `api/ai.js`, `src/ai/client.ts`, `src/ai/reading.ts`, `src/ui/aiRead.ts` |
 | 최종 제출 · 중간 일정 · 발표를 시각까지 나눠 읽고, 제출일이 헷갈리면 묻기 | `src/core/dates.ts` |
 | 분량 · 파일 이름 · 출처 같은 제출 조건을 안내문의 말 그대로 남기기 | `src/core/terms.ts` |
 | 이름, 학번, 전화번호, 이메일 가리기 | `src/core/safety.ts` |
@@ -83,6 +114,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 대시보드: 모든 프로젝트의 답할 것, 할 일, 최근 활동 | `src/ui/dashboard.ts` |
 | 프로젝트 하나 관리: 날짜, 안내문 다시 보기, 제출 확인, 마치기 | `src/ui/project.ts` |
 | 파일 · 링크 · 메모로 내기 → 이어받는 사람이 조건을 하나씩 체크 → 진척도 | `src/core/progress.ts`, `src/ui/taskRow.ts` |
+| 확인하기 전에 AI가 결과물을 먼저 살펴보기 (참고만 하고, 체크는 사람이 한다) | `src/core/check.ts`, `src/ui/aiCheck.ts` |
 | 진척도 요약, 단계별·사람별로 보는 칸, 대시보드 카드의 게이지 | `src/ui/progress.ts`, `src/ui/progress.css` |
 | 지금 누구 차례인지, 늦은 사람이 누구인지 | `turnOf()` in `src/core/progress.ts`, `lateOf()` in `src/state/store.ts` |
 | 팀 제안과 찬반: 작업 지우기 · 되살리기 · 넘기기, 날짜 바꾸기, 프로젝트 지우기 | `src/core/vote.ts`, `src/ui/votes.ts` |
@@ -153,11 +185,13 @@ npm run build    # 타입체크 + 프로덕션 빌드
 ## 구조
 
 ```
+api/ai.js             AI에게 묻는 서버 함수 (Vercel)
 src/
 ├─ main.ts            화면 라우팅과 단축키
 ├─ style.css          기본 스타일
 ├─ assets/            그림과 글꼴
 ├─ core/              화면 없이 돌아가는 규칙 (배정, 진척도, 경험치, 세계관, 방 배치 등)
+│  └─ prompt.json     AI에게 보내는 요청문과 길이 한도. 서버 함수도 이것을 읽는다
 ├─ state/
 │  ├─ types.ts        도메인 타입
 │  ├─ roles.ts        역할 7종 정의
@@ -168,6 +202,7 @@ src/
 │  ├─ save.ts         브라우저 저장
 │  └─ mock.ts         데모용 팀원
 ├─ ai/assign.ts       일이 몰렸는지 보기
+├─ ai/client.ts       서버 함수에 묻기 · ai/reading.ts  규칙과 AI가 뽑은 두 목록
 ├─ scene/
 │  ├─ space.ts        3D 공간 전체: 장소 전환, 캐릭터, 카메라
 │  ├─ world.ts        three.js 씬·조명·렌더 루프
@@ -184,6 +219,7 @@ src/
 │  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
 └─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
+                      aiRead(AI가 안내문 읽기) · aiCheck(AI가 먼저 살펴보기) · ai.css
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
@@ -192,10 +228,9 @@ tests/                npx tsx --test tests/*.test.ts
 
 ## 아직 안 된 것
 
-- [ ] **AI 연결** — 앱이 AI를 직접 부르지 않는다. 할 일, 날짜, 제출 조건은 정해진 규칙으로 뽑고, ChatGPT나 Claude의 답변을 붙여 넣으면 검사해서 반영한다 (`readAiAnswer()`). 배정은 AI가 아니라 계산으로 한다
 - [ ] **함께 쓰기** — 이 브라우저에만 저장돼서 두 사람이 같은 프로젝트를 볼 수 없다. 서버를 붙일 때는 `src/state/save.ts`를 바꾼다
 - [ ] 초대 코드로 입장 — 나를 뺀 팀원은 가상 팀원이고, `보는 사람`과 `시연 도구`로 움직인다
-- [ ] 결과물을 AI가 제출 조건과 맞춰 보기 — 지금은 사람이 하나씩 체크한다
+- [ ] AI가 PDF · PPT · 한글 파일과 링크 안을 읽기 — 지금은 메모와 짧은 글 파일만 읽는다
 - [ ] `design-reference/`에만 있는 것 — 실내 가구 80종, 섬 이동 애니메이션, 음악 감상 방은 아직 앱에 연결하지 않았다
 - [ ] 내 방의 수조, 오락기, 피아노, 받침대, 카펫, 트로피를 그림으로 바꾸기 — 지금은 상자를 쌓은 모양이다
 - [ ] 팀원이 빠지거나 들어왔을 때 남은 일을 한꺼번에 다시 나누기 — 지금은 작업마다 넘겨받는다

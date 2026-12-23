@@ -9,6 +9,8 @@ import type { Person, PlanTask } from './types'
 export interface Plan {
   /** 개인정보를 가린 안내문. 원문은 들고 있지 않는다 */
   brief: string
+  /** 할 일을 뽑은 쪽. 없으면 정해진 규칙이다 */
+  reader?: 'ai'
   notes: string[]
   tasks: PlanTask[]
   /** 안내문에 적힌 제출 조건 */

@@ -1,8 +1,10 @@
+import { openBrief } from './aiRead'
 import { esc, h } from './dom'
+import { aiReady } from '../ai/client'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
-import { go, goHome, quest, state } from '../state/store'
+import { goHome, quest, state } from '../state/store'
 import type { AppState } from '../state/types'
 import { worldPicker } from './worlds'
 
@@ -49,7 +51,7 @@ export const renderLanding = (): HTMLElement => {
         <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
       <p class="muted" style="font-size:12px;margin:14px 0 0">
-        데모 버전이라 나를 뺀 팀원은 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.
+        데모 버전이라 나를 뺀 팀원은 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.<span id="aiNote"></span>
       </p>
     </section>
   `
@@ -96,7 +98,12 @@ export const renderLanding = (): HTMLElement => {
     error.hidden = true
   }
 
-  root.querySelector<HTMLButtonElement>('#start')!.onclick = () => {
+  void aiReady().then((on) => {
+    if (on) root.querySelector('#aiNote')!.textContent = ' 가린 안내문은 AI에게 보내서 할 일을 뽑아요.'
+  })
+
+  const start = root.querySelector<HTMLButtonElement>('#start')!
+  start.onclick = () => {
     const name = root.querySelector<HTMLInputElement>('#pname')!.value.trim()
     if (quest().team.length < 2) {
       error.textContent = '함께할 사람을 한 명 이상 골라 주세요.'
@@ -104,14 +111,16 @@ export const renderLanding = (): HTMLElement => {
       return
     }
     if (name) state.project.name = name
-    if (brief.value !== state.plan.brief || !state.plan.tasks.length) readBrief(brief.value)
+    const fresh = brief.value !== state.plan.brief || !state.plan.tasks.length
+    if (fresh) readBrief(brief.value)
     if (!state.plan.tasks.length) {
       error.textContent = state.plan.notes[0] ?? '과제 안내문을 넣어 주세요.'
       error.hidden = false
       brief.focus()
       return
     }
-    go('brief')
+    start.disabled = true
+    void openBrief(fresh)
   }
 
   return root

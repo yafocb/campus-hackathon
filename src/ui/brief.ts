@@ -1,10 +1,12 @@
+import { readerBox, waitView } from './aiRead'
 import { dday, esc, h, stepBar } from './dom'
+import { usePasted } from '../ai/reading'
 import { buildPrompt } from '../core/brief'
 import { DATE_NAMES, LAST_TIME, todayText, type DateKind } from '../core/dates'
 import { dropTask, type Plan } from '../core/plan'
 import { POINTS } from '../core/terms'
 import type { PlanTask } from '../core/types'
-import { ADDED, applyAnswer } from '../state/project'
+import { ADDED } from '../state/project'
 import { ROLES, roleMeta } from '../state/roles'
 import { dateOf, daysLeft, go, state, uid } from '../state/store'
 import type { RoleKey } from '../state/types'
@@ -28,6 +30,8 @@ const evidence = (text: string) =>
  * 근거 문장을 함께 보여 주고, 제출일이 없거나 헷갈리면 지어내지 않고 묻는다.
  */
 export const renderBrief = (): HTMLElement => {
+  const wait = waitView()
+  if (wait) return wait
   const root = h('div', { class: 'overlay' })
   let message = ''
   let aiOpen = false
@@ -84,7 +88,7 @@ export const renderBrief = (): HTMLElement => {
       }).join('')}</div>
       <details class="fold" ${aiOpen ? 'open' : ''}>
         <summary>ChatGPT나 Claude로 다시 뽑기</summary>
-        <p class="muted">지금은 정해진 규칙으로 뽑아요. 요청문을 AI에게 보내고 답변을 붙여 넣으면 그 결과로 바꿔요.</p>
+        <p class="muted">요청문을 AI에게 보내고 답변을 붙여 넣으면 그 결과로 바꿔요.</p>
         <label class="field"><span>AI에게 보낼 안내문. 이름이나 연락처가 남아 있으면 지워 주세요</span><textarea id="safe" rows="4">${esc(plan.brief)}</textarea></label>
         <button class="btn sm" id="copy">1. 요청문 복사</button>
         <label class="field" style="margin-top:12px"><span>2. AI의 답변</span><textarea id="answer" rows="4">${esc(answer)}</textarea></label>
@@ -165,6 +169,10 @@ export const renderBrief = (): HTMLElement => {
       </section>
     `
     message = ''
+    if (!step) root.querySelector('.lede')!.after(readerBox(() => {
+      steps.delete(state.plan)
+      draw()
+    }))
     if (moved) root.querySelector('h2')!.focus()
 
     const on = <T extends HTMLElement>(q: string, fn: (el: T) => void) => root.querySelectorAll<T>(q).forEach(fn)
@@ -255,7 +263,7 @@ export const renderBrief = (): HTMLElement => {
     on('#apply', (el) => {
       el.onclick = () => {
         try {
-          applyAnswer(answer)
+          usePasted(answer)
           answer = ''
           aiOpen = false
         } catch (e) {
