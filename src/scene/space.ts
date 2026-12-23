@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { aiReady } from '../ai/client'
 import { roleMeta } from '../state/roles'
 import { canUse, DONE_TEXT, emote, EMOTES, emotes, levelNews, lookFor as memberLook, roomSizeOf, suitOf } from '../state/growth'
 import { setStatus } from '../state/project'
@@ -227,15 +228,26 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   const showMyTask = (task?: ReturnType<typeof myTask>) => {
     if (!task) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const row = document.querySelector<HTMLElement>(`.window [data-task="${task.id}"]`)
-        if (!row) return
-        row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
-        row.classList.remove('lit')
-        void row.offsetWidth // 강조 애니메이션을 다시 시작시킨다
-        row.classList.add('lit')
-        setTimeout(() => row.classList.remove('lit'), 1800)
+    /** 창이 다 그려진 뒤에 그 작업 줄을 찾는다 */
+    const later = (then: (row: HTMLElement) => void) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const row = document.querySelector<HTMLElement>(`.window [data-task="${task.id}"]`)
+          if (row) then(row)
+        }),
+      )
+    const center = (row: HTMLElement) => row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+    later((row) => {
+      center(row)
+      row.classList.remove('lit')
+      void row.offsetWidth // 강조 애니메이션을 다시 시작시킨다
+      row.classList.add('lit')
+      setTimeout(() => row.classList.remove('lit'), 1800)
+    })
+    // 들어와서 처음 앉으면 AI 단추가 조금 늦게 끼어들어 줄이 아래로 밀린다. 아직 짚어 주는 중이면 다시 가운데로 맞춘다
+    void aiReady().then(() =>
+      later((row) => {
+        if (row.classList.contains('lit')) center(row)
       }),
     )
   }
