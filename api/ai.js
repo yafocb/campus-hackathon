@@ -38,11 +38,11 @@ const MAX_BODY = 200_000
 
 const { limits } = prompt
 
-const json = (status, body) =>
+export const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 /** 답하지 않는 까닭. 화면에 띄울 말은 src/ai/client.ts에서 정한다. last면 다음 AI에게도 묻지 않는다 */
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(status, reason, last = false) {
     super(reason)
     this.status = status
@@ -64,7 +64,7 @@ const bazeUrl = (host) => {
  * 누구에게 어떤 열쇠로 물을지, 물을 차례대로. 열쇠가 하나도 없으면 빈 목록이다. 열쇠는 기록하거나 돌려주지 않는다.
  * AI Gateway의 열쇠는 직접 넣은 것, Vercel이 요청마다 붙여 주는 신분증(OIDC), 개발할 때 내려받은 신분증 순서로 찾는다.
  */
-const sourcesOf = (request) => {
+export const sourcesOf = (request) => {
   const { env } = process
   const given = (...names) => names.map((name) => env[name]?.trim()).find(Boolean)
   return [
@@ -82,7 +82,7 @@ const sourcesOf = (request) => {
 }
 
 /** 다른 사이트의 화면에서 보낸 요청인지 */
-const fromElsewhere = (request) => {
+export const fromElsewhere = (request) => {
   const origin = request.headers.get('origin')
   if (!origin) return false
   const here = [new URL(request.url).host, request.headers.get('host'), request.headers.get('x-forwarded-host')]
@@ -112,7 +112,7 @@ const PRIVATE = [
 ]
 
 /** 글을 가리고, 자료를 감싼 표시를 자료 안에서 닫지 못하게 한다 */
-const clean = (text) =>
+export const clean = (text) =>
   PRIVATE.reduce((t, [find, to]) => t.replace(find, to), text)
     .replace(/<\s*\/?\s*(?:안내문|작업|조건|결과물|계산결과|질문|과제|발표내용|이미있는일|토론)\s*>/g, '')
 
@@ -255,7 +255,7 @@ const askOne = async ({ by, url, token, model, least }, job, signal) => {
 }
 
 /** 차례대로 묻고 처음 온 답을 쓴다. 아무도 답하지 못하면 맨 처음 물은 AI의 까닭을 알린다 */
-const askAi = async (sources, job) => {
+export const askAi = async (sources, job) => {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), WAIT)
   let why
