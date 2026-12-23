@@ -18,12 +18,12 @@ const COS_ISO = Math.cos(ISO)
  * 책상마다 눈으로 맞춘 값. 크면 떠 보이고, 작으면 상반신이 가려진다.
  */
 const SIT_LIFT: Record<string, [number, number]> = {
-  modern: [0.85, 1.65],
-  fantasy: [1.2, 1.75],
-  steam: [1.4, 1.7],
-  cyber: [1.4, 1.65],
-  sf: [1.45, 1.75],
-  cafe: [0.85, 1.65],
+  modern: [0.85, 0.43],
+  fantasy: [0.9, 1.5],
+  steam: [0.9, 0.45],
+  cyber: [0.9, 1.2],
+  sf: [0.9, 1.2],
+  cafe: [0.85, 0.5],
 }
 
 /** 세계관별 색 7개 [어두움, 벽돌, 중간, 밝음, 하늘, 강조, 깊음] */

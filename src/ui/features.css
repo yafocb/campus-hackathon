@@ -87,6 +87,9 @@
 button.title { cursor: pointer; }
 button.title:hover { color: var(--mint); }
 .task.done .title { text-decoration: line-through; color: var(--muted); }
+/* 책상에 앉을 때 지금 하는 작업을 잠깐 짚어 주는 강조. seat.lit과 같은 테·색을 쓰고, 입력 방식과 상관없이 보인다 */
+.task { transition: box-shadow 0.45s ease; }
+.task.lit { box-shadow: 0 0 0 2px var(--amber); border-radius: 10px; }
 .mint { color: var(--mint); }
 .adder { padding: 4px 0; }
 .adder .link { color: var(--muted); text-decoration: none; }

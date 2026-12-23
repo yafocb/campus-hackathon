@@ -128,7 +128,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     ${canCancelAccept(t.id) ? '<div class="act"><span class="muted">내가 확인했어요.</span> <button class="btn sm ghost" data-act="undo">확인 취소</button></div>' : ''}
     ${judging ? `<div class="act"><button class="btn sm" data-act="judge">다른 팀원에게 판단 맡기기</button> <span class="muted">두 번 넘게 되돌아왔어요. 의견이 다르면 다른 팀원이 정해요.</span></div>` : ''}`
 
-  const row = h('div', { class: `task ${w.status === 'done' ? 'done' : ''}` })
+  const row = h('div', { class: `task ${w.status === 'done' ? 'done' : ''}`, 'data-task': t.id })
   row.innerHTML = `
     <i class="mark ${w.status}" title="${label}" aria-label="${label}">${mark}</i>
     <button class="title" data-act="fold" aria-expanded="${!brief}">${esc(t.title)}</button>
