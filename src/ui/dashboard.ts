@@ -1,5 +1,6 @@
 import { ago, dayText, dday, esc, h, pct } from './dom'
 import { portrait } from './portrait'
+import { enterCampus } from './campus'
 import { bindVotes, motionText, voteButtons } from './votes'
 import { round1 } from '../core/fair'
 import { backOf } from '../core/progress'
@@ -8,7 +9,7 @@ import { worldOf } from '../core/worlds'
 import { levelNews } from '../state/growth'
 import { answerHelp, extendTask, newProject, offerHelp, resetAll, startEmpty, takeTask } from '../state/project'
 import {
-  daysLeft, dueDay, enterSpace, goHome, inbox, lateOf, lookAs, me, memberById, openProject, overallProgress, profileOf, recent,
+  daysLeft, dueDay, enterSpace, go, goHome, inbox, lateOf, lookAs, me, memberById, openProject, overallProgress, profileOf, recent,
   startedQuests, state, teamOf, todos, within, type Ask, type Todo,
 } from '../state/store'
 import type { Quest } from '../state/types'
@@ -24,10 +25,13 @@ export const topBar = (): HTMLElement => {
     <span class="spacer"></span>
     <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
       .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
-    <button class="btn primary" id="space">3D 공간 입장${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
+    <button class="btn sm" id="logout">로그아웃</button>
+    <button class="btn primary" id="space">${state.screen === 'home' ? '캠퍼스 입장' : '작업실 입장'}${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
   `
   bar.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', goHome)
-  bar.querySelector<HTMLButtonElement>('#space')!.onclick = () => enterSpace()
+  // 메인에서는 홈 섬(캠퍼스 지도)으로, 그 밖에서는 바로 작업실로 들어간다
+  bar.querySelector<HTMLButtonElement>('#space')!.onclick = state.screen === 'home' ? enterCampus : () => enterSpace()
+  bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => go('login')
   bar.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   return bar
 }

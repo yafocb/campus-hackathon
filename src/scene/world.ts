@@ -3,7 +3,8 @@ import type { Mood } from './worlds'
 
 export interface World {
   scene: THREE.Scene
-  camera: THREE.PerspectiveCamera
+  /** 비스듬히 내려다보는 직교(아이소메트릭) 카메라. 틀 크기는 space.ts가 매 프레임 맞춘다 */
+  camera: THREE.OrthographicCamera
   renderer: THREE.WebGLRenderer
   /** 매 프레임 호출될 콜백 등록 */
   onFrame: (fn: (dt: number) => void) => void
@@ -16,23 +17,20 @@ export interface World {
   stop: () => void
 }
 
-/** 화면의 몇 픽셀을 한 점으로 그릴지. 폰은 화면이 작아서 덜 뭉갠다 */
-const PIXEL = { pc: 2, phone: 1.5 }
-
 export const createWorld = (mount: HTMLElement): World => {
   const scene = new THREE.Scene()
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200)
+  // 직교 카메라. 틀(top/right/left/bottom)은 space.ts가 화면과 방 크기에 맞춰 바꾼다
+  const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200)
   camera.position.set(0, 12, 14)
 
-  // 폰에서는 해상도와 그림자 품질을 낮춘다 (3x 디스플레이를 그대로 그리면 프레임이 떨어짐)
+  // 폰에서는 그림자 품질을 낮춘다
   const mobile = matchMedia('(hover: none)').matches || innerWidth < 860
 
-  // 시안의 픽셀 느낌을 내려고 작게 그린 뒤 또렷하게 키운다 (style: image-rendering). 폰에서도 가볍다
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(1 / (mobile ? PIXEL.phone : PIXEL.pc))
+  renderer.setPixelRatio(1)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = mobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = mobile ? THREE.BasicShadowMap : THREE.PCFShadowMap
   mount.appendChild(renderer.domElement)
 
   const air = new THREE.HemisphereLight('#ffffff', '#000000', 1)
@@ -69,10 +67,6 @@ export const createWorld = (mount: HTMLElement): World => {
   const resize = () => {
     const w = mount.clientWidth || innerWidth
     const h = mount.clientHeight || innerHeight
-    camera.aspect = w / h
-    // 세로 화면에서는 좌우가 너무 잘리지 않게 넓게 본다
-    camera.fov = camera.aspect < 0.8 ? 58 : 45
-    camera.updateProjectionMatrix()
     renderer.setSize(w, h, false)
   }
   resize()
@@ -93,7 +87,7 @@ export const createWorld = (mount: HTMLElement): World => {
     return {
       x: (p.x * 0.5 + 0.5) * renderer.domElement.clientWidth,
       y: (-p.y * 0.5 + 0.5) * renderer.domElement.clientHeight,
-      visible: p.z < 1,
+      visible: Math.abs(p.z) <= 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1,
     }
   }
 

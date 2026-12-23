@@ -120,8 +120,11 @@ export interface Quest {
   finishedAt?: number
 }
 
-/** home은 대시보드(메인), project는 프로젝트 하나를 관리하는 화면, workspace는 3D 공간 */
-export type Screen = 'home' | 'project' | 'landing' | 'brief' | 'survey' | 'game' | 'assign' | 'workspace'
+/**
+ * login은 닉네임 로그인(관문), home은 대시보드(메인), project는 프로젝트 하나를 관리하는 화면,
+ * campus는 홈 섬(캠퍼스 지도)에서 포털로 공간을 고르는 화면, workspace는 3D 공간
+ */
+export type Screen = 'login' | 'home' | 'project' | 'landing' | 'brief' | 'survey' | 'game' | 'assign' | 'campus' | 'workspace'
 
 /** mode부터 chat까지와 members는 지금 연 프로젝트의 것을 그대로 가리킨다 */
 export interface AppState extends Pick<Quest, 'mode' | 'project' | 'plan' | 'chat'> {

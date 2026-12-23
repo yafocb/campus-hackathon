@@ -15,7 +15,7 @@ import {
   submitTask,
 } from '../src/state/project'
 import {
-  allTasks, contribution, enterSpace, inbox, leaveSpace, locked, lookAs, me, openProject, overallProgress, profileOf, quest, recent,
+  allTasks, contribution, enterSpace, goHome, inbox, locked, lookAs, me, openProject, overallProgress, profileOf, quest, recent,
   reviewers, startedQuests, state, todos, worldHere,
 } from '../src/state/store'
 
@@ -249,7 +249,7 @@ test('세계관: 시안의 6종, 프로젝트와 내 방에 따로 고른다', (
   setRoomWorld('sf')
   assert.equal(worldHere().id, 'sf')
   assert.equal(quest().project.world, 'cyber')
-  leaveSpace()
+  goHome()
   throwAway()
 })
 

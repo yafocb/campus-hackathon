@@ -314,20 +314,14 @@ export const openProject = (id = state.current) => {
   go('project')
 }
 
-/** 3D 공간에서 나갈 때 돌아갈 곳 */
-let from: Screen = 'home'
-
 /** 3D 공간으로 간다. 시작한 프로젝트가 없으면 내 방만 열려 있다 */
 export const enterSpace = (place: AppState['place'] = joined() ? 'office' : 'room', host = me().id) => {
-  if (state.screen !== 'workspace') from = state.screen
   // 장소를 옮기면 창을 닫아 공간부터 보여 준다
   if (state.screen !== 'workspace' || state.place !== place) state.panel = null
   state.place = place
   state.host = host
   go('workspace')
 }
-
-export const leaveSpace = () => (from === 'project' && joined() ? openProject() : goHome())
 
 /** 3D 작업실에서 다른 프로젝트로 바꾼다 */
 export const switchOffice = (id: string) => {

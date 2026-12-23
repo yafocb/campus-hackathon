@@ -1,3 +1,4 @@
+import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, roomPanel, trophyPanel } from './growth'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
@@ -5,7 +6,7 @@ import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
 import { setWorld } from '../state/project'
 import {
-  daysLeft, emit, enterSpace, inbox, joined, leaveSpace, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
+  daysLeft, emit, enterSpace, goHome, inbox, joined, lookAs, me, memberById, nextView, overallProgress, quest, setPanel, startedQuests, state,
   switchOffice, VIEW_NAMES, worldHere,
 } from '../state/store'
 import type { AppState } from '../state/types'
@@ -43,7 +44,8 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
   const hud = h('div', { class: 'hud' })
   hud.innerHTML = `
     <div class="hud-l">
-      <button class="frame" id="leave">← 나가기</button>
+      <button class="frame" id="leave">← 나가기 <kbd>Esc</kbd></button>
+      <button class="frame" id="toMain">메인 <kbd>H</kbd></button>
       <button class="frame" id="here" aria-label="${esc(land.place)}, 공간 바꾸기"><i class="ico cup"></i>${esc(land.place)}<i class="caret"></i></button>
       ${started && office ? `<label class="frame"><i class="dot"></i><select id="quest" aria-label="프로젝트">${startedQuests()
         .map((q) => `<option value="${q.id}" ${q.id === state.current ? 'selected' : ''}>${esc(q.project.name)}</option>`)
@@ -59,7 +61,8 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
         .join('')}</select></label>
     </div>`
   const click = (el: HTMLElement, q: string, fn: () => void) => el.querySelector<HTMLButtonElement>(q)?.addEventListener('click', fn)
-  click(hud, '#leave', leaveSpace)
+  click(hud, '#leave', backToCampus)
+  click(hud, '#toMain', goHome)
   click(hud, '#here', () => setPanel('space'))
   hud.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   hud.querySelector<HTMLSelectElement>('#quest')?.addEventListener('change', (e) => switchOffice((e.target as HTMLSelectElement).value))

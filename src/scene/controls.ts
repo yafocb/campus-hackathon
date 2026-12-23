@@ -7,15 +7,19 @@ export interface Input {
   run: boolean
   /** 상호작용 키(E / 조이스틱 탭)가 눌린 프레임인지 */
   consumeInteract: () => boolean
+  /** 눌린 키와 조이스틱 상태를 모두 비운다 (장소를 옮기거나 패널을 열 때) */
+  reset: () => void
   attachJoystick: (el: HTMLElement) => void
 }
 
-export const createInput = (): Input => {
+/** active가 주어지면 그 함수가 false를 돌려줄 때(화면 밖·패널 열림) 입력을 받지 않는다 */
+export const createInput = (active: () => boolean = () => true): Input => {
   const keys = new Set<string>()
   let interact = false
   const stick = { x: 0, z: 0 }
 
   addEventListener('keydown', (e) => {
+    if (!active()) return
     // 글을 쓰거나 값을 고르는 중에는 캐릭터를 움직이지 않는다
     if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault()
@@ -28,24 +32,32 @@ export const createInput = (): Input => {
 
   const input: Input = {
     get x() {
+      if (!active()) return 0
       let v = stick.x
       if (keys.has('KeyA') || keys.has('ArrowLeft')) v -= 1
       if (keys.has('KeyD') || keys.has('ArrowRight')) v += 1
       return Math.max(-1, Math.min(1, v))
     },
     get z() {
+      if (!active()) return 0
       let v = stick.z
       if (keys.has('KeyW') || keys.has('ArrowUp')) v -= 1
       if (keys.has('KeyS') || keys.has('ArrowDown')) v += 1
       return Math.max(-1, Math.min(1, v))
     },
     get run() {
-      return keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.z) > 0.95
+      return active() && (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.z) > 0.95)
     },
     consumeInteract() {
       const was = interact
       interact = false
       return was
+    },
+    reset() {
+      keys.clear()
+      interact = false
+      stick.x = 0
+      stick.z = 0
     },
     attachJoystick(el) {
       const knob = el.querySelector<HTMLElement>('.knob')!
