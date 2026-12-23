@@ -46,7 +46,7 @@ const projectPage = (): HTMLElement => {
   head.innerHTML = `
     <span class="pic w-${world.id}"></span>
     <h1>${esc(q.project.name)}</h1>
-    <p class="where">${esc(world.place)}</p>
+    <p class="where dyed">${esc(world.place)}</p>
     ${overview(q)}
     <div class="slot"></div>
     <div class="extras"><p class="muted">${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<span>${DATE_NAMES[d.kind as 'mid' | 'talk']} ${shortDay(d.day)} ${d.time}</span>`).join('')}<span>초대 코드 <b class="mono">${q.project.inviteCode}</b></span></p></div>`

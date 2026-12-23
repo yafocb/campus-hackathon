@@ -4,7 +4,7 @@ import { portrait } from './portrait'
 import { taskRow } from './taskRow'
 import { DATE_NAMES } from '../core/dates'
 import { round1 } from '../core/fair'
-import type { Phase } from '../core/progress'
+import { hoursOf, type Phase } from '../core/progress'
 import type { PlanTask } from '../core/types'
 import {
   allDone, allTasks, daysLeft, dueDay, dueTime, emit, goneOf, lateOf, locked, me, memberById, movers, overallProgress, phase, planned, quest, state,
@@ -65,6 +65,12 @@ export const gauge = (q: Quest = quest(), tasks: PlanTask[] = q.plan.tasks, smal
     .flatMap(([p, list]) => list.map((t) => `<i class="ph-${p}${scale?.plus(t) ? ' plus' : ''}" style="--w:${size(t)}" title="${esc(t.title)}${scale ? ` ${round1(size(t))}점` : ''} · ${LOOKS[p][1]}"></i>`)).join('')}</span>`
 }
 
+/** 퍼센트가 무엇의 몇 퍼센트인지. 작업 수로 센 것과 다르게 보일 수 있어서 시간을 함께 적는다 */
+export const basis = (q: Quest = quest()): string => {
+  const { done, all } = hoursOf(q.plan.tasks, q.plan.works)
+  return `${all}시간 중 ${done}시간`
+}
+
 /* ---------------- 맨 위 요약 ---------------- */
 
 /** 색과 기호의 뜻, 그리고 작업 수 */
@@ -107,7 +113,7 @@ export const overview = (q: Quest = quest()): string => {
   const plan = locked(q) ? 0 : planned(q)
   const n = doneCount(q, tasks)
   return `<div class="hero">
-      <p class="big"><b id="progress">${pct(overallProgress(q))}</b><span>${n === tasks.length ? `작업 ${n}개 <strong>모두 끝</strong>` : `작업 ${tasks.length}개 중 <strong>${n}개</strong> 끝`}</span></p>
+      <p class="big"><b id="progress">${pct(overallProgress(q))}</b><span>${n === tasks.length ? `작업 ${n}개 <strong>모두 끝</strong>` : `작업 ${tasks.length}개 중 <strong>${n}개</strong> 끝 <span class="basis"><i>·</i> ${basis(q)}</span>`}</span></p>
       <p class="until">${q.finishedAt ? '' : `<b class="dday ${daysLeft(q) <= 3 ? 'urgent' : ''}">${dday(daysLeft(q))}</b>`}<span>${DATE_NAMES.final} ${shortDay(dueDay(q))} ${dueTime(q)}
         ${locked(q) ? '' : '<button class="link" id="due">바꾸기</button>'}</span></p>
     </div>
@@ -120,7 +126,7 @@ export const overview = (q: Quest = quest()): string => {
 export const cardOverview = (q: Quest): string => {
   const { tasks } = q.plan
   const care = byPhase(q, tasks).filter(([p]) => p === 'late' || p === 'review' || p === 'open')
-  return `<span class="sum"><strong class="rate-now">${pct(overallProgress(q))}</strong><span class="muted count-now">${tasks.length}개 중 ${doneCount(q, tasks)}개 끝</span>
+  return `<span class="sum"><strong class="rate-now" title="${basis(q)} 끝">${pct(overallProgress(q))}</strong><span class="muted count-now">${tasks.length}개 중 ${doneCount(q, tasks)}개 끝</span>
     ${gauge(q)}
     <span class="care">${care.map(([p, list]) => `<span class="ph-${p}">${sign(p)}${LOOKS[p][1]} ${list.length}</span>`).join('') || `<span class="ph-done">${sign('done')}${allDone(q) ? '모두 끝' : '늦은 작업 없음'}</span>`}</span></span>`
 }

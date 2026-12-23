@@ -132,6 +132,8 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 단톡방에 알릴 글, 기여 기록 복사 | `src/ui/share.ts` |
 | 일이 몰린 본인에게 도움 요청 권하기 (끝낸 일까지 합쳐서 비교) | `src/ai/assign.ts` |
 | 이 브라우저에 저장 (새로고침해도 유지) | `src/state/save.ts` |
+| 둘러보기용 예시라고 알리기, 예시 지우고 시작하기 | `src/ui/demoNote.ts` |
+| 밝은 화면과 어두운 화면 (고른 것은 이 기기에 남는다. 3D와 지도는 늘 어둡다) | `src/ui/theme.ts`, `src/state/prefs.ts` |
 
 ### 성장과 3D 공간
 
@@ -190,6 +192,8 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 바꿀 것 | 위치 |
 | --- | --- |
 | 색, 글꼴, 버튼, 메뉴, 창 (UI 에셋) | `src/ui/theme.css` |
+| 밝은 화면의 색. `theme.css`와 같은 이름의 값만 바꾼다 | `src/ui/light.css` |
+| 손가락과 마우스로 누르는 크기 | `src/ui/touch.css` |
 | 캐릭터 동작 그림 | `src/assets/people/` ([칸 규격](src/assets/README.md)) |
 | 세계관의 색과 이름 | `src/core/worlds.ts` |
 | 세계관마다 바닥과 가구를 놓는 자리 | `src/scene/tiles.ts` |
@@ -218,6 +222,7 @@ src/
 │  ├─ told.ts         방금 내가 한 일 (화면이 꺼내서 알린다)
 │  ├─ demo.ts         시연용 데이터와 가상 팀원 (실제 서비스에서는 뺀다)
 │  ├─ save.ts         브라우저 저장
+│  ├─ prefs.ts        이 기기에서만 기억하는 설정 (밝은 화면, 닫은 안내)
 │  └─ mock.ts         데모용 팀원
 ├─ ai/assign.ts       일이 몰렸는지 보기
 ├─ ai/client.ts       서버 함수에 묻기 · ai/reading.ts  규칙과 AI가 뽑은 두 목록
@@ -241,7 +246,8 @@ src/
                       fair(몫을 견줘 보는 막대) · teamChange(팀원이 바뀌었을 때)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       route(주소와 뒤로 가기) · focus(초점) · tabs(탭) · toast · news(누른 결과 알림)
-                      features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도)
+                      theme(밝은 화면) · demoNote(예시 안내) · dots(작은 도트 그림)
+                      features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도) · light.css(밝은 화면) · touch.css(누르는 크기)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
 tests/                npx tsx --test tests/*.test.ts
 ```

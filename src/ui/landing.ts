@@ -56,7 +56,7 @@ export const renderLanding = (): HTMLElement => {
         <button class="btn" id="sample" style="flex:0 0 auto">예시 안내문 넣기</button>
         <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
-      <p class="muted" style="font-size:12px;margin:14px 0 0">
+      <p class="muted" style="font-size:13px;margin:14px 0 0">
         데모 버전이라 나를 뺀 팀원은 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.<span id="aiNote"></span>
       </p>
     </section>

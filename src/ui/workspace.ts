@@ -1,7 +1,7 @@
 import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
 import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
-import { gauge } from './progress'
+import { basis, gauge } from './progress'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
@@ -57,11 +57,12 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
         .map((q) => `<option value="${q.id}" ${q.id === state.current ? 'selected' : ''}>${esc(q.project.name)}</option>`)
         .join('')}</select></label>` : ''}
     </div>
-    ${started && office && !quest().finishedAt ? `<span class="frame due"><i class="ico timer"></i>마감 <b class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</b></span>` : '<span></span>'}
+    ${started && office && !quest().finishedAt ? `<span class="frame due"><i class="ico timer"></i><span class="word">마감</span> <b class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</b></span>` : '<span></span>'}
     <div class="hud-r">
       <span class="frame" id="level"><i class="ico star"></i>Lv.${grown.level}
         <span class="bar"><i style="width:${pct(grown.ratio)}"></i></span>
-        ${grown.next === null ? '최고 레벨' : `${grown.xp}/${grown.next}`}</span>
+        <span class="xp">${grown.next === null ? '최고 레벨' : `${grown.xp}/${grown.next}`}</span></span>
+      ${started && office ? `<span class="frame team-mini" title="${basis()} 끝">팀 <b>${pct(prog)}</b>${gauge()}</span>` : ''}
       <label class="frame"><select id="lookAs" aria-label="보는 사람">${state.members
         .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`)
         .join('')}</select></label>
@@ -118,7 +119,7 @@ export const renderWorkspace = (notice = ''): HTMLElement => {
 }
 
 const teamRate = (ratio: number) =>
-  `<span class="between">팀 진행률 <b>${pct(ratio)}</b></span>${gauge()}`
+  `<span class="between" title="${basis()} 끝">팀 진행률 <b>${pct(ratio)}</b></span>${gauge()}<small class="muted">${basis()} 끝</small>`
 
 /** 메뉴를 누르면 열리는 창 */
 const openWindow = (panel: Panel): HTMLElement => {

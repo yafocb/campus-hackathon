@@ -30,6 +30,7 @@ import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
 import { toast } from './ui/toast'
+import { paintTheme } from './ui/theme'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { firstVisit, goHome, goneOf, joined, me, pickCurrent, quest, setPanel, state, subscribe } from './state/store'
@@ -83,6 +84,7 @@ const render = () => {
     state.screen = 'home'
   }
   const { screen } = state
+  paintTheme()
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')
   const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? '' : state.panel].join()

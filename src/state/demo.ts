@@ -154,15 +154,21 @@ const complete = (days: number, title: string) => {
   ago(days - 0.5, () => as(reviewers(idOf(title))[0], () => acceptTask(idOf(title))))
 }
 
+/** 직접 만든 프로젝트와 헷갈리지 않게 예시라고 표시해 둔다. 대시보드가 이 표시를 보고 알려 준다 */
+const makeExample = (...args: Parameters<typeof makeProject>) => {
+  makeProject(...args)
+  quest().demo = true
+}
+
 /** 완료한 프로젝트 하나, 마감이 가까운 것 하나, 한창 진행 중인 것 하나 */
 export const seedDemo = () =>
   batch(() => {
-    makeProject('교양 홍보 영상', '3분짜리 학교 홍보 영상을 만듭니다. 발표자료 8장으로 결과를 5분간 발표합니다.', { start: 33, due: -12, world: 'fantasy' })
+    makeExample('교양 홍보 영상', '3분짜리 학교 홍보 영상을 만듭니다. 발표자료 8장으로 결과를 5분간 발표합니다.', { start: 33, due: -12, world: 'fantasy' })
     for (let d = 32; !allDone(); d--) ago(d, () => step(true))
     ago(12.4, () => as('m4', () => handIn('학교 과제 게시판')))
     ago(12, () => finishProject('첫 팀플 완주'))
 
-    makeProject('캡스톤 중간발표', '학교 주변 식당 정보를 보여 주는 웹 서비스 시제품을 만듭니다. 발표자료 10장을 만들고 10분간 발표합니다.', { start: 9, due: 4, time: '18:00', world: 'cyber' })
+    makeExample('캡스톤 중간발표', '학교 주변 식당 정보를 보여 주는 웹 서비스 시제품을 만듭니다. 발표자료 10장을 만들고 10분간 발표합니다.', { start: 9, due: 4, time: '18:00', world: 'cyber' })
     complete(7, '화면 흐름 설계')
     complete(3, '화면 만들기')
     complete(1, '기능·데이터 만들기')
@@ -171,7 +177,7 @@ export const seedDemo = () =>
     ago(0.1, () => as(reviewers(test)[0], () => sendBackTask(test, ['찾은 오류 목록'], '휴대폰 화면에서도 확인해 주세요')))
     state.chat = [{ id: 'c1', authorId: 'm4', text: '시연은 제 노트북으로 할게요. 그 전에 한 번 맞춰 봐요', at: Date.now() - DAY / 8 }]
 
-    makeProject('지역 축제 활성화 제안', SAMPLE_BRIEF, { start: 6, due: 10, time: '18:00', talk: 13, world: 'modern' })
+    makeExample('지역 축제 활성화 제안', SAMPLE_BRIEF, { start: 6, due: 10, time: '18:00', talk: 13, world: 'modern' })
     complete(5, '자료 조사 1')
     complete(4.5, '설문 문항 만들기')
     complete(3, '자료 조사 2')

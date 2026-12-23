@@ -1,1 +1,78 @@
-/* 밝은 화면 */
+/*
+ * 밝은 화면. 햇빛 아래나 빔 프로젝터에서도 보이게 바탕을 밝히고 글자를 어둡게 한다.
+ * theme.css에 있는 이름의 값만 바꾼다. 화면마다 따로 고치지 않으므로, 그 이름을 쓴 새 화면은 저절로 밝아진다.
+ * 상태의 색은 뜻을 그대로 두고 어둡게만 했다. 글자와 기호는 놓이는 바탕마다 4.5:1을 넘는다 (tests/look.test.ts가 잰다).
+ * 3D 공간과 캠퍼스 지도에서는 data-theme이 dark로 돌아가므로 여기 값이 쓰이지 않는다 (theme.ts).
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e8edf7;
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --row: #f3f6fd;
+  --line: #d3dbeb;
+  --line-strong: #8493b8;
+  --frame: #5d72a2;
+  --text: #1c2541;
+  --muted: #505d7c;
+  --cream: #141b36;
+  --mint: #08705a;
+  --amber: #8a5100;
+  --rose: #b3213a;
+  --blue: #2954b3;
+  --violet: #6a3db0;
+
+  --on-mint: #ffffff;
+  --on-amber: #ffffff;
+  --on-rose: #ffffff;
+  --on-blue: #ffffff;
+  --on-violet: #ffffff;
+
+  --mint-soft: #d6f2e8;
+  --amber-soft: #fdf1da;
+  --amber-line: #d9a854;
+  --amber-text: #5f3a00;
+  --rose-soft: #fde6e9;
+  --rose-line: #dc8794;
+  --rose-text: #8c1329;
+
+  --field: #ffffff;
+  --hint: #5f6b88;
+  --well: #e9effa;
+  --tint: #f7f9fe;
+  --hover: #e4ebf9;
+  --raised: #dfe7f7;
+  --raised-on: #c6d3ee;
+  --empty: #cbd5e9;
+
+  --btn: #ffffff;
+  --btn-hover: #e3f5ee;
+  --primary-hover: #0b5a49;
+  --off: #dbe1ee;
+  --off-line: #b7c1d6;
+  --off-text: #5c6884;
+
+  --veil: 74%;
+  --lift: 0.96;
+}
+
+[data-theme='light'] .ph-done { --cell: #cdeee2; }
+[data-theme='light'] .ph-review { --cell: #fbe9c4; }
+[data-theme='light'] .ph-late { --cell: #fbdbdf; }
+[data-theme='light'] .ph-now { --cell: #dae5fc; }
+[data-theme='light'] .ph-open { --cell: #e8dffa; }
+[data-theme='light'] .ph-next { --c: #7282ab; }
+
+/* 원래 색조를 지키면서 글자로 읽힐 만큼만 어둡게 한다. 이 계산을 모르는 옛 브라우저에서는 둘레의 글자색이 된다 */
+[data-theme='light'] .dyed { color: oklch(from var(--dye) 0.48 0.14 h); }
+
+[data-theme='light'] .gate {
+  --gate-card: #fffffff5;
+  --gate-line: #5d72a2;
+  --gate-field: #f3f6fd;
+  --gate-edge: #8493b8;
+  --gate-sub: #505d7c;
+}
+
+/* 알림 한 줄(toast.css)은 바탕을 어두운 색으로 적어 두어서 여기서 맞춘다 */
+[data-theme='light'] .toast { background: #ffffff; }

@@ -102,6 +102,8 @@ export interface Activity {
 /** 프로젝트 하나에 딸린 모든 것 */
 export interface Quest {
   id: string
+  /** 처음 온 사람이 둘러보게 채워 둔 예시 (demo.ts) */
+  demo?: true
   /** ai: 역량 테스트부터, game: 테스트 없이 기피 업무 게임부터 */
   mode: 'ai' | 'game'
   /** 함께하는 사람의 id. 프로젝트마다 다르다 */

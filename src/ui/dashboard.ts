@@ -3,6 +3,9 @@ import { bell } from './bell'
 import { portrait } from './portrait'
 import { cardOverview } from './progress'
 import { enterCampus } from './campus'
+import { demoNote } from './demoNote'
+import { EXIT } from './dots'
+import { themeButton } from './theme'
 import { bindVotes, motionText, voteButtons } from './votes'
 import { round1 } from '../core/fair'
 import { backOf } from '../core/progress'
@@ -27,7 +30,7 @@ export const topBar = (): HTMLElement => {
     <span class="spacer"></span>
     <label class="pill"><span class="wide">보는 사람</span> <select id="lookAs" aria-label="보는 사람">${(state.screen === 'home' ? state.people : state.members)
       .map((m) => `<option value="${m.id}" ${m.isMe ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
-    <button class="btn sm" id="logout">로그아웃</button>
+    <button class="btn sm" id="logout" aria-label="로그아웃" title="로그아웃">${EXIT}<span class="wide">로그아웃</span></button>
     <button class="btn primary" id="space">${state.screen === 'home' ? '캠퍼스 입장' : '작업실 입장'}${news ? ` · 레벨 ${news.level} 달성` : ''}</button>
   `
   bar.querySelector('.pill')!.before(bell())
@@ -35,6 +38,7 @@ export const topBar = (): HTMLElement => {
   // 메인에서는 홈 섬(캠퍼스 지도)으로, 그 밖에서는 바로 작업실로 들어간다
   bar.querySelector<HTMLButtonElement>('#space')!.onclick = state.screen === 'home' ? enterCampus : () => enterSpace()
   bar.querySelector<HTMLButtonElement>('#logout')!.onclick = () => go('login')
+  bar.querySelector('#logout')!.before(themeButton())
   bar.querySelector<HTMLSelectElement>('#lookAs')!.onchange = (e) => lookAs((e.target as HTMLSelectElement).value)
   return bar
 }
@@ -101,7 +105,7 @@ export const renderDashboard = (): HTMLElement => {
     if (confirm(`빈 상태로 시작할까요? ${wipe}`)) startEmpty()
   }
 
-  root.append(topBar(), main, tools)
+  root.append(topBar(), demoNote(), main, tools)
   return root
 }
 
@@ -123,7 +127,7 @@ const projectCard = (q: Quest): string => {
   const w = worldOf(q.project.world)
   return `<button class="pcard" data-card="${q.id}" style="--world:${w.point}">
     <span class="pic w-${w.id}"></span>
-    <span class="between"><b>${esc(q.project.name)}</b>${q.finishedAt ? '<span class="muted">완료</span>' : `<span class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</span>`}</span>
+    <span class="between"><b>${esc(q.project.name)}${q.demo ? ' <i class="example">예시</i>' : ''}</b>${q.finishedAt ? '<span class="muted">완료</span>' : `<span class="dday ${d <= 3 ? 'urgent' : ''}">${dday(d)}</span>`}</span>
     ${cardOverview(q)}
     <span class="between"><span class="faces">${teamOf(q).map(portrait).join('')}</span>
       <span class="muted">${q.finishedAt ? (trophy ? `🏆 ${esc(trophy.title)}` : '') : left ? `내 일 ${left}개 남음` : '내 일 끝'}</span></span>

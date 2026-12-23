@@ -119,7 +119,7 @@ export const taskPanel = (): HTMLElement => {
       const plans = state.plan.tasks.filter((p) => sub.tasks.some((t) => t.id === p.id))
       const el = h('div', { class: 'sub' }, `
         <div class="sub-head">
-          <span style="color:${meta.color}">${meta.emoji}</span>
+          <span class="dyed" style="--dye:${meta.color}">${meta.emoji}</span>
           <b>${esc(sub.title)}</b>
           <span class="pct">${sub.tasks.length ? `${sub.tasks.length}개 중 ${sub.tasks.filter((t) => t.done).length}개 끝` : ''}</span>
         </div>
@@ -188,7 +188,7 @@ export const teamPanel = (): HTMLElement => {
       <div>
         <div class="top">
           <b>${esc(m.name)}${m.isMe && m.name !== '나' ? ' (나)' : ''}</b>
-          ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+          ${meta ? `<span class="pill dyed" style="--dye:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
           <span class="frac">${mp.total ? `${mp.total}개 중 <b>${mp.done}개</b> 끝` : '맡은 일 없음'}</span>
         </div>
         <div class="muted now">${esc(m.status)}</div>
@@ -247,7 +247,7 @@ export const chatLog = (): HTMLElement => {
     const who = memberById(msg.authorId)
     const el = h('div', { class: 'msg' })
     el.innerHTML = `
-      <span class="who" style="color:${who?.avatarColor ?? '#fff'}">${esc(who?.name ?? '?')}</span>
+      <span class="who dyed" style="--dye:${who?.avatarColor ?? 'var(--text)'}">${esc(who?.name ?? '?')}</span>
       <span>${esc(msg.text)}</span>
       <span class="time">${timeText(msg.at)}</span>
     `

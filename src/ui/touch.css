@@ -1,1 +1,60 @@
-/* 누르는 크기와 글자 크기 */
+/*
+ * 누르는 크기. 마우스로는 높이 24px, 손가락으로는 44px까지 눌리게 한다.
+ * 글자만 있는 버튼은 모양을 그대로 두고, 안쪽 여백을 넓힌 만큼 바깥 여백을 줄여 눌리는 넓이만 키운다.
+ * 위아래로 붙어 있는 줄에서는 바깥 여백을 줄이지 않아야 옆줄과 겹치지 않는다.
+ */
+.link { padding-block: 3px; margin-block: -3px; }
+/* 바로 뒤에 오는 글이 넓힌 자리를 덮지 않게 앞으로 꺼낸다 */
+:where(.link, summary) { position: relative; z-index: 1; }
+.task .title, .home-top select { min-height: 24px; }
+
+/* 윗줄의 버튼은 좁은 화면에서 그림만 남긴다. 이름은 aria-label에 있다 */
+#logout .dot-art { display: none; }
+@media (max-width: 560px) {
+  .home-top .wide { display: none; }
+  .home-top #logout .dot-art { display: block; }
+  .home-top #theme, .home-top #logout { width: 40px; padding: 0; }
+  .home-top .pill { padding: 0 2px; }
+}
+@media (max-width: 380px) {
+  /* 너비 360px인 휴대폰에서도 윗줄이 한 줄에 들어가게 사이를 좁힌다 */
+  .home-top { gap: 3px; padding-inline: 8px; }
+  .home-top #theme, .home-top #logout { width: 38px; }
+  .home-top .btn#space { padding-inline: 6px; }
+}
+
+@media (pointer: coarse) {
+  .btn, .chip, .tabs button, .cell, .cell.ph-done, .cells button, .checklist label { min-height: 44px; }
+  :where(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) { min-height: 44px; }
+  .btn.sm, .chip { font-size: 14px; }
+  /* 정사각형을 지키면 키운 높이만큼 너비도 늘어 옆 칸을 덮는다 */
+  .cells.big button { aspect-ratio: auto; }
+
+  .link { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: -12px; }
+  .act .link, .adder .link { margin-block: 0; }
+  /* 한 문장에 버튼이 둘이면 줄 사이가 들쑥날쑥해져서 버튼마다 한 줄을 준다 */
+  .notice:has(.link + .link) .link { display: flex; width: fit-content; margin-block: 0; }
+  .adder { padding: 0; }
+  summary { padding-block: 10px; margin-block: -10px; }
+
+  /* 작업 한 줄: 제목 줄을 44px로 하고 그만큼 위아래 여백을 없앤다 */
+  .task, .home .task { padding-block: 0; row-gap: 2px; }
+  .task:has(> .act:not([hidden], :empty)) { padding-bottom: 8px; }
+  .task .title { min-height: 44px; }
+  .act { row-gap: 2px; }
+  .act:has(> .btn) { margin-block: 4px; }
+  .act.checklist { row-gap: 6px; }
+
+  .x { min-width: 44px; min-height: 44px; }
+  .task .x { margin-right: -10px; }
+  .window header button { min-width: 44px; min-height: 44px; margin-block: -6px; }
+  .checklist label { align-items: center; }
+  .checklist input { width: 20px; height: 20px; margin: 0; }
+
+  .home-top select { min-height: 44px; margin-block: -8px; }
+
+  /* 보이는 크기를 키우면 3D 장면을 더 가리거나 줄이 두꺼워지는 것은 눌리는 넓이만 위아래로 넓힌다 */
+  button.frame, button.mover, .switch button { position: relative; }
+  button.frame::after, button.mover::after, .switch button::after { content: ''; position: absolute; inset: -5px 0; }
+  .frame select { height: 44px; margin-block: -5px; }
+}

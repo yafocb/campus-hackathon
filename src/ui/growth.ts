@@ -241,7 +241,7 @@ export const roomPanel = (): HTMLElement => {
     const there = itemAt(room, x, z)
     const name = there ? nameOf(there.id) : ''
     return `<button data-x="${x}" data-z="${z}" data-item="${there?.id ?? ''}" aria-pressed="${!!there && there.id === picked}"
-      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" ${mine ? '' : 'disabled'}>${esc(name.replace('🏆 ', '🏆'))}</button>`
+      aria-label="${z + 1}줄 ${x + 1}칸 ${name ? esc(name) : '빈칸'}" title="${esc(name)}" ${mine ? '' : 'disabled'}><span>${esc(name.replace('🏆 ', '🏆'))}</span></button>`
   }).join('')
 
   wrap.innerHTML = `
@@ -253,7 +253,7 @@ export const roomPanel = (): HTMLElement => {
         <div class="chips">${things.map((b) => `<button class="chip pick" data-pick="${b.id}" aria-pressed="${b.id === picked}">
           ${esc(b.name)}${room.some((p) => p.id === b.id) ? ' ✓' : ''}</button>`).join('')}</div>`
       : `<p class="muted small">${esc(host.name)}님의 방이에요. 구경만 할 수 있어요.</p>`}
-    <div class="cells" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
+    <div class="cells ${size.w > 6 ? 'big' : ''}" style="grid-template-columns:repeat(${size.w},1fr)">${cells}</div>
     ${mine ? `<div class="pair">
       <button class="btn sm" id="turn" ${placed ? '' : 'disabled'}>돌리기</button>
       <button class="btn sm" id="take" ${placed ? '' : 'disabled'}>치우기</button>
