@@ -93,11 +93,14 @@ const copy = <T>(x: T): T => structuredClone(x)
 
 const personOf = ({ isMe: _, role: _r, bonus: _b, status: _s, quiz: _q, ...rest }: Member): Person => rest
 
+/** 지금 팀원과 중간에 나간 사람. 나간 사람도 끝낸 일과 이름은 남아야 한다 */
+const crewOf = (q: Quest): string[] => [...q.team, ...(q.gone ?? []).map((g) => g.id)]
+
 /** 저장한 것에서 프로젝트 하나와 그 팀원을 꺼낸다 */
 export const pickPack = (s: Pick<Saved, 'quests' | 'people' | 'profiles'>, questId: string): Pack | undefined => {
   const quest = s.quests.find((q) => q.id === questId)
   if (!quest) return undefined
-  const team = s.people.filter((p) => quest.team.includes(p.id))
+  const team = s.people.filter((p) => crewOf(quest).includes(p.id))
   return copy({
     quest,
     people: Object.fromEntries(team.map((p) => [p.id, personOf(p)])),
@@ -242,7 +245,7 @@ const renameSeat = (q: Quest, from: string, to: string): void => {
 export const mergePack = (base: Pack, mine: Pack, theirs: Pack): Pack => {
   const quest = mergeQuest(base.quest, mine.quest, theirs.quest)
   /** 자리를 물려준 가상 팀원은 더 보내지 않는다 */
-  const inTeam = <T>(all: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([id]) => quest.team.includes(id)))
+  const inTeam = <T>(all: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([id]) => crewOf(quest).includes(id)))
   return {
     quest,
     people: inTeam(merge3(base.people, mine.people, theirs.people)),
@@ -311,6 +314,6 @@ export const readPack = (x: unknown): Pack | null => {
   const ok = typeof quest.id === 'string' && dicts(quest, 'shared') && dicts(shared, 'seats') && lists(shared, 'files')
     && lists(quest, 'team', 'chat', 'motions', 'log') && lists(project, 'dates', 'topics')
     && lists(plan, 'tasks', 'terms', 'auctions', 'refusals', 'removed', 'notes') && dicts(plan, 'works', 'days', 'vetoes', ...(startedAt ? ['result'] : []))
-    && (team as unknown[]).every(known) && (plan as Quest['plan']).tasks.every(working)
+    && (quest.gone === undefined || Array.isArray(quest.gone)) && (team as unknown[]).every(known) && (plan as Quest['plan']).tasks.every(working)
   return ok ? (pack as unknown as Pack) : null
 }

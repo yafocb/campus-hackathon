@@ -7,7 +7,7 @@ import { hoursOf } from '../src/core/progress'
 import { SAMPLE_BRIEF } from '../src/core/sample'
 import { demoDay, makeProject, seedDemo } from '../src/state/demo'
 import { pickTheme, themeFor, themePicked } from '../src/state/prefs'
-import { newProject, readBrief, removeProject, startEmpty } from '../src/state/project'
+import { dropExamples, newProject, readBrief, removeProject, startEmpty } from '../src/state/project'
 import { lookAs, openProject, overallProgress, quest, startedQuests, state } from '../src/state/store'
 import { clearText, closeNote, noteText } from '../src/ui/demoNote'
 
@@ -124,13 +124,18 @@ test('예시 안내: 닫으면 하나를 지워도 다시 뜨지 않고, 예시�
   assert.notEqual(noteText(), '')
 })
 
-test('예시 지우기: 직접 만든 것도 함께 지워지면 몇 개인지 먼저 알린다', () => {
+test('예시 지우기: 직접 만든 프로젝트가 있으면 예시만 지운다', () => {
   seedDemo()
   assert.doesNotMatch(clearText(), /직접 만든/)
   newProject()
   assert.doesNotMatch(clearText(), /직접 만든/, '아직 아무것도 적지 않은 것은 세지 않는다')
   readBrief(SAMPLE_BRIEF)
-  assert.match(clearText(), /직접 만든 프로젝트 1개와/)
+  assert.match(clearText(), /예시 프로젝트 3개를 지울까요\? 직접 만든 프로젝트 1개와 .* 그대로 남아요/)
+  const mine = quest().id
+  dropExamples()
+  assert.deepEqual(state.quests.map((q) => q.id), [mine])
+  assert.equal(quest().id, mine)
+  assert.equal(noteText(), '')
 })
 
 test('예시: 표시가 없던 예전 저장 내용도 그대로 열린다', () => {

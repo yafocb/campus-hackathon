@@ -14,6 +14,7 @@ import {
   acceptTask, addTask, askHelp, assignAll, checks, finishProject, handIn, newProject, offerHelp, propose, readBrief, say, sendBackTask, setDue, settle,
   splitWork, startProject, submitTask, takeTask, vote,
 } from '../src/state/project'
+import { leaveOf } from '../src/state/team'
 import { allTasks, lookAs, overallProgress, planTask, quest, reviewers, state, tasksOf, turn } from '../src/state/store'
 
 const DAY = 86_400_000
@@ -438,4 +439,20 @@ test('받은 묶음: 모양이 다르면 받지 않는다', () => {
   assert.equal(broken((p) => delete (p.people as Record<string, unknown>).m2), null)
   assert.equal(broken((p) => delete p.quest.plan.works[p.quest.plan.tasks[0].id]), null)
   assert.equal(broken((p) => (p.quest.log = 'x' as never)), null)
+})
+
+test('함께 쓰기: 중간에 나간 사람의 이름과 끝낸 일은 새로 들어온 기기에도 남는다', () => {
+  const gone = state.members.find((m) => m.id !== state.people[0].id)!
+  propose(leaveOf(gone.id), '연락이 안 돼요')
+  for (const m of state.members.filter((x) => x.id !== gone.id && x.id !== state.people[0].id)) {
+    lookAs(m.id)
+    vote(quest().motions.at(-1)!.id, true)
+  }
+  assert.ok(!quest().team.includes(gone.id))
+  const sent = readPack(copy(pack(snap())))!
+  assert.equal(sent.people[gone.id].name, gone.name)
+  // 두 기기의 것을 합쳐도 사라지지 않는다
+  const now = snap()
+  const later = device(now, state.people[0].id, () => say('이어서 해요'))
+  assert.equal(mergePack(pack(now), pack(later), pack(now)).people[gone.id].name, gone.name)
 })

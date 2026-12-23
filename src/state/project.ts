@@ -605,6 +605,18 @@ export const removeProject = () => {
   goHome()
 }
 
+/** 둘러보기용 예시만 지운다. 직접 만든 프로젝트와 경험치, 방은 그대로 둔다 */
+export const dropExamples = () => {
+  for (const q of state.quests.filter((x) => x.demo)) {
+    void dropFiles(`${q.id}/`)
+    forget(q)
+  }
+  state.quests = state.quests.filter((q) => !q.demo)
+  state.current = (startedQuests().at(-1) ?? state.quests[0]).id
+  tell('예시를 지웠어요')
+  goHome()
+}
+
 /* ---------------- 제출 → 확인 → 마치기 ---------------- */
 
 /** 이 사람이 트로피 조건을 하나하나 채웠는지 */
@@ -640,15 +652,14 @@ export const finishProject = (title: string) => {
   if (locked() || !allDone() || !q.handed || q.handed.by === me().id) return
   const name = hide(title.trim() || q.project.name).slice(0, TITLE_MAX)
   const won = winners()
-  for (const m of teamOf(q)) {
+  // 나간 사람은 트로피는 없지만, 끝낸 일의 경험치는 그대로 가져간다
+  for (const m of [...teamOf(q), ...goneOf(q)]) {
     const p = profileOf(m.id)
-    const got = contribution(m.id).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
+    const got = contribution(m.id, q).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
     p.xp += got
     p.earned = { ...p.earned, [q.id]: got }
     if (won.includes(m)) p.trophies.push({ id: q.id, title: name, project: q.project.name, at: Date.now() })
   }
-  // 나간 사람은 트로피는 없지만, 끝낸 일의 경험치는 그대로 가져간다
-  for (const m of goneOf(q)) profileOf(m.id).xp += contribution(m.id, q).finished * XP_PER_POINT
   note('제출을 확인하고 프로젝트를 마쳤어요')
   q.finishedAt = Date.now()
   emit()
