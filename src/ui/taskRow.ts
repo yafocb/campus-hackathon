@@ -151,7 +151,7 @@ export const taskRow = (t: Task, brief = false): HTMLElement => {
     <i class="mark ${w.status}" title="${label}" aria-label="${label}">${mark}</i>
     <button class="title" data-act="fold" aria-expanded="${!brief}">${esc(t.title)}</button>
     <span class="owner">${w.doer ? nameOf(w.doer) : '담당 없음'} · ${t.hours}h</span>
-    ${day && w.status === 'todo' ? `<span class="owner ${lateOf(t.id) ? 'late' : ''}">~${shortDay(day)}</span>` : ''}
+    ${day && w.status === 'todo' ? `<span class="owner goal ${lateOf(t.id) ? 'late' : ''}">${lateOf(t.id) ? '<i class="sign ph-late" role="img" aria-label="늦음">!</i>' : ''}~${shortDay(day)}</span>` : ''}
     ${edit && !brief && w.status !== 'done' ? `<button class="x" data-act="more" title="더 보기" aria-label="${esc(t.title)} 더 보기">⋯</button>
       <div class="act more" hidden>
         ${doing && t.hours > 1 ? '<button class="btn sm" data-form="split">둘로 나누기</button>' : ''}

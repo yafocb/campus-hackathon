@@ -49,7 +49,7 @@ export const renderAssign = (): HTMLElement => {
         <div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <b>${esc(m.name)}</b>
-            ${meta ? `<span class="pill" style="border-color:${meta.color};color:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
+            ${meta ? `<span class="pill dyed" style="--dye:${meta.color}">${meta.emoji} ${meta.label}</span>` : ''}
             ${reliefAgreed(m) ? `<span class="pill">몫 ${m.relief!.percent}% 감면</span>` : ''}
           </div>
           <ul class="why tasks-why">${plan.tasks.filter((t) => r.owner[t.id] === m.id).map((t) => {
@@ -63,9 +63,9 @@ export const renderAssign = (): HTMLElement => {
           ${reliefArea(m)}
         </div>
         <div class="score">
-          <div class="mono muted" style="font-size:11px">부담 점수</div>
-          <div class="mono" style="font-size:18px;color:${meta?.color ?? 'inherit'}">${r.load[m.id].toFixed(1)}</div>
-          <div class="mono muted" style="font-size:11px">${r.hours[m.id]}시간</div>
+          <small class="muted">부담 점수</small>
+          <b class="dyed" style="--dye:${meta?.color ?? 'var(--text)'}">${r.load[m.id].toFixed(1)}</b>
+          <span class="muted">${r.hours[m.id]}시간</span>
         </div>
       </article>`
   }

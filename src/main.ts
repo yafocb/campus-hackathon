@@ -24,6 +24,7 @@ import { renderProject } from './ui/project'
 import { renderSurvey } from './ui/survey'
 import { renderWorkspace } from './ui/workspace'
 import { hydratePortraits } from './ui/portrait'
+import { paintTheme } from './ui/theme'
 import { seedDemo } from './state/demo'
 import { settle } from './state/project'
 import { firstVisit, goHome, setPanel, state, subscribe } from './state/store'
@@ -69,6 +70,7 @@ const render = () => {
   // 홈 섬 화면의 애니메이션/입력 리스너는 다시 그리기 전에 먼저 정리한다
   cleanupCampus()
   const { screen } = state
+  paintTheme()
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')
   const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? '' : state.panel].join()

@@ -168,6 +168,12 @@ export const progressOf = (tasks: PlanTask[], works: Works): number => {
   return all ? tasks.filter((t) => works[t.id].status === 'done').reduce((a, t) => a + t.hours, 0) / all : 0
 }
 
+/** 퍼센트의 근거. 작업 수가 아니라 시간으로 세기 때문에, 화면에서는 두 시간을 함께 적는다 */
+export const hoursOf = (tasks: PlanTask[], works: Works): { done: number; all: number } => {
+  const sum = (xs: PlanTask[]) => xs.reduce((a, t) => a + t.hours, 0)
+  return { done: sum(tasks.filter((t) => works[t.id].status === 'done')), all: sum(tasks) }
+}
+
 /** 캐릭터 상태창에 띄울 한 줄 */
 export const statusLine = (personId: string, tasks: PlanTask[], works: Works): string => {
   const mine = tasks.filter((t) => works[t.id].doer === personId)
