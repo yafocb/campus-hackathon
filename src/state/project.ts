@@ -8,15 +8,18 @@ import * as help from '../core/help'
 import { assignPlan, countTasks, dropTask, planFrom, splitTask, type Piece } from '../core/plan'
 import { accept, askJudges, cancelBlock, extend, judgesFor, newWork, sendBack, startWorks, submit, unaccept, type Output, type Work } from '../core/progress'
 import { movedDays, pushDays, targetDays } from '../core/schedule'
+import { fileName, isScrapped } from '../core/shared'
 import { checksOf } from '../core/terms'
 import { changeText, decide, editText, WAIT_DAYS, type Change, type Edit, type Motion } from '../core/vote'
 import type { WorldId } from '../core/worlds'
 import { DONE_TEXT, emotes, suitOf } from './growth'
 import { hide } from './hide'
 import { mockMembers, mockProfiles, newMember } from './mock'
+import { FILE_MAX, fetchFile } from './remote'
 import { dropFiles, getFile, putFile, wipe } from './save'
+import { forget, startOver } from './sync'
 import {
-  allDone, canHandOver, contribution, dateOf, dueDay, emit, go, goHome, goneOf, lateOf, locked, me, memberById, newQuest, openMotions, openProject, overallProgress,
+  allDone, canHandOver, canLookAs, contribution, dateOf, dueDay, emit, go, goHome, goneOf, lateOf, locked, me, memberById, newQuest, openMotions, openProject, overallProgress,
   planTask, profileOf, quest, refresh, reviewers, startedQuests, state, teamOf, uid, votersIn, within,
 } from './store'
 import { changeTeam, TEAM_MIN, type TeamChange } from './team'
@@ -31,12 +34,12 @@ const note = (what: string, taskId?: string, who = me().id) => {
 
 /* ---------------- 만들기 ---------------- */
 
-/** 새 프로젝트를 만든다. 만들다 만 것이 있으면 이어서 연다 */
+/** 새 프로젝트를 만든다. 만들다 만 것이 있으면 이어서 연다. 팀과 함께 만드는 중인 것은 따로 이어서 연다 */
 export const newProject = () => {
-  let draft = state.quests.find((q) => !q.startedAt)
+  let draft = state.quests.find((q) => !q.startedAt && !q.shared)
   if (!draft) {
-    // 처음에는 지난번에 함께한 사람을 넣어 둔다
-    state.quests.push((draft = newQuest([...quest().team])))
+    // 처음에는 지난번에 함께한 사람을 넣어 둔다. 다른 기기의 팀원은 초대 코드로 직접 들어온다
+    state.quests.push((draft = newQuest(state.members.filter(canLookAs).map((m) => m.id))))
     for (const m of state.people) m.relief = undefined
   }
   if (!draft.team.includes(me().id)) draft.team.push(me().id)
@@ -134,10 +137,21 @@ export const startProject = () => {
 
 /* ---------------- 결과물과 확인 ---------------- */
 
-const fileKey = (taskId: string, round: number) => `${state.current}/${taskId}/${round}`
+/** 두 기기에서 올린 것을 합치면 순서가 바뀔 수 있어서, 몇 번째인지가 아니라 올린 때로 이름을 붙인다 */
+export const fileKey = (taskId: string, at: number, questId = state.current) => `${questId}/${taskId}/${at}`
 
-/** 올린 파일의 내용. round는 몇 번째로 올린 것인지 (0부터) */
-export const fileOf = (taskId: string, round: number) => getFile(fileKey(taskId, round))
+/** 올린 파일의 내용. round는 몇 번째로 올린 것인지 (0부터). 이 기기에 없으면 함께 쓰는 서버에서 받아 온다 */
+export const fileOf = async (taskId: string, round: number): Promise<File | undefined> => {
+  const [q, sent] = [quest(), state.plan.works[taskId]?.rounds[round]]
+  if (!sent) return undefined
+  const key = fileKey(taskId, sent.at)
+  // 예전에는 순서로 이름을 붙였다
+  const mine = (await getFile(key)) ?? (await getFile(`${q.id}/${taskId}/${round}`))
+  if (mine || !sent.file || !q.shared) return mine
+  const got = await fetchFile(q.project.inviteCode, fileName(taskId, sent.at), sent.file.name)
+  if (got) void putFile(key, got)
+  return got
+}
 
 /** 작업 하나의 상태를 규칙에 따라 바꾼다. 규칙에 어긋나면 fn이 오류를 던진다. what은 활동 기록에 남길 말 */
 const change = (taskId: string, fn: (w: Work) => Work, what = '', who = me().id): boolean => {
@@ -161,10 +175,11 @@ export interface Upload extends Omit<Output, 'file'> {
 }
 
 export const submitTask = (taskId: string, { file, link, memo }: Upload) => {
+  if (quest().shared && file && file.size > FILE_MAX && !link?.trim()) throw new Error(`다른 기기에서는 ${FILE_MAX / 1024}KB까지만 열 수 있어요. 큰 파일은 링크로 올려 주세요`)
   const late = lateOf(taskId)?.days
   const out: Output = { ...(file && { file: { name: file.name, size: file.size } }), ...(link?.trim() && { link: link.trim() }), ...(memo?.trim() && { memo: hide(memo.trim()) }) }
   if (!change(taskId, (w) => submit(w, me().id, out), late ? `결과물을 올렸어요 (목표일보다 ${late}일 늦음)` : '결과물을 올렸어요')) return
-  if (file) void putFile(fileKey(taskId, state.plan.works[taskId].rounds.length - 1), file)
+  if (file) void putFile(fileKey(taskId, state.plan.works[taskId].rounds.at(-1)!.at), file)
   done()
 }
 
@@ -396,7 +411,8 @@ const countVotes = (m: Motion) => {
 
 /** 결정된 제안을 반영한다. 기한이 지난 제안은 답한 사람끼리 정한다. 앱을 열 때와 무언가 바뀔 때마다 살핀다 */
 export const settle = () => {
-  const scrapped: string[] = []
+  // 함께 쓰는 프로젝트는 다른 기기에서 지우기로 정해져 올 수도 있다
+  const scrapped = state.quests.filter(isScrapped).map((q) => q.id)
   for (const q of state.quests.filter((x) => !locked(x)))
     within(q.id, () => {
       for (const m of q.motions.filter((x) => !x.end)) {
@@ -413,7 +429,7 @@ export const settle = () => {
         refresh()
       }
     })
-  scrapped.forEach(dropQuest)
+  new Set(scrapped).forEach(dropQuest)
   refresh()
 }
 
@@ -571,7 +587,9 @@ export const setWorld = (id: WorldId) => {
 /** 프로젝트와 올린 파일을 지운다. 마친 프로젝트의 경험치와 트로피는 사람에게 남는다 */
 const dropQuest = (id: string) => {
   void dropFiles(`${id}/`)
-  const { team } = state.quests.find((q) => q.id === id)!
+  const gone = state.quests.find((q) => q.id === id)!
+  const { team } = gone
+  forget(gone)
   state.quests = state.quests.filter((q) => q.id !== id)
   if (!state.quests.length) state.quests = [newQuest(team)]
   if (state.current !== id) return
@@ -624,7 +642,9 @@ export const finishProject = (title: string) => {
   const won = winners()
   for (const m of teamOf(q)) {
     const p = profileOf(m.id)
-    p.xp += contribution(m.id).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
+    const got = contribution(m.id).finished * XP_PER_POINT + (won.includes(m) ? FINISH_BONUS : 0)
+    p.xp += got
+    p.earned = { ...p.earned, [q.id]: got }
     if (won.includes(m)) p.trophies.push({ id: q.id, title: name, project: q.project.name, at: Date.now() })
   }
   // 나간 사람은 트로피는 없지만, 끝낸 일의 경험치는 그대로 가져간다
@@ -651,5 +671,6 @@ export const startEmpty = () => {
   state.quests = [newQuest(state.people.map((p) => p.id))]
   state.current = state.quests[0].id
   state.profiles = mockProfiles()
+  startOver()
   goHome()
 }

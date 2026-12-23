@@ -8,7 +8,7 @@ import {
   acceptTask, agreeRelief, answerHelp, askHelp, assignAll, finishProject, handIn, newProject, offerHelp, propose, readBrief, sendBackTask,
   startProject, submitTask, takeTask, vote, type Upload,
 } from './project'
-import { allDone, batch, canHandOver, goHome, locked, lookAs, me, profileOf, quest, reviewers, state, votersIn, waitingFor } from './store'
+import { allDone, batch, canHandOver, canLookAs, goHome, locked, lookAs, me, profileOf, quest, reviewers, state, votersIn, waitingFor } from './store'
 
 /**
  * 시연용. 실제 서비스에서는 이 파일과 화면의 "시연 도구"만 빼면 된다.
@@ -53,9 +53,9 @@ const sample = (title: string): Upload =>
  */
 const step = (withMe: boolean): boolean => {
   const { tasks, works, result } = state.plan
-  const crew = () => state.members.filter((m) => withMe || !m.isMe).map((m) => m.id)
+  const crew = () => state.members.filter((m) => canLookAs(m) && (withMe || !m.isMe)).map((m) => m.id)
   let actors = crew()
-  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id].doer === id ? result!.points[t.id] : 0), 0)
+  const burden = (id: string) => tasks.reduce((a, t) => a + (works[t.id]?.doer === id ? result!.points[t.id] : 0), 0)
   const lightest = (ids: string[]): string | undefined => [...ids].sort((a, b) => burden(a) - burden(b))[0]
   let moved = false
   const act = (id: string, fn: () => void) => {
@@ -109,7 +109,7 @@ export const demoFinish = () =>
 
 /** 가상 팀원이 몫 감면에 답한다 */
 export const demoRelief = (id: string) => {
-  for (const m of state.members) if (!m.isMe) as(m.id, () => agreeRelief(id))
+  for (const m of state.members) if (!m.isMe && canLookAs(m)) as(m.id, () => agreeRelief(id))
 }
 
 /* ---------------- 처음 열었을 때의 대시보드 ---------------- */

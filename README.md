@@ -33,7 +33,18 @@ npm run build    # 타입체크 + 프로덕션 빌드
 2. 설정은 `vercel.json` 을 읽어서 자동으로 채워지므로 그대로 Deploy
 3. 이후 `main` push → Production, 다른 브랜치/PR push → Preview URL 자동 생성
 
-> 환경변수 없이도 배포된다. AI는 아래 [AI 연결하기](#ai-연결하기)를 본다. 나중에 Supabase 같은 것을 붙이면
+### 함께 쓰기 켜기
+
+초대 코드로 여러 기기가 한 프로젝트를 함께 쓰려면 저장소를 한 번 연결한다. 연결하지 않아도 앱은 그대로 돌아가고 그 기기에만 저장한다.
+
+1. Vercel 프로젝트 → **Storage** → **Create Database** → **Upstash for Redis** → 무료(Free) 플랜으로 만들고 이 프로젝트에 연결 (Custom Prefix는 비워 둔다)
+2. **Deployments** → 최신 배포 → **Redeploy**. 연결할 때 들어온 환경변수는 다시 배포해야 서버 함수가 읽는다
+3. `배포 주소/api/room` 을 열어 `{"ready":true}` 가 보이면 끝. 프로젝트 화면에 **팀과 함께 쓰기** 버튼이 생긴다
+
+저장소(repo)에 넣을 것은 없다. 주소와 열쇠(`KV_REST_API_URL`, `KV_REST_API_TOKEN`)는 Vercel이 넣어 주고 서버 함수 `api/room.js`만 읽는다.
+`npm run dev`에는 서버 함수가 없어서 함께 쓰기가 꺼져 있다. 화면을 보고 있는 동안 4초마다 바뀐 것이 있는지 묻고(한 사람이 한 시간에 900번쯤), 90일 동안 고치지 않은 프로젝트는 지운다.
+
+> 그 밖의 환경변수는 없어도 배포된다. AI는 아래 [AI 연결하기](#ai-연결하기)를 본다. 나중에 다른 서비스를 붙이면
 > Vercel 프로젝트 Settings → Environment Variables 에 넣고,
 > 클라이언트에서 쓸 값만 `VITE_` 접두사를 붙입니다 (접두사가 붙은 값은 번들에 그대로 노출되니 비밀키는 금지).
 
@@ -75,6 +86,7 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
   ├─ 지금 답할 것(확인 · 찬반 · 도움 · 맡을 사람 찾기) · 내 할 일 · 프로젝트 · 최근 활동
   ├─ 프로젝트: 내 할 일 · 전체 작업 · 팀 · 자료실 · 토론
   │            모두 끝나면 제출했다고 알리기 → 다른 팀원이 확인하고 마치기 → 조건을 채운 팀원에게 트로피
+  ├─ 초대 코드로 들어가기: 코드나 초대 링크(?join=코드) → 닉네임과 자리 고르기 → 그 프로젝트
   ├─ + 새 프로젝트: 팀원과 안내문 → (AI가 읽기) → 날짜 · 제출 조건 · 할 일 확인(한 묶음씩) → 역량 테스트(한 문제씩) → 기피 업무 게임 → 배정과 이유 → 시작
   │                 (게임처럼 나누기를 고르면 역량 테스트를 건너뛴다)
   └─ 캠퍼스 입장: 지도를 걸어서 작업실이나 내 방 문으로 간다 (프로젝트 화면에서는 작업실로 바로 들어간다)
@@ -134,6 +146,9 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | 이 브라우저에 저장 (새로고침해도 유지) | `src/state/save.ts` |
 | 둘러보기용 예시라고 알리기, 예시 지우고 시작하기 | `src/ui/demoNote.ts` |
 | 밝은 화면과 어두운 화면 (고른 것은 이 기기에 남는다. 3D와 지도는 늘 어둡다) | `src/ui/theme.ts`, `src/state/prefs.ts` |
+| 초대 코드로 함께 쓰기: 가상 팀원의 자리로 들어와 각자 자기 기기에서 고친다. 끊겨도 계속 쓰고, 이어지면 따라잡는다 | `src/ui/online.ts`, `src/state/room.ts`, `src/state/remote.ts`, `api/room.js` |
+| 두 창이나 두 기기에서 함께 고친 것을 아무것도 사라지지 않게 합치기 | `src/core/merge.ts`, `src/core/shared.ts`, `src/state/sync.ts` |
+| 다른 곳에서 온 변경을, 적던 글을 지우지 않고 보여 주기 | `src/ui/live.ts` |
 
 ### 성장과 3D 공간
 
@@ -168,6 +183,17 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 - 누가 무엇을 왜 제안했고 어떻게 정해졌는지는 활동 기록에 모두 남는다
 
 규칙이 뚫렸던 자리는 `tests/rules.test.ts`에 하나씩 시험으로 남겨 두었다.
+
+## 함께 쓰기 규칙
+
+- 고친 것은 언제나 그 기기에 먼저 저장되고, 서버와는 그다음에 맞춘다. 서버가 없거나 끊겨도 멈추지 않는다
+- 한쪽만 바꾼 것은 모두 남는다. 같은 칸을 둘 다 바꿨으면 나중에 저장한 쪽을, 둘이 함께 나선 작업이나 엇갈린 확인은 먼저 한 쪽을 따른다
+- 진짜 팀원의 일은 그 사람의 기기에서만 한다. `보는 사람`과 `시연 도구`로는 가상 팀원만 움직일 수 있다
+- 이미 사람이 앉은 자리는 받을 수 없고, 마친 프로젝트에는 새로 들어올 수 없다
+- 초대 코드를 아는 사람은 누구나 볼 수 있다. 실명과 연락처는 적지 않는다. 역량 테스트에서 고른 답은 보내지 않고, 배정에 쓰는 분야별 점수만 보낸다
+- 결과물 파일은 700KB까지 서버에 올린다. 더 큰 것은 링크로 낸다
+
+서버는 판 번호가 맞을 때만 저장한다. 그사이 다른 기기가 고쳤으면 지금 내용을 돌려주고, 앱이 합쳐서 다시 보낸다.
 
 ## 점수와 보상 규칙
 
@@ -223,6 +249,8 @@ src/
 │  ├─ demo.ts         시연용 데이터와 가상 팀원 (실제 서비스에서는 뺀다)
 │  ├─ save.ts         브라우저 저장
 │  ├─ prefs.ts        이 기기에서만 기억하는 설정 (밝은 화면, 닫은 안내)
+│  ├─ sync.ts         같은 브라우저의 다른 창 따라가기
+│  ├─ room.ts         초대 코드로 다른 기기와 맞추기 (remote.ts는 서버와 주고받는 말)
 │  └─ mock.ts         데모용 팀원
 ├─ ai/assign.ts       일이 몰렸는지 보기
 ├─ ai/client.ts       서버 함수에 묻기 · ai/reading.ts  규칙과 AI가 뽑은 두 목록
@@ -241,22 +269,23 @@ src/
 │  ├─ doll.ts         파츠로 꾸민 차림의 동작 그림 (2D 동작 시트)
 │  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
-└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
+└─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글) · online(초대 코드) · live(다른 곳에서 온 변경)
                       aiRead(AI가 안내문 읽기) · aiCheck(AI가 먼저 살펴보기) · ai.css
                       fair(몫을 견줘 보는 막대) · teamChange(팀원이 바뀌었을 때)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
                       route(주소와 뒤로 가기) · focus(초점) · tabs(탭) · toast · news(누른 결과 알림)
                       theme(밝은 화면) · demoNote(예시 안내) · dots(작은 도트 그림)
-                      features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도) · light.css(밝은 화면) · touch.css(누르는 크기)
+                      features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도) · online.css(함께 쓰기) · light.css(밝은 화면) · touch.css(누르는 크기)
+api/room.js           함께 쓰기 서버 (Vercel 함수 + Upstash Redis)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
 tests/                npx tsx --test tests/*.test.ts
 ```
 
 ## 아직 안 된 것
 
-- [ ] **함께 쓰기** — 이 브라우저에만 저장돼서 두 사람이 같은 프로젝트를 볼 수 없다. 서버를 붙일 때는 `src/state/save.ts`를 바꾼다
-- [ ] 초대 코드로 입장 — 나를 뺀 팀원은 가상 팀원이고, `보는 사람`과 `시연 도구`로 움직인다
 - [ ] AI가 PDF · PPT · 한글 파일과 링크 안을 읽기 — 지금은 메모와 짧은 글 파일만 읽는다
+- [ ] 계정 — 자리는 기기에 묶여 있어서, 한 사람이 PC와 휴대폰으로 같은 자리를 함께 쓸 수는 없다. 팀에서 나가거나 자리를 비우는 기능도 아직 없다
+- [ ] 시작 전 거부권 게임을 여러 기기에서 동시에 하기 — 지금은 한 사람이 진행하고, 다른 기기의 팀원은 거부권을 쓰지 않은 것으로 본다
 - [ ] `design-reference/`에만 있는 것 — 실내 가구 80종, 섬 이동 애니메이션, 음악 감상 방은 아직 앱에 연결하지 않았다
 - [ ] 내 방의 수조, 오락기, 피아노, 받침대, 카펫, 트로피를 그림으로 바꾸기 — 지금은 상자를 쌓은 모양이다
 

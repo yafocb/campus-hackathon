@@ -1,5 +1,6 @@
 import { esc, h, shortDay } from './dom'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
+import { shareBox } from './online'
 import { bindOverview, boardPanel, overview } from './progress'
 import { copyButton, noticeText } from './share'
 import { miniForm, openIn, proposeForm } from './votes'
@@ -49,7 +50,7 @@ const projectPage = (): HTMLElement => {
     <p class="where dyed">${esc(world.place)}</p>
     ${overview(q)}
     <div class="slot"></div>
-    <div class="extras"><p class="muted">${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<span>${DATE_NAMES[d.kind as 'mid' | 'talk']} ${shortDay(d.day)} ${d.time}</span>`).join('')}<span>초대 코드 <b class="mono">${q.project.inviteCode}</b></span></p></div>`
+    <div class="extras"><p class="muted">${q.project.dates.filter((d) => d.kind && d.kind !== 'final').map((d) => `<span>${DATE_NAMES[d.kind as 'mid' | 'talk']} ${shortDay(d.day)} ${d.time}</span>`).join('')}</p></div>`
   bindOverview(head)
   head.querySelector<HTMLButtonElement>('#due')?.addEventListener('click', () => openIn(head.querySelector<HTMLElement>('.slot')!, 'due', () => proposeForm(
     (d) => ({ kind: 'due', day: String(d.get('day')), time: String(d.get('time')) }),
@@ -57,6 +58,7 @@ const projectPage = (): HTMLElement => {
     `<div class="line"><input type="date" name="day" value="${dueDay()}" min="${todayText()}" aria-label="새 제출일" /><input type="time" name="time" value="${dueTime()}" aria-label="새 제출 시각" /></div>`,
   )))
   if (!locked() && noticeText(q)) head.querySelector('.extras')!.appendChild(copyButton('단톡방에 알릴 말 복사', () => noticeText(q)))
+  head.appendChild(shareBox())
   main.appendChild(head)
 
   if (q.finishedAt) main.appendChild(finishedNote())

@@ -122,6 +122,8 @@ export interface Quest {
   /** 최종 결과물을 실제로 냈다고 알린 사람. 다른 팀원이 확인해야 프로젝트를 마친다 */
   handed?: { by: string; at: number; where: string }
   finishedAt?: number
+  /** 초대 코드로 함께 쓰는 프로젝트. seats는 가상 팀원의 자리에 들어온 사람(옛 id → 새 id), files는 서버에도 올려 둔 결과물 */
+  shared?: { seats: Record<string, string>; files: string[] }
 }
 
 /**

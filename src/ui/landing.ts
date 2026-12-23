@@ -3,11 +3,12 @@ import { EXIT } from './route'
 import { esc, h } from './dom'
 import { aiReady } from '../ai/client'
 import { tellHidden } from './hidden'
+import { shareBox } from './online'
 import { SAMPLE_BRIEF } from '../core/sample'
 import { DEFAULT_WORLD } from '../core/worlds'
 import { hide } from '../state/hide'
 import { addMember, readBrief, TEAM_MAX, toggleMember } from '../state/project'
-import { goHome, quest, state } from '../state/store'
+import { canLookAs, goHome, quest, state } from '../state/store'
 import type { AppState, Quest } from '../state/types'
 import { worldPicker } from './worlds'
 
@@ -44,6 +45,7 @@ export const renderLanding = (): HTMLElement => {
       <label class="field"><span>프로젝트 이름</span><input id="pname" value="${esc(p.name)}" /></label>
       <div class="field"><span>함께할 사람 <b id="count"></b></span><div class="chips" id="team"></div>
         <form class="add-row" id="addName"><input maxlength="8" placeholder="별명 (실명은 적지 마세요)" aria-label="더할 팀원의 별명" /><button class="btn sm">추가</button></form></div>
+      <div class="field"><span>다른 기기의 팀원 초대하기</span><div id="invite"></div></div>
       <label class="field"><span>과제 안내문</span>
         <textarea id="pbrief" rows="6" placeholder="교수님이 올린 과제 안내를 그대로 붙여 넣으세요">${esc(typed.get(quest()) ?? state.plan.brief)}</textarea></label>
       <div class="field"><span>작업실 세계관 (나중에 바꿀 수 있어요)</span><div id="worlds"></div></div>
@@ -51,13 +53,12 @@ export const renderLanding = (): HTMLElement => {
 
       <div class="row" style="align-items:center">
         <button class="btn ghost" id="back" style="flex:0 0 auto">← 대시보드</button>
-        <div class="pill" style="flex:0 0 auto">초대 코드 <b class="mono">${p.inviteCode}</b></div>
         <div style="flex:1"></div>
         <button class="btn" id="sample" style="flex:0 0 auto">예시 안내문 넣기</button>
         <button class="btn primary" id="start" style="flex:0 0 auto">할 일 뽑기 →</button>
       </div>
       <p class="muted" style="font-size:13px;margin:14px 0 0">
-        데모 버전이라 나를 뺀 팀원은 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.<span id="aiNote"></span>
+        ${quest().shared ? '초대 코드로 들어온 팀원 말고는' : '데모 버전이라 나를 뺀 팀원은'} 가상 팀원이에요. 안내문의 이름, 학번, 연락처는 가린 뒤에 써요.<span id="aiNote"></span>
       </p>
     </section>
   `
@@ -75,14 +76,16 @@ export const renderLanding = (): HTMLElement => {
   }
   brief.onchange = keepBrief
 
+  root.querySelector('#invite')!.replaceWith(shareBox())
   root.querySelector('#worlds')!.replaceWith(worldPicker(p.world ?? DEFAULT_WORLD, (id) => (p.world = id)))
 
   const drawTeam = () => {
     const { team } = quest()
     root.querySelector('#count')!.textContent = `${team.length}명`
     const box = root.querySelector<HTMLElement>('#team')!
-    box.innerHTML = state.people.map((m) => m.isMe
-      ? `<span class="chip pick" aria-pressed="true">${esc(m.name)}${m.name === '나' ? '' : ' (나)'}</span>`
+    // 다른 기기의 팀원은 초대 코드로 직접 들어온다. 이름만 골라 넣을 수 없다
+    box.innerHTML = state.people.filter((m) => canLookAs(m) || team.includes(m.id)).map((m) => m.isMe || !canLookAs(m)
+      ? `<span class="chip pick" aria-pressed="true">${esc(m.name)}${!m.isMe || m.name === '나' ? '' : ' (나)'}</span>`
       : `<button class="chip pick" data-id="${m.id}" aria-pressed="${team.includes(m.id)}">${esc(m.name)}</button>`).join('')
     box.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
