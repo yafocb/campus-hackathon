@@ -1,0 +1,2485 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "mogak_interior_fa_01",
+      "name": "왕실 지도 제작대",
+      "theme": "중세 판타지",
+      "category": "책상",
+      "path": "sprites/mogak_interior_fa_01.png",
+      "pixelSize": [
+        305,
+        288
+      ],
+      "footPx": [
+        152.5,
+        280
+      ],
+      "placement": {
+        "width": 2,
+        "depth": 1.18,
+        "displayHeight": 2.21
+      },
+      "collision": {
+        "rx": 0.95,
+        "rz": 0.59
+      },
+      "interaction": "지도 제작",
+      "sheetRect": [
+        15,
+        48,
+        305,
+        288
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_02",
+      "name": "꽃도감 독서대",
+      "theme": "중세 판타지",
+      "category": "책상",
+      "path": "sprites/mogak_interior_fa_02.png",
+      "pixelSize": [
+        265,
+        292
+      ],
+      "footPx": [
+        132.5,
+        284
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.2,
+        "displayHeight": 2.16
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.6
+      },
+      "interaction": "도감 열람",
+      "sheetRect": [
+        371,
+        44,
+        265,
+        292
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_03",
+      "name": "사슴뿔 왕좌",
+      "theme": "중세 판타지",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_fa_03.png",
+      "pixelSize": [
+        248,
+        318
+      ],
+      "footPx": [
+        124.0,
+        310
+      ],
+      "placement": {
+        "width": 1.1,
+        "depth": 1,
+        "displayHeight": 1.89
+      },
+      "collision": {
+        "rx": 0.522,
+        "rz": 0.5
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        716,
+        18,
+        248,
+        318
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_04",
+      "name": "금박 흔들의자",
+      "theme": "중세 판타지",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_fa_04.png",
+      "pixelSize": [
+        276,
+        315
+      ],
+      "footPx": [
+        138.0,
+        307
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.96,
+        "displayHeight": 1.55
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.48
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        1038,
+        21,
+        276,
+        315
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_05",
+      "name": "약초상 약장",
+      "theme": "중세 판타지",
+      "category": "수납",
+      "path": "sprites/mogak_interior_fa_05.png",
+      "pixelSize": [
+        288,
+        321
+      ],
+      "footPx": [
+        144.0,
+        313
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.07
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "열기",
+      "sheetRect": [
+        24,
+        351,
+        288,
+        321
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_06",
+      "name": "두루마리 분류장",
+      "theme": "중세 판타지",
+      "category": "수납",
+      "path": "sprites/mogak_interior_fa_06.png",
+      "pixelSize": [
+        250,
+        319
+      ],
+      "footPx": [
+        125.0,
+        311
+      ],
+      "placement": {
+        "width": 1.4,
+        "depth": 0.9,
+        "displayHeight": 2.27
+      },
+      "collision": {
+        "rx": 0.665,
+        "rz": 0.45
+      },
+      "interaction": "꺼내기",
+      "sheetRect": [
+        379,
+        353,
+        250,
+        319
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_07",
+      "name": "성물 유리장",
+      "theme": "중세 판타지",
+      "category": "수납",
+      "path": "sprites/mogak_interior_fa_07.png",
+      "pixelSize": [
+        282,
+        318
+      ],
+      "footPx": [
+        141.0,
+        310
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.1
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "보관",
+      "sheetRect": [
+        699,
+        354,
+        282,
+        318
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_08",
+      "name": "초승달 수정등",
+      "theme": "중세 판타지",
+      "category": "조명",
+      "path": "sprites/mogak_interior_fa_08.png",
+      "pixelSize": [
+        200,
+        318
+      ],
+      "footPx": [
+        100.0,
+        310
+      ],
+      "placement": {
+        "width": 0.8,
+        "depth": 0.75,
+        "displayHeight": 1.89
+      },
+      "collision": {
+        "rx": 0.38,
+        "rz": 0.375
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        1076,
+        354,
+        200,
+        318
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_09",
+      "name": "반딧불 버섯등",
+      "theme": "중세 판타지",
+      "category": "조명",
+      "path": "sprites/mogak_interior_fa_09.png",
+      "pixelSize": [
+        275,
+        317
+      ],
+      "footPx": [
+        137.5,
+        309
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.8,
+        "displayHeight": 1.57
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.4
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        30,
+        691,
+        275,
+        317
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_10",
+      "name": "등꽃 천개 침대",
+      "theme": "중세 판타지",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_fa_10.png",
+      "pixelSize": [
+        318,
+        320
+      ],
+      "footPx": [
+        159.0,
+        312
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.55,
+        "displayHeight": 2.77
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.775
+      },
+      "interaction": "눕기",
+      "sheetRect": [
+        345,
+        688,
+        318,
+        320
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_11",
+      "name": "보랏빛 긴의자",
+      "theme": "중세 판타지",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_fa_11.png",
+      "pixelSize": [
+        315,
+        220
+      ],
+      "footPx": [
+        157.5,
+        212
+      ],
+      "placement": {
+        "width": 2.1,
+        "depth": 1.25,
+        "displayHeight": 1.67
+      },
+      "collision": {
+        "rx": 0.997,
+        "rz": 0.625
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        682,
+        788,
+        315,
+        220
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_12",
+      "name": "숲지기 해먹",
+      "theme": "중세 판타지",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_fa_12.png",
+      "pixelSize": [
+        316,
+        262
+      ],
+      "footPx": [
+        158.0,
+        254
+      ],
+      "placement": {
+        "width": 2.2,
+        "depth": 1.1,
+        "displayHeight": 2.09
+      },
+      "collision": {
+        "rx": 1.045,
+        "rz": 0.55
+      },
+      "interaction": "눕기",
+      "sheetRect": [
+        1018,
+        746,
+        316,
+        262
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_13",
+      "name": "마법 물레",
+      "theme": "중세 판타지",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_fa_13.png",
+      "pixelSize": [
+        277,
+        312
+      ],
+      "footPx": [
+        138.5,
+        304
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 1.1,
+        "displayHeight": 2.1
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.55
+      },
+      "interaction": "실 잣기",
+      "sheetRect": [
+        29,
+        1032,
+        277,
+        312
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_14",
+      "name": "룬 모루",
+      "theme": "중세 판타지",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_fa_14.png",
+      "pixelSize": [
+        271,
+        281
+      ],
+      "footPx": [
+        135.5,
+        273
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.03
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "단조",
+      "sheetRect": [
+        368,
+        1063,
+        271,
+        281
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_15",
+      "name": "금실 베틀",
+      "theme": "중세 판타지",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_fa_15.png",
+      "pixelSize": [
+        305,
+        314
+      ],
+      "footPx": [
+        152.5,
+        306
+      ],
+      "placement": {
+        "width": 1.7,
+        "depth": 1.1,
+        "displayHeight": 2.11
+      },
+      "collision": {
+        "rx": 0.807,
+        "rz": 0.55
+      },
+      "interaction": "직조",
+      "sheetRect": [
+        687,
+        1030,
+        305,
+        314
+      ]
+    },
+    {
+      "id": "mogak_interior_fa_16",
+      "name": "별점 수반",
+      "theme": "중세 판타지",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_fa_16.png",
+      "pixelSize": [
+        278,
+        292
+      ],
+      "footPx": [
+        139.0,
+        284
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.05
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "점술",
+      "sheetRect": [
+        1037,
+        1052,
+        278,
+        292
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_01",
+      "name": "전동 높이 조절 책상",
+      "theme": "현대",
+      "category": "책상",
+      "path": "sprites/mogak_interior_mo_01.png",
+      "pixelSize": [
+        309,
+        248
+      ],
+      "footPx": [
+        154.5,
+        240
+      ],
+      "placement": {
+        "width": 2,
+        "depth": 1.18,
+        "displayHeight": 1.86
+      },
+      "collision": {
+        "rx": 0.95,
+        "rz": 0.59
+      },
+      "interaction": "높이 조절",
+      "sheetRect": [
+        13,
+        88,
+        309,
+        248
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_02",
+      "name": "흡음 집중 학습석",
+      "theme": "현대",
+      "category": "책상",
+      "path": "sprites/mogak_interior_mo_02.png",
+      "pixelSize": [
+        284,
+        301
+      ],
+      "footPx": [
+        142.0,
+        293
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.2,
+        "displayHeight": 2.07
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.6
+      },
+      "interaction": "집중 공부",
+      "sheetRect": [
+        362,
+        35,
+        284,
+        301
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_03",
+      "name": "크림 셸 체어",
+      "theme": "현대",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_mo_03.png",
+      "pixelSize": [
+        201,
+        272
+      ],
+      "footPx": [
+        100.5,
+        264
+      ],
+      "placement": {
+        "width": 1.1,
+        "depth": 1,
+        "displayHeight": 2.01
+      },
+      "collision": {
+        "rx": 0.522,
+        "rz": 0.5
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        739,
+        64,
+        201,
+        272
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_04",
+      "name": "메시 사무 의자",
+      "theme": "현대",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_mo_04.png",
+      "pixelSize": [
+        222,
+        304
+      ],
+      "footPx": [
+        111.0,
+        296
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.96,
+        "displayHeight": 1.89
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.48
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        1065,
+        32,
+        222,
+        304
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_05",
+      "name": "파스텔 사물함",
+      "theme": "현대",
+      "category": "수납",
+      "path": "sprites/mogak_interior_mo_05.png",
+      "pixelSize": [
+        265,
+        308
+      ],
+      "footPx": [
+        132.5,
+        300
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.17
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "열기",
+      "sheetRect": [
+        35,
+        364,
+        265,
+        308
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_06",
+      "name": "이동식 서류함",
+      "theme": "현대",
+      "category": "수납",
+      "path": "sprites/mogak_interior_mo_06.png",
+      "pixelSize": [
+        218,
+        274
+      ],
+      "footPx": [
+        109.0,
+        266
+      ],
+      "placement": {
+        "width": 0.85,
+        "depth": 0.9,
+        "displayHeight": 1.53
+      },
+      "collision": {
+        "rx": 0.404,
+        "rz": 0.45
+      },
+      "interaction": "꺼내기",
+      "sheetRect": [
+        395,
+        398,
+        218,
+        274
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_07",
+      "name": "목도리 옷걸이",
+      "theme": "현대",
+      "category": "수납",
+      "path": "sprites/mogak_interior_mo_07.png",
+      "pixelSize": [
+        158,
+        317
+      ],
+      "footPx": [
+        79.0,
+        309
+      ],
+      "placement": {
+        "width": 0.7,
+        "depth": 0.9,
+        "displayHeight": 2.23
+      },
+      "collision": {
+        "rx": 0.332,
+        "rz": 0.45
+      },
+      "interaction": "옷 걸기",
+      "sheetRect": [
+        761,
+        355,
+        158,
+        317
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_08",
+      "name": "아치형 독서등",
+      "theme": "현대",
+      "category": "조명",
+      "path": "sprites/mogak_interior_mo_08.png",
+      "pixelSize": [
+        263,
+        310
+      ],
+      "footPx": [
+        131.5,
+        302
+      ],
+      "placement": {
+        "width": 0.8,
+        "depth": 0.75,
+        "displayHeight": 1.37
+      },
+      "collision": {
+        "rx": 0.38,
+        "rz": 0.375
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        1044,
+        362,
+        263,
+        310
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_09",
+      "name": "촬영용 소프트박스",
+      "theme": "현대",
+      "category": "조명",
+      "path": "sprites/mogak_interior_mo_09.png",
+      "pixelSize": [
+        212,
+        311
+      ],
+      "footPx": [
+        106.0,
+        303
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.8,
+        "displayHeight": 2.03
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.4
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        62,
+        697,
+        212,
+        311
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_10",
+      "name": "살구색 데이베드",
+      "theme": "현대",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_mo_10.png",
+      "pixelSize": [
+        319,
+        226
+      ],
+      "footPx": [
+        159.5,
+        218
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.55,
+        "displayHeight": 1.91
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.775
+      },
+      "interaction": "눕기",
+      "sheetRect": [
+        344,
+        782,
+        319,
+        226
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_11",
+      "name": "등나무 그네 의자",
+      "theme": "현대",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_mo_11.png",
+      "pixelSize": [
+        224,
+        318
+      ],
+      "footPx": [
+        112.0,
+        310
+      ],
+      "placement": {
+        "width": 1.4,
+        "depth": 1.25,
+        "displayHeight": 2.54
+      },
+      "collision": {
+        "rx": 0.665,
+        "rz": 0.625
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        728,
+        690,
+        224,
+        318
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_12",
+      "name": "골덴 발받침",
+      "theme": "현대",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_mo_12.png",
+      "pixelSize": [
+        259,
+        222
+      ],
+      "footPx": [
+        129.5,
+        214
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 1.1,
+        "displayHeight": 1.14
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.55
+      },
+      "interaction": "휴식",
+      "sheetRect": [
+        1046,
+        786,
+        259,
+        222
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_13",
+      "name": "도예 전동 물레",
+      "theme": "현대",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_mo_13.png",
+      "pixelSize": [
+        288,
+        262
+      ],
+      "footPx": [
+        144.0,
+        254
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 1.1,
+        "displayHeight": 1.67
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.55
+      },
+      "interaction": "도자기 성형",
+      "sheetRect": [
+        24,
+        1082,
+        288,
+        262
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_14",
+      "name": "입체 프린터 수납대",
+      "theme": "현대",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_mo_14.png",
+      "pixelSize": [
+        268,
+        312
+      ],
+      "footPx": [
+        134.0,
+        304
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.29
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "입체 출력",
+      "sheetRect": [
+        370,
+        1032,
+        268,
+        312
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_15",
+      "name": "재봉 작업대",
+      "theme": "현대",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_mo_15.png",
+      "pixelSize": [
+        308,
+        301
+      ],
+      "footPx": [
+        154.0,
+        293
+      ],
+      "placement": {
+        "width": 1.7,
+        "depth": 1.1,
+        "displayHeight": 2.0
+      },
+      "collision": {
+        "rx": 0.807,
+        "rz": 0.55
+      },
+      "interaction": "바느질",
+      "sheetRect": [
+        686,
+        1043,
+        308,
+        301
+      ]
+    },
+    {
+      "id": "mogak_interior_mo_16",
+      "name": "대형 도면 출력기",
+      "theme": "현대",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_mo_16.png",
+      "pixelSize": [
+        320,
+        262
+      ],
+      "footPx": [
+        160.0,
+        254
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 1.58
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "도면 출력",
+      "sheetRect": [
+        1016,
+        1082,
+        320,
+        262
+      ]
+    },
+    {
+      "id": "mogak_interior_st_01",
+      "name": "전신 기사 책상",
+      "theme": "스팀펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_st_01.png",
+      "pixelSize": [
+        298,
+        315
+      ],
+      "footPx": [
+        149.0,
+        307
+      ],
+      "placement": {
+        "width": 2,
+        "depth": 1.18,
+        "displayHeight": 2.49
+      },
+      "collision": {
+        "rx": 0.95,
+        "rz": 0.59
+      },
+      "interaction": "전신 송신",
+      "sheetRect": [
+        19,
+        21,
+        298,
+        315
+      ]
+    },
+    {
+      "id": "mogak_interior_st_02",
+      "name": "타자기 사무대",
+      "theme": "스팀펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_st_02.png",
+      "pixelSize": [
+        290,
+        314
+      ],
+      "footPx": [
+        145.0,
+        306
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.2,
+        "displayHeight": 2.12
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.6
+      },
+      "interaction": "타자 입력",
+      "sheetRect": [
+        359,
+        22,
+        290,
+        314
+      ]
+    },
+    {
+      "id": "mogak_interior_st_03",
+      "name": "비행선 선장석",
+      "theme": "스팀펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_st_03.png",
+      "pixelSize": [
+        261,
+        315
+      ],
+      "footPx": [
+        130.5,
+        307
+      ],
+      "placement": {
+        "width": 1.1,
+        "depth": 1,
+        "displayHeight": 1.77
+      },
+      "collision": {
+        "rx": 0.522,
+        "rz": 0.5
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        709,
+        21,
+        261,
+        315
+      ]
+    },
+    {
+      "id": "mogak_interior_st_04",
+      "name": "용수철 안장 의자",
+      "theme": "스팀펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_st_04.png",
+      "pixelSize": [
+        225,
+        306
+      ],
+      "footPx": [
+        112.5,
+        298
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.96,
+        "displayHeight": 1.87
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.48
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        1063,
+        30,
+        225,
+        306
+      ]
+    },
+    {
+      "id": "mogak_interior_st_05",
+      "name": "황동 잠금 금고",
+      "theme": "스팀펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_st_05.png",
+      "pixelSize": [
+        258,
+        309
+      ],
+      "footPx": [
+        129.0,
+        301
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.24
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "열기",
+      "sheetRect": [
+        39,
+        363,
+        258,
+        309
+      ]
+    },
+    {
+      "id": "mogak_interior_st_06",
+      "name": "우편 분류함",
+      "theme": "스팀펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_st_06.png",
+      "pixelSize": [
+        282,
+        311
+      ],
+      "footPx": [
+        141.0,
+        303
+      ],
+      "placement": {
+        "width": 1.4,
+        "depth": 0.9,
+        "displayHeight": 1.94
+      },
+      "collision": {
+        "rx": 0.665,
+        "rz": 0.45
+      },
+      "interaction": "꺼내기",
+      "sheetRect": [
+        363,
+        361,
+        282,
+        311
+      ]
+    },
+    {
+      "id": "mogak_interior_st_07",
+      "name": "도면통 거치대",
+      "theme": "스팀펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_st_07.png",
+      "pixelSize": [
+        287,
+        321
+      ],
+      "footPx": [
+        143.5,
+        313
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.08
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "보관",
+      "sheetRect": [
+        696,
+        351,
+        287,
+        321
+      ]
+    },
+    {
+      "id": "mogak_interior_st_08",
+      "name": "황동 지구본등",
+      "theme": "스팀펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_st_08.png",
+      "pixelSize": [
+        152,
+        316
+      ],
+      "footPx": [
+        76.0,
+        308
+      ],
+      "placement": {
+        "width": 0.8,
+        "depth": 0.75,
+        "displayHeight": 2.54
+      },
+      "collision": {
+        "rx": 0.38,
+        "rz": 0.375
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        1100,
+        356,
+        152,
+        316
+      ]
+    },
+    {
+      "id": "mogak_interior_st_09",
+      "name": "삼각대 탐조등",
+      "theme": "스팀펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_st_09.png",
+      "pixelSize": [
+        213,
+        320
+      ],
+      "footPx": [
+        106.5,
+        312
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.8,
+        "displayHeight": 2.08
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.4
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        61,
+        688,
+        213,
+        320
+      ]
+    },
+    {
+      "id": "mogak_interior_st_10",
+      "name": "체스터필드 소파",
+      "theme": "스팀펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_st_10.png",
+      "pixelSize": [
+        323,
+        242
+      ],
+      "footPx": [
+        161.5,
+        234
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.55,
+        "displayHeight": 2.02
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.775
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        342,
+        766,
+        323,
+        242
+      ]
+    },
+    {
+      "id": "mogak_interior_st_11",
+      "name": "기어식 안락의자",
+      "theme": "스팀펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_st_11.png",
+      "pixelSize": [
+        306,
+        301
+      ],
+      "footPx": [
+        153.0,
+        293
+      ],
+      "placement": {
+        "width": 1.45,
+        "depth": 1.25,
+        "displayHeight": 1.77
+      },
+      "collision": {
+        "rx": 0.689,
+        "rz": 0.625
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        687,
+        707,
+        306,
+        301
+      ]
+    },
+    {
+      "id": "mogak_interior_st_12",
+      "name": "황동 난간 이층침대",
+      "theme": "스팀펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_st_12.png",
+      "pixelSize": [
+        298,
+        313
+      ],
+      "footPx": [
+        149.0,
+        305
+      ],
+      "placement": {
+        "width": 2.2,
+        "depth": 1.1,
+        "displayHeight": 2.69
+      },
+      "collision": {
+        "rx": 1.045,
+        "rz": 0.55
+      },
+      "interaction": "취침",
+      "sheetRect": [
+        1027,
+        695,
+        298,
+        313
+      ]
+    },
+    {
+      "id": "mogak_interior_st_13",
+      "name": "페달식 금속 선반",
+      "theme": "스팀펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_st_13.png",
+      "pixelSize": [
+        302,
+        300
+      ],
+      "footPx": [
+        151.0,
+        292
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 1.1,
+        "displayHeight": 1.84
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.55
+      },
+      "interaction": "금속 절삭",
+      "sheetRect": [
+        17,
+        1044,
+        302,
+        300
+      ]
+    },
+    {
+      "id": "mogak_interior_st_14",
+      "name": "윤전 인쇄기",
+      "theme": "스팀펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_st_14.png",
+      "pixelSize": [
+        308,
+        317
+      ],
+      "footPx": [
+        154.0,
+        309
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.01
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "인쇄",
+      "sheetRect": [
+        350,
+        1027,
+        308,
+        317
+      ]
+    },
+    {
+      "id": "mogak_interior_st_15",
+      "name": "구리 증류기",
+      "theme": "스팀펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_st_15.png",
+      "pixelSize": [
+        264,
+        313
+      ],
+      "footPx": [
+        132.0,
+        305
+      ],
+      "placement": {
+        "width": 1.7,
+        "depth": 1.1,
+        "displayHeight": 2.46
+      },
+      "collision": {
+        "rx": 0.807,
+        "rz": 0.55
+      },
+      "interaction": "증류",
+      "sheetRect": [
+        708,
+        1031,
+        264,
+        313
+      ]
+    },
+    {
+      "id": "mogak_interior_st_16",
+      "name": "기송관 발송기",
+      "theme": "스팀펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_st_16.png",
+      "pixelSize": [
+        266,
+        315
+      ],
+      "footPx": [
+        133.0,
+        307
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.33
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "우편 발송",
+      "sheetRect": [
+        1043,
+        1029,
+        266,
+        315
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_01",
+      "name": "터치 제도대",
+      "theme": "사이버펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_cy_01.png",
+      "pixelSize": [
+        303,
+        268
+      ],
+      "footPx": [
+        151.5,
+        260
+      ],
+      "placement": {
+        "width": 2,
+        "depth": 1.18,
+        "displayHeight": 2.06
+      },
+      "collision": {
+        "rx": 0.95,
+        "rz": 0.59
+      },
+      "interaction": "도면 그리기",
+      "sheetRect": [
+        16,
+        68,
+        303,
+        268
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_02",
+      "name": "차광 코딩 부스",
+      "theme": "사이버펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_cy_02.png",
+      "pixelSize": [
+        281,
+        305
+      ],
+      "footPx": [
+        140.5,
+        297
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.2,
+        "displayHeight": 2.13
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.6
+      },
+      "interaction": "코딩",
+      "sheetRect": [
+        363,
+        31,
+        281,
+        305
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_03",
+      "name": "레이싱 버킷 시트",
+      "theme": "사이버펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_cy_03.png",
+      "pixelSize": [
+        256,
+        306
+      ],
+      "footPx": [
+        128.0,
+        298
+      ],
+      "placement": {
+        "width": 1.1,
+        "depth": 1,
+        "displayHeight": 1.75
+      },
+      "collision": {
+        "rx": 0.522,
+        "rz": 0.5
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        712,
+        30,
+        256,
+        306
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_04",
+      "name": "네온 링 바 의자",
+      "theme": "사이버펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_cy_04.png",
+      "pixelSize": [
+        204,
+        306
+      ],
+      "footPx": [
+        102.0,
+        298
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.96,
+        "displayHeight": 2.08
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.48
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        1074,
+        30,
+        204,
+        306
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_05",
+      "name": "운동화 전시장",
+      "theme": "사이버펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_cy_05.png",
+      "pixelSize": [
+        242,
+        307
+      ],
+      "footPx": [
+        121.0,
+        299
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.38
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "열기",
+      "sheetRect": [
+        47,
+        365,
+        242,
+        307
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_06",
+      "name": "무인 택배함",
+      "theme": "사이버펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_cy_06.png",
+      "pixelSize": [
+        278,
+        301
+      ],
+      "footPx": [
+        139.0,
+        293
+      ],
+      "placement": {
+        "width": 1.4,
+        "depth": 0.9,
+        "displayHeight": 1.9
+      },
+      "collision": {
+        "rx": 0.665,
+        "rz": 0.45
+      },
+      "interaction": "꺼내기",
+      "sheetRect": [
+        365,
+        371,
+        278,
+        301
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_07",
+      "name": "정비 공구 서랍차",
+      "theme": "사이버펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_cy_07.png",
+      "pixelSize": [
+        286,
+        288
+      ],
+      "footPx": [
+        143.0,
+        280
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 1.86
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "보관",
+      "sheetRect": [
+        697,
+        384,
+        286,
+        288
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_08",
+      "name": "번개 네온등",
+      "theme": "사이버펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_cy_08.png",
+      "pixelSize": [
+        162,
+        305
+      ],
+      "footPx": [
+        81.0,
+        297
+      ],
+      "placement": {
+        "width": 0.8,
+        "depth": 0.75,
+        "displayHeight": 2.28
+      },
+      "collision": {
+        "rx": 0.38,
+        "rz": 0.375
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        1095,
+        367,
+        162,
+        305
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_09",
+      "name": "삼색 광관등",
+      "theme": "사이버펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_cy_09.png",
+      "pixelSize": [
+        189,
+        305
+      ],
+      "footPx": [
+        94.5,
+        297
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.8,
+        "displayHeight": 2.26
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.4
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        73,
+        703,
+        189,
+        305
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_10",
+      "name": "복층 수면 캡슐",
+      "theme": "사이버펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_cy_10.png",
+      "pixelSize": [
+        300,
+        308
+      ],
+      "footPx": [
+        150.0,
+        300
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.55,
+        "displayHeight": 2.83
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.775
+      },
+      "interaction": "눕기",
+      "sheetRect": [
+        354,
+        700,
+        300,
+        308
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_11",
+      "name": "전신 안마의자",
+      "theme": "사이버펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_cy_11.png",
+      "pixelSize": [
+        299,
+        298
+      ],
+      "footPx": [
+        149.5,
+        290
+      ],
+      "placement": {
+        "width": 1.45,
+        "depth": 1.25,
+        "displayHeight": 1.79
+      },
+      "collision": {
+        "rx": 0.689,
+        "rz": 0.625
+      },
+      "interaction": "안마",
+      "sheetRect": [
+        690,
+        710,
+        299,
+        298
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_12",
+      "name": "달빛 그네",
+      "theme": "사이버펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_cy_12.png",
+      "pixelSize": [
+        308,
+        308
+      ],
+      "footPx": [
+        154.0,
+        300
+      ],
+      "placement": {
+        "width": 2.2,
+        "depth": 1.1,
+        "displayHeight": 2.55
+      },
+      "collision": {
+        "rx": 1.045,
+        "rz": 0.55
+      },
+      "interaction": "휴식",
+      "sheetRect": [
+        1022,
+        700,
+        308,
+        308
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_13",
+      "name": "대전 게임기",
+      "theme": "사이버펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_cy_13.png",
+      "pixelSize": [
+        298,
+        306
+      ],
+      "footPx": [
+        149.0,
+        298
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 1.1,
+        "displayHeight": 1.9
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.55
+      },
+      "interaction": "게임 대전",
+      "sheetRect": [
+        19,
+        1038,
+        298,
+        306
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_14",
+      "name": "의수 보정 작업대",
+      "theme": "사이버펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_cy_14.png",
+      "pixelSize": [
+        300,
+        303
+      ],
+      "footPx": [
+        150.0,
+        295
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 1.97
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "의수 보정",
+      "sheetRect": [
+        354,
+        1041,
+        300,
+        303
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_15",
+      "name": "드론 정비 도크",
+      "theme": "사이버펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_cy_15.png",
+      "pixelSize": [
+        288,
+        306
+      ],
+      "footPx": [
+        144.0,
+        298
+      ],
+      "placement": {
+        "width": 1.7,
+        "depth": 1.1,
+        "displayHeight": 2.19
+      },
+      "collision": {
+        "rx": 0.807,
+        "rz": 0.55
+      },
+      "interaction": "드론 정비",
+      "sheetRect": [
+        696,
+        1038,
+        288,
+        306
+      ]
+    },
+    {
+      "id": "mogak_interior_cy_16",
+      "name": "심야 국수 조리대",
+      "theme": "사이버펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_cy_16.png",
+      "pixelSize": [
+        305,
+        314
+      ],
+      "footPx": [
+        152.5,
+        306
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 2.01
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "국수 조리",
+      "sheetRect": [
+        1023,
+        1030,
+        305,
+        314
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_01",
+      "name": "궤도 항법 책상",
+      "theme": "SF 펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_sf_01.png",
+      "pixelSize": [
+        304,
+        274
+      ],
+      "footPx": [
+        152.0,
+        266
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.18,
+        "displayHeight": 2.46
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.59
+      },
+      "interaction": "항로 설정",
+      "sheetRect": [
+        16,
+        62,
+        304,
+        274
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_02",
+      "name": "현미경 연구대",
+      "theme": "SF 펑크",
+      "category": "책상",
+      "path": "sprites/mogak_interior_sf_02.png",
+      "pixelSize": [
+        301,
+        283
+      ],
+      "footPx": [
+        150.5,
+        275
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.2,
+        "displayHeight": 1.83
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.6
+      },
+      "interaction": "표본 관찰",
+      "sheetRect": [
+        353,
+        53,
+        301,
+        283
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_03",
+      "name": "우주선 안전 좌석",
+      "theme": "SF 펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_sf_03.png",
+      "pixelSize": [
+        241,
+        292
+      ],
+      "footPx": [
+        120.5,
+        284
+      ],
+      "placement": {
+        "width": 1.1,
+        "depth": 1,
+        "displayHeight": 1.78
+      },
+      "collision": {
+        "rx": 0.522,
+        "rz": 0.5
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        719,
+        44,
+        241,
+        292
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_04",
+      "name": "자이로 훈련석",
+      "theme": "SF 펑크",
+      "category": "좌석",
+      "path": "sprites/mogak_interior_sf_04.png",
+      "pixelSize": [
+        295,
+        302
+      ],
+      "footPx": [
+        147.5,
+        294
+      ],
+      "placement": {
+        "width": 1.65,
+        "depth": 0.96,
+        "displayHeight": 2.05
+      },
+      "collision": {
+        "rx": 0.784,
+        "rz": 0.48
+      },
+      "interaction": "회전 훈련",
+      "sheetRect": [
+        1028,
+        34,
+        295,
+        302
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_05",
+      "name": "우주복 보관장",
+      "theme": "SF 펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_sf_05.png",
+      "pixelSize": [
+        218,
+        315
+      ],
+      "footPx": [
+        109.0,
+        307
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.74
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "열기",
+      "sheetRect": [
+        59,
+        357,
+        218,
+        315
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_06",
+      "name": "극저온 표본함",
+      "theme": "SF 펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_sf_06.png",
+      "pixelSize": [
+        265,
+        302
+      ],
+      "footPx": [
+        132.5,
+        294
+      ],
+      "placement": {
+        "width": 1.4,
+        "depth": 0.9,
+        "displayHeight": 2.01
+      },
+      "collision": {
+        "rx": 0.665,
+        "rz": 0.45
+      },
+      "interaction": "꺼내기",
+      "sheetRect": [
+        371,
+        370,
+        265,
+        302
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_07",
+      "name": "헬멧 거치장",
+      "theme": "SF 펑크",
+      "category": "수납",
+      "path": "sprites/mogak_interior_sf_07.png",
+      "pixelSize": [
+        271,
+        307
+      ],
+      "footPx": [
+        135.5,
+        299
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 0.9,
+        "displayHeight": 2.11
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.45
+      },
+      "interaction": "보관",
+      "sheetRect": [
+        704,
+        365,
+        271,
+        307
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_08",
+      "name": "태양광 유도등",
+      "theme": "SF 펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_sf_08.png",
+      "pixelSize": [
+        310,
+        205
+      ],
+      "footPx": [
+        155.0,
+        197
+      ],
+      "placement": {
+        "width": 0.8,
+        "depth": 0.75,
+        "displayHeight": 0.74
+      },
+      "collision": {
+        "rx": 0.38,
+        "rz": 0.375
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        1021,
+        467,
+        310,
+        205
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_09",
+      "name": "플라스마 구체등",
+      "theme": "SF 펑크",
+      "category": "조명",
+      "path": "sprites/mogak_interior_sf_09.png",
+      "pixelSize": [
+        193,
+        301
+      ],
+      "footPx": [
+        96.5,
+        293
+      ],
+      "placement": {
+        "width": 1,
+        "depth": 0.8,
+        "displayHeight": 2.17
+      },
+      "collision": {
+        "rx": 0.475,
+        "rz": 0.4
+      },
+      "interaction": "켜기·끄기",
+      "sheetRect": [
+        71,
+        707,
+        193,
+        301
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_10",
+      "name": "의료 회복 캡슐",
+      "theme": "SF 펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_sf_10.png",
+      "pixelSize": [
+        319,
+        230
+      ],
+      "footPx": [
+        159.5,
+        222
+      ],
+      "placement": {
+        "width": 2.4,
+        "depth": 1.55,
+        "displayHeight": 1.94
+      },
+      "collision": {
+        "rx": 1.14,
+        "rz": 0.775
+      },
+      "interaction": "눕기",
+      "sheetRect": [
+        344,
+        778,
+        319,
+        230
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_11",
+      "name": "모듈 코너 소파",
+      "theme": "SF 펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_sf_11.png",
+      "pixelSize": [
+        314,
+        226
+      ],
+      "footPx": [
+        157.0,
+        218
+      ],
+      "placement": {
+        "width": 2.1,
+        "depth": 1.25,
+        "displayHeight": 1.73
+      },
+      "collision": {
+        "rx": 0.997,
+        "rz": 0.625
+      },
+      "interaction": "착석",
+      "sheetRect": [
+        683,
+        782,
+        314,
+        226
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_12",
+      "name": "기압 조절 빈백",
+      "theme": "SF 펑크",
+      "category": "휴식",
+      "path": "sprites/mogak_interior_sf_12.png",
+      "pixelSize": [
+        274,
+        226
+      ],
+      "footPx": [
+        137.0,
+        218
+      ],
+      "placement": {
+        "width": 1.2,
+        "depth": 1.1,
+        "displayHeight": 1.26
+      },
+      "collision": {
+        "rx": 0.57,
+        "rz": 0.55
+      },
+      "interaction": "휴식",
+      "sheetRect": [
+        1039,
+        782,
+        274,
+        226
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_13",
+      "name": "수경 재배 타워",
+      "theme": "SF 펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_sf_13.png",
+      "pixelSize": [
+        231,
+        303
+      ],
+      "footPx": [
+        115.5,
+        295
+      ],
+      "placement": {
+        "width": 1.5,
+        "depth": 1.1,
+        "displayHeight": 2.47
+      },
+      "collision": {
+        "rx": 0.712,
+        "rz": 0.55
+      },
+      "interaction": "작물 수확",
+      "sheetRect": [
+        52,
+        1041,
+        231,
+        303
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_14",
+      "name": "월석 절단대",
+      "theme": "SF 펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_sf_14.png",
+      "pixelSize": [
+        306,
+        304
+      ],
+      "footPx": [
+        153.0,
+        296
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 1.94
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "월석 절단",
+      "sheetRect": [
+        351,
+        1040,
+        306,
+        304
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_15",
+      "name": "시료 원심분리기",
+      "theme": "SF 펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_sf_15.png",
+      "pixelSize": [
+        304,
+        294
+      ],
+      "footPx": [
+        152.0,
+        286
+      ],
+      "placement": {
+        "width": 1.7,
+        "depth": 1.1,
+        "displayHeight": 1.98
+      },
+      "collision": {
+        "rx": 0.807,
+        "rz": 0.55
+      },
+      "interaction": "시료 분리",
+      "sheetRect": [
+        688,
+        1050,
+        304,
+        294
+      ]
+    },
+    {
+      "id": "mogak_interior_sf_16",
+      "name": "식품 합성기",
+      "theme": "SF 펑크",
+      "category": "작업 설비",
+      "path": "sprites/mogak_interior_sf_16.png",
+      "pixelSize": [
+        324,
+        292
+      ],
+      "footPx": [
+        162.0,
+        284
+      ],
+      "placement": {
+        "width": 1.6,
+        "depth": 1.1,
+        "displayHeight": 1.75
+      },
+      "collision": {
+        "rx": 0.76,
+        "rz": 0.55
+      },
+      "interaction": "식품 합성",
+      "sheetRect": [
+        1014,
+        1052,
+        324,
+        292
+      ]
+    }
+  ]
+}

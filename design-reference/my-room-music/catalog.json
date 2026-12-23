@@ -1,0 +1,452 @@
+{
+  "cellWorld": 1.6,
+  "items": [
+    {
+      "id": "turntable",
+      "name": "달빛 턴테이블",
+      "png": "items/turntable.png",
+      "size": [
+        308,
+        259
+      ],
+      "foot": [
+        154,
+        250
+      ],
+      "widthWorld": 0.96,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.41,
+        0.31
+      ],
+      "hit": [
+        8,
+        8,
+        292,
+        243
+      ],
+      "base": "lp/base.png",
+      "states": {
+        "stop": {
+          "sheet": "lp/stop.png",
+          "count": 1,
+          "ms": 0,
+          "loop": false,
+          "armLed": "lp/stop-arm.png",
+          "disc": "lp/disc.png",
+          "discFrames": [
+            0
+          ]
+        },
+        "play": {
+          "sheet": "lp/play.png",
+          "count": 18,
+          "ms": 100,
+          "loop": true,
+          "armLed": "lp/play-arm.png",
+          "disc": "lp/disc.png",
+          "discFrames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ]
+        },
+        "pause": {
+          "sheet": "lp/pause.png",
+          "count": 1,
+          "ms": 0,
+          "loop": false,
+          "armLed": "lp/pause-arm.png",
+          "disc": "lp/disc.png",
+          "discFrames": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "crate",
+      "name": "레코드 수납장",
+      "png": "items/crate.png",
+      "size": [
+        294,
+        257
+      ],
+      "foot": [
+        147,
+        248
+      ],
+      "widthWorld": 1.55,
+      "cells": [
+        2,
+        1
+      ],
+      "collisionRadii": [
+        0.95,
+        0.59
+      ]
+    },
+    {
+      "id": "speaker",
+      "name": "월넛 스피커",
+      "png": "items/speaker.png",
+      "size": [
+        193,
+        298
+      ],
+      "foot": [
+        96,
+        289
+      ],
+      "widthWorld": 0.72,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.31,
+        0.23
+      ]
+    },
+    {
+      "id": "amp",
+      "name": "아날로그 앰프",
+      "png": "items/amp.png",
+      "size": [
+        300,
+        224
+      ],
+      "foot": [
+        150,
+        215
+      ],
+      "widthWorld": 0.8,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.34,
+        0.26
+      ]
+    },
+    {
+      "id": "phones",
+      "name": "헤드폰 거치대",
+      "png": "items/phones.png",
+      "size": [
+        201,
+        299
+      ],
+      "foot": [
+        100,
+        290
+      ],
+      "widthWorld": 0.5,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.21,
+        0.16
+      ]
+    },
+    {
+      "id": "chair",
+      "name": "감상용 안락의자",
+      "png": "items/chair.png",
+      "size": [
+        306,
+        305
+      ],
+      "foot": [
+        153,
+        296
+      ],
+      "widthWorld": 1.32,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.57,
+        0.42
+      ]
+    },
+    {
+      "id": "tea",
+      "name": "홍차 사이드테이블",
+      "png": "items/tea.png",
+      "size": [
+        246,
+        264
+      ],
+      "foot": [
+        123,
+        255
+      ],
+      "widthWorld": 0.85,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.37,
+        0.27
+      ]
+    },
+    {
+      "id": "lamp",
+      "name": "황동 장스탠드",
+      "png": "items/lamp.png",
+      "size": [
+        149,
+        309
+      ],
+      "foot": [
+        74,
+        300
+      ],
+      "widthWorld": 0.58,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.25,
+        0.19
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "은행등 책상",
+      "png": "items/desk.png",
+      "size": [
+        298,
+        306
+      ],
+      "foot": [
+        149,
+        297
+      ],
+      "widthWorld": 1.78,
+      "cells": [
+        2,
+        1
+      ],
+      "collisionRadii": [
+        0.95,
+        0.59
+      ]
+    },
+    {
+      "id": "shelf",
+      "name": "담쟁이 책장",
+      "png": "items/shelf.png",
+      "size": [
+        275,
+        312
+      ],
+      "foot": [
+        137,
+        303
+      ],
+      "widthWorld": 1.55,
+      "cells": [
+        2,
+        1
+      ],
+      "collisionRadii": [
+        0.95,
+        0.59
+      ]
+    },
+    {
+      "id": "bed",
+      "name": "낮잠 침대",
+      "png": "items/bed.png",
+      "size": [
+        308,
+        284
+      ],
+      "foot": [
+        154,
+        275
+      ],
+      "widthWorld": 1.98,
+      "cells": [
+        2,
+        2
+      ],
+      "collisionRadii": [
+        0.95,
+        0.88
+      ]
+    },
+    {
+      "id": "plant",
+      "name": "몬스테라",
+      "png": "items/plant.png",
+      "size": [
+        274,
+        308
+      ],
+      "foot": [
+        137,
+        299
+      ],
+      "widthWorld": 1.01,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.43,
+        0.32
+      ]
+    },
+    {
+      "id": "fridge",
+      "name": "민트 냉장고",
+      "png": "items/fridge.png",
+      "size": [
+        238,
+        304
+      ],
+      "foot": [
+        119,
+        295
+      ],
+      "widthWorld": 0.96,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.41,
+        0.31
+      ]
+    },
+    {
+      "id": "pouf",
+      "name": "귤빛 푸프",
+      "png": "items/pouf.png",
+      "size": [
+        269,
+        224
+      ],
+      "foot": [
+        134,
+        215
+      ],
+      "widthWorld": 0.84,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.36,
+        0.27
+      ]
+    },
+    {
+      "id": "guitar",
+      "name": "통기타 스탠드",
+      "png": "items/guitar.png",
+      "size": [
+        200,
+        318
+      ],
+      "foot": [
+        100,
+        309
+      ],
+      "widthWorld": 0.78,
+      "cells": [
+        1,
+        1
+      ],
+      "collisionRadii": [
+        0.34,
+        0.25
+      ]
+    },
+    {
+      "id": "computer",
+      "name": "레트로 컴퓨터",
+      "png": "items/computer.png",
+      "size": [
+        308,
+        297
+      ],
+      "foot": [
+        154,
+        288
+      ],
+      "widthWorld": 1.56,
+      "cells": [
+        2,
+        1
+      ],
+      "collisionRadii": [
+        0.95,
+        0.59
+      ]
+    }
+  ],
+  "genres": [
+    {
+      "id": "jazz",
+      "name": "재즈",
+      "title": "한밤의 계단",
+      "icon": "genres/jazz.png"
+    },
+    {
+      "id": "lofi",
+      "name": "로파이",
+      "title": "비 오는 열람실",
+      "icon": "genres/lofi.png"
+    },
+    {
+      "id": "folk",
+      "name": "어쿠스틱",
+      "title": "살구 언덕",
+      "icon": "genres/folk.png"
+    },
+    {
+      "id": "synth",
+      "name": "신스팝",
+      "title": "토성행 막차",
+      "icon": "genres/synth.png"
+    }
+  ],
+  "events": {
+    "mogak:bgm-change": [
+      "trackId",
+      "state"
+    ],
+    "mogak:bgm-state": [
+      "trackId",
+      "state"
+    ]
+  }
+}
