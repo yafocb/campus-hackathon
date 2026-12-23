@@ -30,7 +30,7 @@ const anchors = new Map<string, THREE.Vector3>()
 state.members.forEach((m, i) => {
   const a = (i / state.members.length) * Math.PI * 2
   const pos = new THREE.Vector3(Math.cos(a) * 3, 0, Math.sin(a) * 3)
-  const av = new Avatar(m.avatarColor, pos)
+  const av = new Avatar(m.avatarColor, pos, (i + 2) % 10, m.isMe)
   world.scene.add(av.group)
   avatars.set(m.id, av)
   anchors.set(m.id, av.anchor)

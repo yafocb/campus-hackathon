@@ -1,0 +1,3925 @@
+{
+  "format": "TeamQuest front-facing wardrobe",
+  "canvas": [
+    512,
+    512
+  ],
+  "units": "px",
+  "origin": "top-left",
+  "drawFields": [
+    "x",
+    "y",
+    "width",
+    "height",
+    "z"
+  ],
+  "xywhFields": [
+    "sheetX",
+    "sheetY",
+    "sourceWidth",
+    "sourceHeight"
+  ],
+  "presets": [
+    {
+      "id": "fantasy-ranger",
+      "preview": "preview/set-0.png",
+      "layers": [
+        "fantasy-ranger-bottom-brown-pants",
+        "fantasy-ranger-shoes-buckle-boots",
+        "base-03-peach-hands",
+        "fantasy-ranger-top-leaf-cape",
+        "fantasy-ranger-accessory-scroll",
+        "fantasy-ranger-headwear-leaf-hood",
+        "base-02-peach-elf",
+        "eyes-06-emerald",
+        "brows-mouth-02-thick",
+        "brows-mouth-10-smile",
+        "hair-07-wolf"
+      ]
+    },
+    {
+      "id": "fantasy-alchemist",
+      "preview": "preview/set-1.png",
+      "layers": [
+        "fantasy-alchemist-bottom-robe-skirt",
+        "fantasy-alchemist-shoes-violet-shoes",
+        "base-07-honey-hands",
+        "fantasy-alchemist-top-star-mantle",
+        "fantasy-alchemist-accessory-potions",
+        "base-06-honey-elf",
+        "eyes-12-violet",
+        "brows-mouth-04-short-arch",
+        "brows-mouth-16-fangs",
+        "hair-10-bob",
+        "fantasy-alchemist-headwear-wizard-hat"
+      ]
+    },
+    {
+      "id": "campus-varsity",
+      "preview": "preview/set-2.png",
+      "layers": [
+        "campus-varsity-bottom-navy-wide",
+        "campus-varsity-shoes-ivory-sneakers",
+        "base-03-peach-hands",
+        "campus-varsity-top-mint-varsity",
+        "campus-varsity-accessory-satchel",
+        "base-01-peach-human",
+        "eyes-01-onyx",
+        "brows-mouth-01-straight",
+        "brows-mouth-09-neutral",
+        "details-01-blush",
+        "hair-01-parted-waves",
+        "campus-varsity-headwear-mint-headphones"
+      ]
+    },
+    {
+      "id": "campus-bunny",
+      "preview": "preview/set-3.png",
+      "layers": [
+        "campus-bunny-accessory-bunny-pack",
+        "campus-bunny-bottom-cuff-jeans",
+        "campus-bunny-shoes-pink-sneakers",
+        "base-07-honey-hands",
+        "campus-bunny-top-bunny-hoodie",
+        "base-05-honey-human",
+        "expression-02-smile",
+        "hair-12-braids",
+        "campus-bunny-headwear-amber-glasses"
+      ]
+    },
+    {
+      "id": "steam-mechanic",
+      "preview": "preview/set-4.png",
+      "layers": [
+        "steam-mechanic-accessory-steam-pack",
+        "steam-mechanic-bottom-work-pants",
+        "steam-mechanic-shoes-work-boots",
+        "base-11-copper-hands",
+        "steam-mechanic-top-bib-shirt",
+        "base-09-copper-human",
+        "expression-01-neutral",
+        "hair-02-bowl",
+        "steam-mechanic-headwear-goggles"
+      ]
+    },
+    {
+      "id": "steam-pilot",
+      "preview": "preview/set-5.png",
+      "layers": [
+        "steam-pilot-bottom-plum-slacks",
+        "steam-pilot-shoes-fleece-boots",
+        "base-15-umber-hands",
+        "steam-pilot-top-flight-coat",
+        "steam-pilot-accessory-knit-scarf",
+        "base-13-umber-human",
+        "eyes-04-amber",
+        "brows-mouth-05-angry",
+        "brows-mouth-09-neutral",
+        "hair-11-ponytail",
+        "steam-pilot-headwear-wing-cap"
+      ]
+    },
+    {
+      "id": "cyber-runner",
+      "preview": "preview/set-6.png",
+      "layers": [
+        "cyber-runner-accessory-led-pack",
+        "cyber-runner-bottom-strapped-cargo",
+        "cyber-runner-shoes-high-tops",
+        "base-07-honey-hands",
+        "cyber-runner-top-tech-bomber",
+        "base-05-honey-human",
+        "eyes-08-cyan",
+        "brows-mouth-02-thick",
+        "brows-mouth-09-neutral",
+        "dye-13-navy",
+        "cyber-runner-headwear-cyan-headset"
+      ]
+    },
+    {
+      "id": "cyber-neon",
+      "preview": "preview/set-7.png",
+      "layers": [
+        "cyber-neon-bottom-pleated-skirt",
+        "cyber-neon-shoes-neon-shoes",
+        "base-03-peach-hands",
+        "cyber-neon-top-pink-poncho",
+        "cyber-neon-headwear-cat-hood",
+        "base-01-peach-human",
+        "expression-05-wink",
+        "dye-09-pink",
+        "cyber-neon-accessory-visor"
+      ]
+    },
+    {
+      "id": "orbital-astronaut",
+      "preview": "preview/set-8.png",
+      "layers": [
+        "orbital-astronaut-accessory-oxygen-pack",
+        "orbital-astronaut-bottom-space-pants",
+        "orbital-astronaut-shoes-magnetic-boots",
+        "base-11-copper-hands",
+        "orbital-astronaut-top-space-jacket",
+        "orbital-astronaut-headwear-bubble-helmet",
+        "base-09-copper-human",
+        "expression-03-happy",
+        "dye-07-silver"
+      ]
+    },
+    {
+      "id": "orbital-technician",
+      "preview": "preview/set-9.png",
+      "layers": [
+        "orbital-technician-bottom-utility-pants",
+        "orbital-technician-shoes-armored-boots",
+        "base-15-umber-hands",
+        "orbital-technician-top-utility-jacket",
+        "orbital-technician-accessory-mech-arm",
+        "base-13-umber-human",
+        "eyes-07-mint",
+        "brows-mouth-07-raised",
+        "brows-mouth-10-smile",
+        "hair-06-spikes",
+        "orbital-technician-headwear-lime-headset"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "fantasy-ranger-headwear-leaf-hood",
+      "file": "parts/outfits/01-fantasy-ranger/01-headwear-leaf-hood.png",
+      "slot": "headwear",
+      "outfit": "fantasy-ranger",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        55,
+        39,
+        329,
+        334
+      ],
+      "draw": [
+        101,
+        9,
+        310,
+        278,
+        38
+      ]
+    },
+    {
+      "id": "fantasy-ranger-top-leaf-cape",
+      "file": "parts/outfits/01-fantasy-ranger/02-top-leaf-cape.png",
+      "slot": "top",
+      "outfit": "fantasy-ranger",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        446,
+        45,
+        356,
+        321
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "fantasy-ranger-bottom-brown-pants",
+      "file": "parts/outfits/01-fantasy-ranger/03-bottom-brown-pants.png",
+      "slot": "bottom",
+      "outfit": "fantasy-ranger",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        890,
+        69,
+        226,
+        281
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "fantasy-ranger-shoes-buckle-boots",
+      "file": "parts/outfits/01-fantasy-ranger/04-shoes-buckle-boots.png",
+      "slot": "shoes",
+      "outfit": "fantasy-ranger",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        1250,
+        116,
+        285,
+        203
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "fantasy-ranger-accessory-scroll",
+      "file": "parts/outfits/01-fantasy-ranger/05-accessory-scroll.png",
+      "slot": "accessory",
+      "outfit": "fantasy-ranger",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        1646,
+        58,
+        259,
+        298
+      ],
+      "draw": [
+        306,
+        312,
+        76,
+        88,
+        34
+      ]
+    },
+    {
+      "id": "fantasy-alchemist-headwear-wizard-hat",
+      "file": "parts/outfits/02-fantasy-alchemist/01-headwear-wizard-hat.png",
+      "slot": "headwear",
+      "outfit": "fantasy-alchemist",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        32,
+        461,
+        381,
+        260
+      ],
+      "draw": [
+        119,
+        1,
+        274,
+        148,
+        75
+      ]
+    },
+    {
+      "id": "fantasy-alchemist-top-star-mantle",
+      "file": "parts/outfits/02-fantasy-alchemist/02-top-star-mantle.png",
+      "slot": "top",
+      "outfit": "fantasy-alchemist",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        446,
+        440,
+        356,
+        297
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "fantasy-alchemist-bottom-robe-skirt",
+      "file": "parts/outfits/02-fantasy-alchemist/03-bottom-robe-skirt.png",
+      "slot": "bottom",
+      "outfit": "fantasy-alchemist",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        826,
+        440,
+        355,
+        298
+      ],
+      "draw": [
+        166,
+        344,
+        180,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "fantasy-alchemist-shoes-violet-shoes",
+      "file": "parts/outfits/02-fantasy-alchemist/04-shoes-violet-shoes.png",
+      "slot": "shoes",
+      "outfit": "fantasy-alchemist",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        1236,
+        514,
+        309,
+        160
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "fantasy-alchemist-accessory-potions",
+      "file": "parts/outfits/02-fantasy-alchemist/05-accessory-potions.png",
+      "slot": "accessory",
+      "outfit": "fantasy-alchemist",
+      "sheet": "sheets/fantasy.png",
+      "xywh": [
+        1623,
+        494,
+        295,
+        210
+      ],
+      "draw": [
+        195,
+        334,
+        122,
+        79,
+        33
+      ]
+    },
+    {
+      "id": "campus-varsity-headwear-mint-headphones",
+      "file": "parts/outfits/03-campus-varsity/01-headwear-mint-headphones.png",
+      "slot": "headwear",
+      "outfit": "campus-varsity",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        50,
+        82,
+        325,
+        244
+      ],
+      "draw": [
+        116,
+        38,
+        280,
+        192,
+        75
+      ]
+    },
+    {
+      "id": "campus-varsity-top-mint-varsity",
+      "file": "parts/outfits/03-campus-varsity/02-top-mint-varsity.png",
+      "slot": "top",
+      "outfit": "campus-varsity",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        428,
+        70,
+        350,
+        267
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "campus-varsity-bottom-navy-wide",
+      "file": "parts/outfits/03-campus-varsity/03-bottom-navy-wide.png",
+      "slot": "bottom",
+      "outfit": "campus-varsity",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        848,
+        62,
+        278,
+        293
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "campus-varsity-shoes-ivory-sneakers",
+      "file": "parts/outfits/03-campus-varsity/04-shoes-ivory-sneakers.png",
+      "slot": "shoes",
+      "outfit": "campus-varsity",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        1223,
+        131,
+        323,
+        196
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "campus-varsity-accessory-satchel",
+      "file": "parts/outfits/03-campus-varsity/05-accessory-satchel.png",
+      "slot": "accessory",
+      "outfit": "campus-varsity",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        1655,
+        60,
+        250,
+        304
+      ],
+      "draw": [
+        181,
+        247,
+        151,
+        154,
+        33
+      ]
+    },
+    {
+      "id": "campus-bunny-headwear-amber-glasses",
+      "file": "parts/outfits/04-campus-bunny/01-headwear-amber-glasses.png",
+      "slot": "headwear",
+      "outfit": "campus-bunny",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        51,
+        528,
+        317,
+        134
+      ],
+      "draw": [
+        174,
+        171,
+        164,
+        63,
+        78
+      ]
+    },
+    {
+      "id": "campus-bunny-top-bunny-hoodie",
+      "file": "parts/outfits/04-campus-bunny/02-top-bunny-hoodie.png",
+      "slot": "top",
+      "outfit": "campus-bunny",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        425,
+        436,
+        352,
+        293
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "campus-bunny-bottom-cuff-jeans",
+      "file": "parts/outfits/04-campus-bunny/03-bottom-cuff-jeans.png",
+      "slot": "bottom",
+      "outfit": "campus-bunny",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        849,
+        450,
+        284,
+        271
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "campus-bunny-shoes-pink-sneakers",
+      "file": "parts/outfits/04-campus-bunny/04-shoes-pink-sneakers.png",
+      "slot": "shoes",
+      "outfit": "campus-bunny",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        1223,
+        509,
+        324,
+        193
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "campus-bunny-accessory-bunny-pack",
+      "file": "parts/outfits/04-campus-bunny/05-accessory-bunny-pack.png",
+      "slot": "accessory",
+      "outfit": "campus-bunny",
+      "sheet": "sheets/campus.png",
+      "xywh": [
+        1635,
+        456,
+        277,
+        270
+      ],
+      "draw": [
+        138,
+        250,
+        150,
+        146,
+        5
+      ]
+    },
+    {
+      "id": "steam-mechanic-headwear-goggles",
+      "file": "parts/outfits/05-steam-mechanic/01-headwear-goggles.png",
+      "slot": "headwear",
+      "outfit": "steam-mechanic",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        46,
+        128,
+        327,
+        182
+      ],
+      "draw": [
+        151,
+        67,
+        210,
+        96,
+        75
+      ]
+    },
+    {
+      "id": "steam-mechanic-top-bib-shirt",
+      "file": "parts/outfits/05-steam-mechanic/02-top-bib-shirt.png",
+      "slot": "top",
+      "outfit": "steam-mechanic",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        429,
+        85,
+        352,
+        245
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "steam-mechanic-bottom-work-pants",
+      "file": "parts/outfits/05-steam-mechanic/03-bottom-work-pants.png",
+      "slot": "bottom",
+      "outfit": "steam-mechanic",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        850,
+        78,
+        283,
+        267
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "steam-mechanic-shoes-work-boots",
+      "file": "parts/outfits/05-steam-mechanic/04-shoes-work-boots.png",
+      "slot": "shoes",
+      "outfit": "steam-mechanic",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        1236,
+        125,
+        284,
+        218
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "steam-mechanic-accessory-steam-pack",
+      "file": "parts/outfits/05-steam-mechanic/05-accessory-steam-pack.png",
+      "slot": "accessory",
+      "outfit": "steam-mechanic",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        1629,
+        51,
+        302,
+        297
+      ],
+      "draw": [
+        119,
+        231,
+        186,
+        183,
+        5
+      ]
+    },
+    {
+      "id": "steam-pilot-headwear-wing-cap",
+      "file": "parts/outfits/06-steam-pilot/01-headwear-wing-cap.png",
+      "slot": "headwear",
+      "outfit": "steam-pilot",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        39,
+        496,
+        333,
+        197
+      ],
+      "draw": [
+        127,
+        26,
+        259,
+        120,
+        75
+      ]
+    },
+    {
+      "id": "steam-pilot-top-flight-coat",
+      "file": "parts/outfits/06-steam-pilot/02-top-flight-coat.png",
+      "slot": "top",
+      "outfit": "steam-pilot",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        419,
+        451,
+        368,
+        283
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "steam-pilot-bottom-plum-slacks",
+      "file": "parts/outfits/06-steam-pilot/03-bottom-plum-slacks.png",
+      "slot": "bottom",
+      "outfit": "steam-pilot",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        861,
+        458,
+        262,
+        273
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "steam-pilot-shoes-fleece-boots",
+      "file": "parts/outfits/06-steam-pilot/04-shoes-fleece-boots.png",
+      "slot": "shoes",
+      "outfit": "steam-pilot",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        1229,
+        517,
+        295,
+        207
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "steam-pilot-accessory-knit-scarf",
+      "file": "parts/outfits/06-steam-pilot/05-accessory-knit-scarf.png",
+      "slot": "accessory",
+      "outfit": "steam-pilot",
+      "sheet": "sheets/steam.png",
+      "xywh": [
+        1617,
+        459,
+        321,
+        276
+      ],
+      "draw": [
+        183,
+        241,
+        147,
+        126,
+        35
+      ]
+    },
+    {
+      "id": "cyber-runner-headwear-cyan-headset",
+      "file": "parts/outfits/07-cyber-runner/01-headwear-cyan-headset.png",
+      "slot": "headwear",
+      "outfit": "cyber-runner",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        59,
+        76,
+        319,
+        276
+      ],
+      "draw": [
+        96,
+        22,
+        320,
+        199,
+        75
+      ]
+    },
+    {
+      "id": "cyber-runner-top-tech-bomber",
+      "file": "parts/outfits/07-cyber-runner/02-top-tech-bomber.png",
+      "slot": "top",
+      "outfit": "cyber-runner",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        429,
+        65,
+        377,
+        295
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "cyber-runner-bottom-strapped-cargo",
+      "file": "parts/outfits/07-cyber-runner/03-bottom-strapped-cargo.png",
+      "slot": "bottom",
+      "outfit": "cyber-runner",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        865,
+        60,
+        256,
+        296
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "cyber-runner-shoes-high-tops",
+      "file": "parts/outfits/07-cyber-runner/04-shoes-high-tops.png",
+      "slot": "shoes",
+      "outfit": "cyber-runner",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        1205,
+        138,
+        330,
+        189
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "cyber-runner-accessory-led-pack",
+      "file": "parts/outfits/07-cyber-runner/05-accessory-led-pack.png",
+      "slot": "accessory",
+      "outfit": "cyber-runner",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        1609,
+        60,
+        296,
+        294
+      ],
+      "draw": [
+        130,
+        258,
+        157,
+        156,
+        5
+      ]
+    },
+    {
+      "id": "cyber-neon-headwear-cat-hood",
+      "file": "parts/outfits/08-cyber-neon/01-headwear-cat-hood.png",
+      "slot": "headwear",
+      "outfit": "cyber-neon",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        50,
+        432,
+        334,
+        311
+      ],
+      "draw": [
+        98,
+        11,
+        316,
+        284,
+        38
+      ]
+    },
+    {
+      "id": "cyber-neon-top-pink-poncho",
+      "file": "parts/outfits/08-cyber-neon/02-top-pink-poncho.png",
+      "slot": "top",
+      "outfit": "cyber-neon",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        427,
+        443,
+        379,
+        285
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "cyber-neon-bottom-pleated-skirt",
+      "file": "parts/outfits/08-cyber-neon/03-bottom-pleated-skirt.png",
+      "slot": "bottom",
+      "outfit": "cyber-neon",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        843,
+        475,
+        298,
+        224
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "cyber-neon-shoes-neon-shoes",
+      "file": "parts/outfits/08-cyber-neon/04-shoes-neon-shoes.png",
+      "slot": "shoes",
+      "outfit": "cyber-neon",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        1212,
+        494,
+        315,
+        199
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "cyber-neon-accessory-visor",
+      "file": "parts/outfits/08-cyber-neon/05-accessory-visor.png",
+      "slot": "accessory",
+      "outfit": "cyber-neon",
+      "sheet": "sheets/cyber.png",
+      "xywh": [
+        1592,
+        519,
+        331,
+        137
+      ],
+      "draw": [
+        167,
+        172,
+        178,
+        62,
+        78
+      ]
+    },
+    {
+      "id": "orbital-astronaut-headwear-bubble-helmet",
+      "file": "parts/outfits/09-orbital-astronaut/01-headwear-bubble-helmet.png",
+      "slot": "headwear",
+      "outfit": "orbital-astronaut",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        48,
+        62,
+        349,
+        308
+      ],
+      "draw": [
+        99,
+        8,
+        314,
+        268,
+        38
+      ]
+    },
+    {
+      "id": "orbital-astronaut-top-space-jacket",
+      "file": "parts/outfits/09-orbital-astronaut/02-top-space-jacket.png",
+      "slot": "top",
+      "outfit": "orbital-astronaut",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        437,
+        69,
+        376,
+        276
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "orbital-astronaut-bottom-space-pants",
+      "file": "parts/outfits/09-orbital-astronaut/03-bottom-space-pants.png",
+      "slot": "bottom",
+      "outfit": "orbital-astronaut",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        855,
+        69,
+        291,
+        290
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "orbital-astronaut-shoes-magnetic-boots",
+      "file": "parts/outfits/09-orbital-astronaut/04-shoes-magnetic-boots.png",
+      "slot": "shoes",
+      "outfit": "orbital-astronaut",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        1224,
+        128,
+        320,
+        210
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "orbital-astronaut-accessory-oxygen-pack",
+      "file": "parts/outfits/09-orbital-astronaut/05-accessory-oxygen-pack.png",
+      "slot": "accessory",
+      "outfit": "orbital-astronaut",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        1621,
+        54,
+        305,
+        309
+      ],
+      "draw": [
+        128,
+        229,
+        180,
+        182,
+        5
+      ]
+    },
+    {
+      "id": "orbital-technician-headwear-lime-headset",
+      "file": "parts/outfits/10-orbital-technician/01-headwear-lime-headset.png",
+      "slot": "headwear",
+      "outfit": "orbital-technician",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        48,
+        449,
+        341,
+        271
+      ],
+      "draw": [
+        100,
+        27,
+        312,
+        204,
+        75
+      ]
+    },
+    {
+      "id": "orbital-technician-top-utility-jacket",
+      "file": "parts/outfits/10-orbital-technician/02-top-utility-jacket.png",
+      "slot": "top",
+      "outfit": "orbital-technician",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        434,
+        442,
+        373,
+        264
+      ],
+      "draw": [
+        161,
+        239,
+        190,
+        144,
+        30
+      ]
+    },
+    {
+      "id": "orbital-technician-bottom-utility-pants",
+      "file": "parts/outfits/10-orbital-technician/03-bottom-utility-pants.png",
+      "slot": "bottom",
+      "outfit": "orbital-technician",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        843,
+        431,
+        303,
+        307
+      ],
+      "draw": [
+        187,
+        344,
+        139,
+        112,
+        20
+      ]
+    },
+    {
+      "id": "orbital-technician-shoes-armored-boots",
+      "file": "parts/outfits/10-orbital-technician/04-shoes-armored-boots.png",
+      "slot": "shoes",
+      "outfit": "orbital-technician",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        1220,
+        498,
+        324,
+        218
+      ],
+      "draw": [
+        182,
+        428,
+        149,
+        74,
+        25
+      ]
+    },
+    {
+      "id": "orbital-technician-accessory-mech-arm",
+      "file": "parts/outfits/10-orbital-technician/05-accessory-mech-arm.png",
+      "slot": "accessory",
+      "outfit": "orbital-technician",
+      "sheet": "sheets/orbital.png",
+      "xywh": [
+        1668,
+        431,
+        204,
+        317
+      ],
+      "draw": [
+        291,
+        277,
+        78,
+        121,
+        34
+      ]
+    },
+    {
+      "id": "hair-01-parted-waves",
+      "file": "parts/hair/01-hair-parted-waves.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        42,
+        66,
+        255,
+        208
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "hair-02-bowl",
+      "file": "parts/hair/02-hair-bowl.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        349,
+        63,
+        248,
+        207
+      ],
+      "draw": [
+        132,
+        43,
+        249,
+        198,
+        65
+      ]
+    },
+    {
+      "id": "hair-03-curls",
+      "file": "parts/hair/03-hair-curls.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        648,
+        51,
+        270,
+        220
+      ],
+      "draw": [
+        122,
+        48,
+        268,
+        219,
+        65
+      ]
+    },
+    {
+      "id": "hair-04-center-part",
+      "file": "parts/hair/04-hair-center-part.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        959,
+        63,
+        259,
+        209
+      ],
+      "draw": [
+        129,
+        47,
+        254,
+        200,
+        65
+      ]
+    },
+    {
+      "id": "hair-05-swept-back",
+      "file": "parts/hair/05-hair-swept-back.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        47,
+        349,
+        235,
+        207
+      ],
+      "draw": [
+        131,
+        42,
+        251,
+        201,
+        65
+      ]
+    },
+    {
+      "id": "hair-06-spikes",
+      "file": "parts/hair/06-hair-spikes.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        353,
+        345,
+        240,
+        211
+      ],
+      "draw": [
+        132,
+        45,
+        248,
+        208,
+        65
+      ]
+    },
+    {
+      "id": "hair-07-wolf",
+      "file": "parts/hair/07-hair-wolf.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        645,
+        348,
+        268,
+        231
+      ],
+      "draw": [
+        134,
+        34,
+        244,
+        226,
+        65
+      ]
+    },
+    {
+      "id": "hair-08-afro",
+      "file": "parts/hair/08-hair-afro.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        959,
+        346,
+        260,
+        218
+      ],
+      "draw": [
+        125,
+        49,
+        263,
+        218,
+        65
+      ]
+    },
+    {
+      "id": "hair-09-long-waves",
+      "file": "parts/hair/09-hair-long-waves.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        32,
+        656,
+        268,
+        246
+      ],
+      "draw": [
+        121,
+        39,
+        270,
+        288,
+        65
+      ]
+    },
+    {
+      "id": "hair-10-bob",
+      "file": "parts/hair/10-hair-bob.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        344,
+        661,
+        253,
+        204
+      ],
+      "draw": [
+        128,
+        46,
+        257,
+        213,
+        65
+      ]
+    },
+    {
+      "id": "hair-11-ponytail",
+      "file": "parts/hair/11-hair-ponytail.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        654,
+        628,
+        263,
+        236
+      ],
+      "draw": [
+        123,
+        24,
+        267,
+        236,
+        65
+      ]
+    },
+    {
+      "id": "hair-12-braids",
+      "file": "parts/hair/12-hair-braids.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        972,
+        655,
+        233,
+        260
+      ],
+      "draw": [
+        131,
+        39,
+        250,
+        279,
+        65
+      ]
+    },
+    {
+      "id": "hair-13-bun",
+      "file": "parts/hair/13-hair-bun.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        58,
+        943,
+        214,
+        268
+      ],
+      "draw": [
+        134,
+        13,
+        244,
+        254,
+        65
+      ]
+    },
+    {
+      "id": "hair-14-twin-buns",
+      "file": "parts/hair/14-hair-twin-buns.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        341,
+        971,
+        264,
+        230
+      ],
+      "draw": [
+        121,
+        27,
+        270,
+        231,
+        65
+      ]
+    },
+    {
+      "id": "hair-15-hime",
+      "file": "parts/hair/15-hair-hime.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        663,
+        960,
+        233,
+        257
+      ],
+      "draw": [
+        134,
+        44,
+        245,
+        261,
+        65
+      ]
+    },
+    {
+      "id": "hair-16-low-twin-tails",
+      "file": "parts/hair/16-hair-low-twin-tails.png",
+      "slot": "hair",
+      "sheet": "sheets/hair.png",
+      "xywh": [
+        953,
+        971,
+        269,
+        245
+      ],
+      "draw": [
+        122,
+        41,
+        269,
+        244,
+        65
+      ]
+    },
+    {
+      "id": "eyes-01-onyx",
+      "file": "parts/eyes/01-eyes-onyx.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        38,
+        137,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-02-espresso",
+      "file": "parts/eyes/02-eyes-espresso.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        352,
+        137,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-03-cocoa",
+      "file": "parts/eyes/03-eyes-cocoa.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        665,
+        137,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-04-amber",
+      "file": "parts/eyes/04-eyes-amber.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        978,
+        137,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-05-forest",
+      "file": "parts/eyes/05-eyes-forest.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        38,
+        451,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-06-emerald",
+      "file": "parts/eyes/06-eyes-emerald.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        352,
+        451,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-07-mint",
+      "file": "parts/eyes/07-eyes-mint.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        665,
+        451,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-08-cyan",
+      "file": "parts/eyes/08-eyes-cyan.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        978,
+        451,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-09-sky",
+      "file": "parts/eyes/09-eyes-sky.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        38,
+        764,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-10-sapphire",
+      "file": "parts/eyes/10-eyes-sapphire.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        352,
+        764,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-11-indigo",
+      "file": "parts/eyes/11-eyes-indigo.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        665,
+        764,
+        238,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-12-violet",
+      "file": "parts/eyes/12-eyes-violet.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        979,
+        764,
+        237,
+        81
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-13-pink",
+      "file": "parts/eyes/13-eyes-pink.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        38,
+        1077,
+        238,
+        82
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-14-ruby",
+      "file": "parts/eyes/14-eyes-ruby.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        352,
+        1077,
+        237,
+        82
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-15-steel",
+      "file": "parts/eyes/15-eyes-steel.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        665,
+        1077,
+        238,
+        82
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "eyes-16-gold",
+      "file": "parts/eyes/16-eyes-gold.png",
+      "slot": "eyes",
+      "sheet": "sheets/eyes.png",
+      "xywh": [
+        979,
+        1077,
+        237,
+        82
+      ],
+      "draw": [
+        193,
+        181,
+        127,
+        41,
+        50
+      ]
+    },
+    {
+      "id": "expression-01-neutral",
+      "file": "parts/expression/01-expression-neutral.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        66,
+        126,
+        220,
+        106
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-02-smile",
+      "file": "parts/expression/02-expression-smile.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        363,
+        125,
+        221,
+        109
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-03-happy",
+      "file": "parts/expression/03-expression-happy.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        672,
+        124,
+        212,
+        117
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-04-laugh",
+      "file": "parts/expression/04-expression-laugh.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        970,
+        111,
+        215,
+        136
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-05-wink",
+      "file": "parts/expression/05-expression-wink.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        66,
+        426,
+        215,
+        109
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-06-shy",
+      "file": "parts/expression/06-expression-shy.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        365,
+        415,
+        220,
+        121
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-07-heart",
+      "file": "parts/expression/07-expression-heart.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        667,
+        422,
+        223,
+        119
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-08-smug",
+      "file": "parts/expression/08-expression-smug.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        967,
+        410,
+        222,
+        128
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-09-angry",
+      "file": "parts/expression/09-expression-angry.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        64,
+        728,
+        223,
+        115
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-10-determined",
+      "file": "parts/expression/10-expression-determined.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        362,
+        734,
+        224,
+        109
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-11-nervous",
+      "file": "parts/expression/11-expression-nervous.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        663,
+        726,
+        222,
+        129
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-12-surprised",
+      "file": "parts/expression/12-expression-surprised.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        973,
+        718,
+        223,
+        137
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-13-sad",
+      "file": "parts/expression/13-expression-sad.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        63,
+        1028,
+        224,
+        122
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-14-crying",
+      "file": "parts/expression/14-expression-crying.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        363,
+        1029,
+        224,
+        135
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-15-sleepy",
+      "file": "parts/expression/15-expression-sleepy.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        671,
+        1042,
+        215,
+        104
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "expression-16-dizzy",
+      "file": "parts/expression/16-expression-dizzy.png",
+      "slot": "expression",
+      "sheet": "sheets/expression.png",
+      "xywh": [
+        967,
+        1024,
+        226,
+        126
+      ],
+      "draw": [
+        191,
+        161,
+        131,
+        78,
+        50
+      ]
+    },
+    {
+      "id": "headwear-01-varsity-cap",
+      "file": "parts/headwear/01-headwear-varsity-cap.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        72,
+        91,
+        218,
+        189
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-02-reverse-cap",
+      "file": "parts/headwear/02-headwear-reverse-cap.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        361,
+        93,
+        232,
+        180
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-03-bucket",
+      "file": "parts/headwear/03-headwear-bucket.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        650,
+        103,
+        255,
+        190
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-04-pom-beanie",
+      "file": "parts/headwear/04-headwear-pom-beanie.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        964,
+        62,
+        231,
+        233
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-05-beret",
+      "file": "parts/headwear/05-headwear-beret.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        42,
+        392,
+        268,
+        192
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-06-mortarboard",
+      "file": "parts/headwear/06-headwear-mortarboard.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        338,
+        385,
+        277,
+        204
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-07-straw-bow",
+      "file": "parts/headwear/07-headwear-straw-bow.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        629,
+        397,
+        288,
+        199
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-08-newsboy",
+      "file": "parts/headwear/08-headwear-newsboy.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        945,
+        393,
+        266,
+        191
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-09-leaf-hood",
+      "file": "parts/headwear/09-headwear-leaf-hood.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        54,
+        659,
+        250,
+        248
+      ],
+      "draw": [
+        104,
+        13,
+        304,
+        273,
+        38
+      ]
+    },
+    {
+      "id": "headwear-10-wizard",
+      "file": "parts/headwear/10-headwear-wizard.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        330,
+        659,
+        288,
+        233
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-11-laurel",
+      "file": "parts/headwear/11-headwear-laurel.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        644,
+        706,
+        261,
+        162
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "headwear-12-flight-cap",
+      "file": "parts/headwear/12-headwear-flight-cap.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        946,
+        666,
+        262,
+        241
+      ],
+      "draw": [
+        116,
+        22,
+        280,
+        205,
+        75
+      ]
+    },
+    {
+      "id": "headwear-13-cat-headset",
+      "file": "parts/headwear/13-headwear-cat-headset.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        52,
+        967,
+        251,
+        223
+      ],
+      "draw": [
+        116,
+        22,
+        280,
+        205,
+        75
+      ]
+    },
+    {
+      "id": "headwear-14-cat-hood",
+      "file": "parts/headwear/14-headwear-cat-hood.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        342,
+        951,
+        266,
+        256
+      ],
+      "draw": [
+        104,
+        13,
+        304,
+        273,
+        38
+      ]
+    },
+    {
+      "id": "headwear-15-helmet",
+      "file": "parts/headwear/15-headwear-helmet.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        633,
+        960,
+        286,
+        234
+      ],
+      "draw": [
+        104,
+        13,
+        304,
+        273,
+        38
+      ]
+    },
+    {
+      "id": "headwear-16-hardhat",
+      "file": "parts/headwear/16-headwear-hardhat.png",
+      "slot": "headwear",
+      "sheet": "sheets/headwear.png",
+      "xywh": [
+        948,
+        983,
+        265,
+        196
+      ],
+      "draw": [
+        128,
+        6,
+        257,
+        142,
+        75
+      ]
+    },
+    {
+      "id": "accessory-01-round-dark",
+      "file": "parts/accessory/01-eyewear-round-dark.png",
+      "slot": "eyewear",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        53,
+        122,
+        249,
+        116
+      ],
+      "draw": [
+        172,
+        170,
+        168,
+        64,
+        78
+      ]
+    },
+    {
+      "id": "accessory-02-round-gold",
+      "file": "parts/accessory/02-eyewear-round-gold.png",
+      "slot": "eyewear",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        355,
+        126,
+        243,
+        109
+      ],
+      "draw": [
+        172,
+        170,
+        168,
+        64,
+        78
+      ]
+    },
+    {
+      "id": "accessory-03-shades",
+      "file": "parts/accessory/03-eyewear-shades.png",
+      "slot": "eyewear",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        651,
+        133,
+        256,
+        99
+      ],
+      "draw": [
+        172,
+        170,
+        168,
+        64,
+        78
+      ]
+    },
+    {
+      "id": "accessory-04-visor",
+      "file": "parts/accessory/04-eyewear-visor.png",
+      "slot": "eyewear",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        953,
+        130,
+        256,
+        108
+      ],
+      "draw": [
+        172,
+        170,
+        168,
+        64,
+        78
+      ]
+    },
+    {
+      "id": "accessory-05-silver-pins",
+      "file": "parts/accessory/05-hairpin-silver-pins.png",
+      "slot": "hairpin",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        80,
+        400,
+        186,
+        153
+      ],
+      "draw": [
+        313,
+        106,
+        56,
+        46,
+        80
+      ]
+    },
+    {
+      "id": "accessory-06-star-pin",
+      "file": "parts/accessory/06-hairpin-star-pin.png",
+      "slot": "hairpin",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        361,
+        395,
+        224,
+        146
+      ],
+      "draw": [
+        313,
+        106,
+        56,
+        37,
+        80
+      ]
+    },
+    {
+      "id": "accessory-07-blossom-pin",
+      "file": "parts/accessory/07-hairpin-blossom-pin.png",
+      "slot": "hairpin",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        672,
+        383,
+        217,
+        201
+      ],
+      "draw": [
+        313,
+        106,
+        56,
+        52,
+        80
+      ]
+    },
+    {
+      "id": "accessory-08-bow",
+      "file": "parts/accessory/08-hairpin-bow.png",
+      "slot": "hairpin",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        962,
+        390,
+        238,
+        185
+      ],
+      "draw": [
+        313,
+        106,
+        56,
+        44,
+        80
+      ]
+    },
+    {
+      "id": "accessory-09-hoops",
+      "file": "parts/accessory/09-earrings-hoops.png",
+      "slot": "earrings",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        59,
+        696,
+        224,
+        161
+      ],
+      "draw": [
+        157,
+        214,
+        198,
+        68,
+        72
+      ]
+    },
+    {
+      "id": "accessory-10-hearts",
+      "file": "parts/accessory/10-earrings-hearts.png",
+      "slot": "earrings",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        371,
+        696,
+        204,
+        159
+      ],
+      "draw": [
+        157,
+        214,
+        198,
+        68,
+        72
+      ]
+    },
+    {
+      "id": "accessory-11-gems",
+      "file": "parts/accessory/11-earrings-gems.png",
+      "slot": "earrings",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        686,
+        681,
+        182,
+        181
+      ],
+      "draw": [
+        157,
+        214,
+        198,
+        68,
+        72
+      ]
+    },
+    {
+      "id": "accessory-12-stars",
+      "file": "parts/accessory/12-earrings-stars.png",
+      "slot": "earrings",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        973,
+        698,
+        215,
+        154
+      ],
+      "draw": [
+        157,
+        214,
+        198,
+        68,
+        72
+      ]
+    },
+    {
+      "id": "accessory-13-plaid-scarf",
+      "file": "parts/accessory/13-neck-plaid-scarf.png",
+      "slot": "neck",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        54,
+        957,
+        241,
+        236
+      ],
+      "draw": [
+        193,
+        244,
+        126,
+        123,
+        35
+      ]
+    },
+    {
+      "id": "accessory-14-ribbon",
+      "file": "parts/accessory/14-neck-ribbon.png",
+      "slot": "neck",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        367,
+        972,
+        219,
+        207
+      ],
+      "draw": [
+        213,
+        244,
+        87,
+        82,
+        35
+      ]
+    },
+    {
+      "id": "accessory-15-pendant",
+      "file": "parts/accessory/15-neck-pendant.png",
+      "slot": "neck",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        672,
+        960,
+        206,
+        223
+      ],
+      "draw": [
+        216,
+        244,
+        80,
+        87,
+        35
+      ]
+    },
+    {
+      "id": "accessory-16-tie",
+      "file": "parts/accessory/16-neck-tie.png",
+      "slot": "neck",
+      "sheet": "sheets/accessory.png",
+      "xywh": [
+        990,
+        945,
+        182,
+        254
+      ],
+      "draw": [
+        229,
+        244,
+        55,
+        77,
+        35
+      ]
+    },
+    {
+      "id": "base-01-peach-human",
+      "file": "parts/base/01-head-peach-human.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        63,
+        91,
+        214,
+        176
+      ],
+      "draw": [
+        149,
+        87,
+        214,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-02-peach-elf",
+      "file": "parts/base/02-head-peach-elf.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        356,
+        91,
+        254,
+        176
+      ],
+      "draw": [
+        129,
+        87,
+        254,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-03-peach-hands",
+      "file": "parts/base/03-hands-peach-hands.png",
+      "slot": "hands",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        682,
+        141,
+        204,
+        90
+      ],
+      "draw": [
+        167,
+        351,
+        178,
+        39,
+        26
+      ]
+    },
+    {
+      "id": "base-04-peach-body",
+      "file": "parts/base/04-body-peach-body.png",
+      "slot": "body",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        972,
+        59,
+        213,
+        227
+      ],
+      "draw": [
+        151,
+        239,
+        211,
+        257,
+        10
+      ]
+    },
+    {
+      "id": "base-05-honey-human",
+      "file": "parts/base/05-head-honey-human.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        63,
+        404,
+        214,
+        177
+      ],
+      "draw": [
+        149,
+        87,
+        214,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-06-honey-elf",
+      "file": "parts/base/06-head-honey-elf.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        355,
+        404,
+        255,
+        177
+      ],
+      "draw": [
+        129,
+        87,
+        254,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-07-honey-hands",
+      "file": "parts/base/07-hands-honey-hands.png",
+      "slot": "hands",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        682,
+        455,
+        204,
+        90
+      ],
+      "draw": [
+        167,
+        351,
+        178,
+        39,
+        26
+      ]
+    },
+    {
+      "id": "base-08-honey-body",
+      "file": "parts/base/08-body-honey-body.png",
+      "slot": "body",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        972,
+        373,
+        213,
+        227
+      ],
+      "draw": [
+        151,
+        239,
+        211,
+        257,
+        10
+      ]
+    },
+    {
+      "id": "base-09-copper-human",
+      "file": "parts/base/09-head-copper-human.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        63,
+        718,
+        214,
+        176
+      ],
+      "draw": [
+        149,
+        87,
+        214,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-10-copper-elf",
+      "file": "parts/base/10-head-copper-elf.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        356,
+        718,
+        254,
+        176
+      ],
+      "draw": [
+        129,
+        87,
+        254,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-11-copper-hands",
+      "file": "parts/base/11-hands-copper-hands.png",
+      "slot": "hands",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        682,
+        769,
+        204,
+        89
+      ],
+      "draw": [
+        167,
+        351,
+        178,
+        39,
+        26
+      ]
+    },
+    {
+      "id": "base-12-copper-body",
+      "file": "parts/base/12-body-copper-body.png",
+      "slot": "body",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        972,
+        686,
+        213,
+        227
+      ],
+      "draw": [
+        151,
+        239,
+        211,
+        257,
+        10
+      ]
+    },
+    {
+      "id": "base-13-umber-human",
+      "file": "parts/base/13-head-umber-human.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        63,
+        1032,
+        214,
+        176
+      ],
+      "draw": [
+        149,
+        87,
+        214,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-14-umber-elf",
+      "file": "parts/base/14-head-umber-elf.png",
+      "slot": "head",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        355,
+        1032,
+        255,
+        176
+      ],
+      "draw": [
+        129,
+        87,
+        254,
+        176,
+        40
+      ]
+    },
+    {
+      "id": "base-15-umber-hands",
+      "file": "parts/base/15-hands-umber-hands.png",
+      "slot": "hands",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        682,
+        1082,
+        204,
+        90
+      ],
+      "draw": [
+        167,
+        351,
+        178,
+        39,
+        26
+      ]
+    },
+    {
+      "id": "base-16-umber-body",
+      "file": "parts/base/16-body-umber-body.png",
+      "slot": "body",
+      "sheet": "sheets/base.png",
+      "xywh": [
+        972,
+        1000,
+        213,
+        227
+      ],
+      "draw": [
+        151,
+        239,
+        211,
+        257,
+        10
+      ]
+    },
+    {
+      "id": "brows-mouth-01-straight",
+      "file": "parts/brows-mouth/01-brows-straight.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        48,
+        152,
+        219,
+        30
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        15,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-02-thick",
+      "file": "parts/brows-mouth/02-brows-thick.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        357,
+        139,
+        229,
+        50
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        19,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-03-arched",
+      "file": "parts/brows-mouth/03-brows-arched.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        661,
+        134,
+        244,
+        55
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        20,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-04-short-arch",
+      "file": "parts/brows-mouth/04-brows-short-arch.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        988,
+        139,
+        219,
+        54
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        20,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-05-angry",
+      "file": "parts/brows-mouth/05-brows-angry.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        43,
+        440,
+        229,
+        72
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        23,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-06-worried",
+      "file": "parts/brows-mouth/06-brows-worried.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        360,
+        446,
+        223,
+        56
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        20,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-07-raised",
+      "file": "parts/brows-mouth/07-brows-raised.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        668,
+        434,
+        232,
+        69
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        23,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-08-fierce",
+      "file": "parts/brows-mouth/08-brows-fierce.png",
+      "slot": "brows",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        982,
+        439,
+        230,
+        70
+      ],
+      "draw": [
+        194,
+        162,
+        124,
+        23,
+        51
+      ]
+    },
+    {
+      "id": "brows-mouth-09-neutral",
+      "file": "parts/brows-mouth/09-mouth-neutral.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        122,
+        767,
+        72,
+        37
+      ],
+      "draw": [
+        249,
+        226,
+        14,
+        7,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-10-smile",
+      "file": "parts/brows-mouth/10-mouth-smile.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        419,
+        761,
+        104,
+        50
+      ],
+      "draw": [
+        245,
+        224,
+        23,
+        11,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-11-laugh",
+      "file": "parts/brows-mouth/11-mouth-laugh.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        719,
+        749,
+        129,
+        83
+      ],
+      "draw": [
+        241,
+        220,
+        31,
+        20,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-12-cat",
+      "file": "parts/brows-mouth/12-mouth-cat.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        1037,
+        763,
+        123,
+        53
+      ],
+      "draw": [
+        244,
+        224,
+        25,
+        11,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-13-surprised",
+      "file": "parts/brows-mouth/13-mouth-surprised.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        116,
+        1059,
+        83,
+        85
+      ],
+      "draw": [
+        247,
+        220,
+        19,
+        19,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-14-frown",
+      "file": "parts/brows-mouth/14-mouth-frown.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        419,
+        1073,
+        104,
+        52
+      ],
+      "draw": [
+        245,
+        224,
+        22,
+        11,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-15-trembling",
+      "file": "parts/brows-mouth/15-mouth-trembling.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        717,
+        1073,
+        133,
+        51
+      ],
+      "draw": [
+        243,
+        224,
+        27,
+        10,
+        52
+      ]
+    },
+    {
+      "id": "brows-mouth-16-fangs",
+      "file": "parts/brows-mouth/16-mouth-fangs.png",
+      "slot": "mouth",
+      "sheet": "sheets/brows-mouth.png",
+      "xywh": [
+        1031,
+        1067,
+        135,
+        77
+      ],
+      "draw": [
+        240,
+        220,
+        32,
+        18,
+        52
+      ]
+    },
+    {
+      "id": "dye-01-black",
+      "file": "parts/dye/01-dye-black.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        28,
+        53,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-02-espresso",
+      "file": "parts/dye/02-dye-espresso.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        341,
+        54,
+        262,
+        212
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-03-chestnut",
+      "file": "parts/dye/03-dye-chestnut.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        655,
+        54,
+        262,
+        212
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-04-copper",
+      "file": "parts/dye/04-dye-copper.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        968,
+        54,
+        262,
+        212
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-05-honey",
+      "file": "parts/dye/05-dye-honey.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        28,
+        367,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-06-platinum",
+      "file": "parts/dye/06-dye-platinum.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        341,
+        367,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-07-silver",
+      "file": "parts/dye/07-dye-silver.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        655,
+        367,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-08-white",
+      "file": "parts/dye/08-dye-white.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        968,
+        367,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-09-pink",
+      "file": "parts/dye/09-dye-pink.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        28,
+        680,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-10-ruby",
+      "file": "parts/dye/10-dye-ruby.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        341,
+        681,
+        262,
+        212
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-11-purple",
+      "file": "parts/dye/11-dye-purple.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        655,
+        680,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-12-lavender",
+      "file": "parts/dye/12-dye-lavender.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        968,
+        681,
+        262,
+        212
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-13-navy",
+      "file": "parts/dye/13-dye-navy.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        27,
+        994,
+        263,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-14-blue",
+      "file": "parts/dye/14-dye-blue.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        341,
+        994,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-15-teal",
+      "file": "parts/dye/15-dye-teal.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        655,
+        994,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "dye-16-mint",
+      "file": "parts/dye/16-dye-mint.png",
+      "slot": "dye",
+      "sheet": "sheets/dye.png",
+      "xywh": [
+        968,
+        994,
+        262,
+        213
+      ],
+      "draw": [
+        128,
+        48,
+        257,
+        207,
+        65
+      ]
+    },
+    {
+      "id": "details-01-blush",
+      "file": "parts/details/01-marks-blush.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        60,
+        148,
+        215,
+        62
+      ],
+      "draw": [
+        186,
+        216,
+        140,
+        14,
+        55
+      ]
+    },
+    {
+      "id": "details-02-coral",
+      "file": "parts/details/02-marks-coral.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        362,
+        136,
+        217,
+        80
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-03-freckles",
+      "file": "parts/details/03-marks-freckles.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        673,
+        144,
+        219,
+        60
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-04-star-freckles",
+      "file": "parts/details/04-marks-star-freckles.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        970,
+        133,
+        230,
+        77
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-05-bandage",
+      "file": "parts/details/05-marks-bandage.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        54,
+        440,
+        225,
+        66
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-06-cross-plaster",
+      "file": "parts/details/06-marks-cross-plaster.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        365,
+        432,
+        207,
+        81
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-07-hearts",
+      "file": "parts/details/07-marks-hearts.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        673,
+        435,
+        215,
+        78
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-08-stars",
+      "file": "parts/details/08-marks-stars.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        972,
+        423,
+        228,
+        92
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-09-crescent",
+      "file": "parts/details/09-marks-crescent.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        59,
+        742,
+        212,
+        81
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-10-blossom",
+      "file": "parts/details/10-marks-blossom.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        353,
+        729,
+        232,
+        98
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-11-lightning",
+      "file": "parts/details/11-marks-lightning.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        678,
+        728,
+        201,
+        108
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-12-diamond",
+      "file": "parts/details/12-marks-diamond.png",
+      "slot": "marks",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        982,
+        733,
+        205,
+        94
+      ],
+      "draw": [
+        193,
+        213,
+        126,
+        22,
+        55
+      ]
+    },
+    {
+      "id": "details-13-sweat",
+      "file": "parts/details/13-emote-sweat.png",
+      "slot": "emote",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        67,
+        1034,
+        197,
+        101
+      ],
+      "draw": [
+        105,
+        38,
+        303,
+        89,
+        90
+      ]
+    },
+    {
+      "id": "details-14-exclamation",
+      "file": "parts/details/14-emote-exclamation.png",
+      "slot": "emote",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        385,
+        1032,
+        169,
+        118
+      ],
+      "draw": [
+        105,
+        38,
+        303,
+        89,
+        90
+      ]
+    },
+    {
+      "id": "details-15-surprise",
+      "file": "parts/details/15-emote-surprise.png",
+      "slot": "emote",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        654,
+        1029,
+        245,
+        129
+      ],
+      "draw": [
+        105,
+        38,
+        303,
+        89,
+        90
+      ]
+    },
+    {
+      "id": "details-16-anger",
+      "file": "parts/details/16-emote-anger.png",
+      "slot": "emote",
+      "sheet": "sheets/details.png",
+      "xywh": [
+        969,
+        1036,
+        231,
+        104
+      ],
+      "draw": [
+        105,
+        38,
+        303,
+        89,
+        90
+      ]
+    }
+  ]
+}

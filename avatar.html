@@ -1,0 +1,104 @@
+﻿<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeamQuest · 캐릭터 작업실</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101626;
+      color: #eef3ff;
+      font: 15px system-ui;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      height: 100dvh;
+    }
+    main {
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: radial-gradient(ellipse, #314567, #111829 75%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    aside {
+      background: #192137;
+      padding: 24px;
+      overflow: auto;
+    }
+    h1 {
+      font-size: 24px;
+      margin: 6px 0 24px;
+    }
+    strong {
+      color: #7cf3c4;
+      letter-spacing: 3px;
+      font-size: 12px;
+    }
+    label {
+      display: block;
+      margin: 14px 0 5px;
+      color: #b6c7de;
+    }
+    select,
+    input,
+    button {
+      width: 100%;
+      accent-color: #7cf3c4;
+    }
+    select,
+    button {
+      background: #0f1729;
+      color: white;
+      padding: 10px;
+      border: 1px solid #41526d;
+      border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+      background: #7cf3c4;
+      color: #102333;
+      font-weight: bold;
+      margin-top: 18px;
+    }
+    output {
+      position: absolute;
+      bottom: 14px;
+      left: 20px;
+      font-size: 13px;
+    }
+    @media (max-width: 720px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 48% 52%;
+      }
+      aside {
+        padding: 16px;
+      }
+      h1 {
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+  <main><canvas></canvas><output aria-live="polite"></output></main>
+  <aside>
+    <strong>TEAMQUEST</strong>
+    <h1>캐릭터 작업실</h1>
+    <label for="preset">의상 세트</label
+    ><select id="preset"></select>
+    <label for="motion">동작</label
+    ><select id="motion"></select>
+    <label for="turn">방향</label><input id="turn" type="range" min="-180" max="180" value="0" />
+    <label for="angle">카메라 고도</label><input id="angle" type="range" min="0" max="60" value="40" />
+    <button id="save">내 작업실에 적용</button>
+    <div id="slots"></div>
+  </aside>
+  <script type="module" src="/src/builder.ts"></script>
+</html>

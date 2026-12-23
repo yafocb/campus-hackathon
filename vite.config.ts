@@ -5,6 +5,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
+      input: ['index.html', 'avatar.html'],
       output: {
         manualChunks: { three: ['three'] },
       },
