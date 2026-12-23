@@ -61,8 +61,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   let office: THREE.Group = new THREE.Group()
   let desks: Desk[] = []
   let officeTick: ((player: THREE.Vector3, time: number) => void) | undefined
-  let officeSit: ((pos: THREE.Vector3 | null) => void) | undefined
-  let officeSitLift: ((pos: THREE.Vector3) => number) | undefined
+  let officeSeated: ((positions: THREE.Vector3[]) => void) | undefined
+  let officeSitOffset: ((pos: THREE.Vector3) => { x: number; y: number }) | undefined
   let officeBlocks: Block[] = []
   let officeExit = new THREE.Vector3()
   let built = ''
@@ -124,14 +124,15 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
 
   /**
    * 함께 쓰는 프로젝트에서 작업실 들어오는 자리. 책상 고리 안쪽, 포탈(0,10.2) 앞 넓은 바닥에 둔다.
-   * 지난번 자리(z 2.9)는 앞 책상 그림(그림은 z 7.24) 바로 뒤라서, 들어오면 그 책상이 투명해지고 앉은 이가 떠 보였다.
    * 가구는 "앞(z 큰 쪽)에서 가로로 겹치고(그림 반폭+0.43) 가까우면(깊이차 < 높이÷tan40°)" 투명해진다. 이를 모두 피한다.
    * |x|≤4.9라 어느 책상(±8.5·±10.6)과도 안 겹치고, 앞 난간·간판·등(z 9~12, 키 큼)과는 z 6.8 이하로 깊이를 벌려 안 가린다.
-   * 0~3번은 좌우 두 기둥(z 6.8·5.0, 간격 1.8>이름표 높이)이라 세로로 어긋나 이름표가 안 겹친다. 보통 3~4명이라 앞 번호가
-   * 가장 중요하다. 4~6번은 가운데에 둔다(0번은 포탈 빛만 살짝, 5·6번은 그것도 없다). 6개 콘셉트 모두 투명 가구 0으로 확인.
+   * 가운데 조형물(반지름 3.3)에도 밀리지 않게 띄운다.
+   * 핵심은 "앞사람이 뒷사람 얼굴·이름표를 덮지 않게" 둔다는 것이다. 같은 x에 앞뒤로만 두면(지난번) 앞사람 몸이 뒷사람을 가렸다.
+   * 그래서 x를 서로 엇갈리게 흩고 z도 번갈아, 몇 명이 들어와도 얼굴과 이름표가 겹치지 않게 한다(화면에서 잰 크기로 계산).
+   * 보통 3~4명이라 앞 번호(0~3)가 가장 중요하다. 6개 콘셉트 모두 투명 가구 0, 얼굴·이름표 안 겹침으로 확인.
    */
   const ENTRY_SLOTS: [number, number][] = [
-    [4.9, 6.8], [-4.9, 6.8], [4.9, 5.0], [-4.9, 5.0], [0, 6.8], [2.0, 5.0], [-2.0, 5.0],
+    [4.9, 6.8], [-4.9, 6.8], [-0.6, 3.7], [4.9, 3.8], [-0.5, 6.7], [2.2, 5.0], [-4.9, 3.8],
   ]
   const entrySpot = (): THREE.Vector3 => {
     if (!quest().shared) return new THREE.Vector3(4.9, 0, 7.4)
@@ -146,7 +147,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     av.block = 3.3
     av.group.scale.setScalar(0.79)
     const desk = seats.get(m.id)
-    av.sitLift = desk ? (officeSitLift?.(desk.seat) ?? 1.4) : 1.4
+    if (desk && officeSitOffset) av.sitOffset = officeSitOffset(desk.seat)
     if (shared) {
       // 나: 들어오는 자리에서 시작. 가상 팀원: 자기 책상에 앉아 있다.
       // 진짜 팀원: 책상이 아니라 매 프레임 syncOffice가 네트워크 자리에 바로 세운다(여기 값은 곧 덮인다).
@@ -172,10 +173,10 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   /** 장소를 옮기면 모두를 그 자리에 세운다(카메라도 다시 맞춘다). 작업실 안에서 사람만 바뀐 때는 reflow가 맡는다 */
   const arrive = () => {
     const inOffice = state.place === 'office'
-    giveSeats()
-    // 앉은 채로 내 방·섬에 다녀오면 "아직 앉아 있다"로 남지 않게, 자리를 옮길 때 앉기를 푼다
+    // 장소를 옮기거나 작업실에 새로 들어오면 앉은 상태를 깨끗이 푼다
+    // (안 그러면 내 방·섬에서도 '일어나기'가 뜨거나 E가 책상으로 보낸다)
     myDesk = undefined
-    officeSit?.(null)
+    giveSeats()
     placed.clear()
     const size = roomSizeOf(state.host)
     here = inOffice ? state.members : state.people.filter((m) => m.isMe || m.id === state.host)
@@ -246,8 +247,8 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       office = o.group
       desks = o.desks
       officeTick = o.tick
-      officeSit = o.sitAt
-      officeSitLift = o.sitLiftAt
+      officeSeated = o.setSeated
+      officeSitOffset = o.sitOffsetAt
       officeBlocks = o.blocks
       officeExit = o.exit
       world.scene.add(office)
@@ -386,6 +387,23 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
   /** 내가 맡은, 아직 끝나지 않은 할 일 하나 (없으면 undefined) */
   const myTask = () => allTasks().find((t) => !t.done && t.ownerId === me().id)
 
+  /** 앉으며 연 "내 할 일" 창에서 지금 하는 작업이 보이게 내려가고, 잠깐 강조해 짚어 준다 (마우스·터치·자판 모두) */
+  const showMyTask = (task?: ReturnType<typeof myTask>) => {
+    if (!task) return
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const row = document.querySelector<HTMLElement>(`.window [data-task="${task.id}"]`)
+        if (!row) return
+        row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+        row.classList.remove('lit')
+        void row.offsetWidth // 강조 애니메이션을 다시 시작시킨다
+        row.classList.add('lit')
+        setTimeout(() => row.classList.remove('lit'), 1800)
+      }),
+    )
+  }
+
   /** 가까운 책상에 앉는다. 앉으면 이미 있는 "내 할 일" 화면에서 그 작업을 연다. 책상이 멀면 쉬는 중 */
   const sit = () => {
     const av = avatars.get(me().id)
@@ -394,31 +412,59 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     if (!desk) return setStatus('잠깐 쉬는 중 ☕')
     av.busy = true
     myDesk = desk
-    av.sitLift = officeSitLift?.(desk.seat) ?? 1.4
+    av.sitOffset = officeSitOffset?.(desk.seat) ?? av.sitOffset
     av.moveTo(desk.seat)
-    officeSit?.(desk.seat)
     const task = myTask()
     setStatus(task ? `${task.title} 하는 중` : `${roleMeta(desk.role).label} 자리에서 작업 중`)
     // 팀 규칙에서는 앉기만으로 진행이 오르지 않는다. 대신 이미 있는 "내 할 일" 화면을 그 작업에 맞춰 연다
     state.page = 'mine'
-    setPanel('tasks')
+    if (state.panel !== 'tasks') setPanel('tasks') // setPanel은 토글이라, 열려 있지 않을 때만 연다
+    showMyTask(task)
   }
 
-  /** 책상에서 일어나 옆 빈자리에 선다. 네 방향 모두로 걸어 나갈 수 있다 */
-  const stand = () => {
+  /**
+   * 책상 앞 빈자리를 찾는다. 누른 방향(px,pz)이 있으면 그쪽을 먼저, 없으면 사방이 트인 자리를 고른다.
+   * 책상·가구에 막히지 않는 자리라야 네 방향 모두로 걸어 나갈 수 있다.
+   */
+  const standSpot = (seat: THREE.Vector3, px = 0, pz = 0): THREE.Vector3 => {
+    const free = (x: number, z: number) =>
+      Math.hypot(x, z) < 11.2 && !officeBlocks.some((b) => ((x - b.x) / (b.rx + 0.35)) ** 2 + ((z - b.z) / (b.rz + 0.35)) ** 2 < 1)
+    // 그 자리에서 한 방향으로 실제로 걸어 나갈 수 있는 거리(2.4로 상한)
+    const reach = (x: number, z: number, dx: number, dz: number) => {
+      const to = slide(x, z, dx * 2.6, dz * 2.6, officeBlocks)
+      return Math.min(2.4, Math.hypot(to.x - x, to.z - z))
+    }
+    const pressed = px || pz ? Math.atan2(pz, px) : null
+    const base = pressed ?? Math.atan2(-seat.z, -seat.x) // 누른 방향, 없으면 방 안쪽으로
+    const R = 2.5
+    let best: { x: number; z: number; s: number } | undefined
+    for (const off of [0, 30, -30, 60, -60, 90, -90, 125, -125, 160, -160, 180]) {
+      const a = base + (off * Math.PI) / 180
+      const x = seat.x + Math.cos(a) * R
+      const z = seat.z + Math.sin(a) * R
+      if (!free(x, z)) continue
+      // 사방으로 걸어 나갈 수 있는 거리의 합(트인 자리일수록 크다)
+      const open = ([[0, 1], [0, -1], [-1, 0], [1, 0]] as const).reduce((s, [dx, dz]) => s + reach(x, z, dx, dz), 0)
+      const go = pressed === null ? 0 : reach(x, z, px, pz) * 2 // 누른 방향으로 멀리 갈 수 있으면 가점
+      const s = open + go - Math.abs(off) / 120
+      if (!best || s > best.s) best = { x, z, s }
+      if (pressed !== null && off === 0 && reach(x, z, px, pz) > 2) break // 누른 방향이 활짝 트였으면 그대로 간다
+    }
+    return new THREE.Vector3(best ? best.x : seat.x, 0, best ? best.z : seat.z)
+  }
+
+  /** 책상에서 일어나 빈자리에 선다. 누른 방향이 있으면 그쪽 빈자리로, 없으면 사방이 트인 자리로 세운다 */
+  const leaveDesk = (px = 0, pz = 0) => {
     const av = avatars.get(me().id)
     if (!av || !myDesk) return
-    const seat = myDesk.seat
-    const dir = seat.clone().setY(0)
-    if (dir.lengthSq() > 0.001) dir.normalize()
-    else dir.set(0, 0, -1)
+    const spot = standSpot(myDesk.seat, px, pz)
     av.busy = false
     myDesk = undefined
-    officeSit?.(null)
-    av.warp(seat.clone().addScaledVector(dir, -2))
+    av.warp(spot)
     setStatus('잠깐 쉬는 중 ☕')
     emit()
   }
+  const stand = () => leaveDesk()
   /** 섬으로 나가는 포탈 바로 앞인지 */
   const atExit = (): THREE.Vector3 | undefined => {
     const av = avatars.get(me().id)
@@ -433,6 +479,21 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
     else if (state.place === 'office' && !quest().finishedAt) sit()
   }
   tagLayer.onAct = act
+
+  // 앉아서 "내 할 일" 창이 떠 있는 동안 E나 이동 키를 누르면 창을 닫는다.
+  // 그러면 그 눌림이 이어서 게임 입력(일어나기·걷기)으로 처리된다. 입력창에 글을 쓰는 중이면 건드리지 않는다.
+  const FIELDS = 'input, textarea, select, [contenteditable=true]'
+  const MOVE_KEYS = ['KeyE', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!shown || !myDesk || state.panel !== 'tasks') return
+      if (e.isComposing || e.metaKey || e.altKey || e.ctrlKey) return
+      if ((e.target as HTMLElement | null)?.closest?.(FIELDS)) return
+      if (MOVE_KEYS.includes(e.code)) setPanel('tasks') // 열려 있으니 토글로 닫힌다
+    },
+    true, // 갈무리 단계: 게임 입력이 이 눌림을 받기 전에 창을 먼저 닫는다
+  )
 
   const tagPos = new THREE.Vector3()
   /** '내 자리' 표시를 띄울 자리 */
@@ -452,12 +513,9 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       myAvatar.speed = running ? 8 : 4.5
       const speed = (running ? 11 : 6) / Math.max(1, Math.hypot(input.x, input.z))
       if (input.x || input.z) {
-        myAvatar.busy = false
-        // 움직이면 책상에서 일어난다 (앉은 책상 가림·일어나기 안내를 끈다)
-        if (myDesk) {
-          myDesk = undefined
-          officeSit?.(null)
-        }
+        // 앉아 있었으면 누른 방향 빈자리에 먼저 일어나 세운 뒤 이어서 걷는다 (책상에 끼지 않게)
+        if (myDesk) leaveDesk(input.x, input.z)
+        else myAvatar.busy = false
         if (state.place === 'room') {
           const at = myAvatar.group.position
           const step = (dt * myAvatar.speed) / Math.max(1, Math.hypot(input.x, input.z))
@@ -505,6 +563,18 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
         const fz = near ? at.z * 0.4 - 2.2 : at.z
         lookRaw.set(wide ? 0 : at.x * fx, 1.85, wide ? 0 : fz)
       }
+      // 앉아 있는 사람(나·팀원·가상 팀원)의 책상은 투명해지지 않게, 그 자리들을 작업실에 넘긴다.
+      // 내가 그 뒤를 지나가도 앉은 사람이 떠 보이지 않는다. 혼자 쓰는 작업실에도 똑같이 적용된다.
+      if (!inRoom) {
+        const seatedSeats: THREE.Vector3[] = []
+        if (myDesk) seatedSeats.push(myDesk.seat)
+        for (const [id, av] of avatars) {
+          if (id === me().id || !av.busy || av.group.visible === false) continue
+          const d = seats.get(id)
+          if (d) seatedSeats.push(d.seat)
+        }
+        officeSeated?.(seatedSeats)
+      }
       const tick = inRoom ? myRoom.tick : officeTick
       tick?.(at, performance.now() / 1e3)
       if (snap || wide) look.copy(lookRaw)
@@ -523,7 +593,7 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       // 앉아 있으면 그 자리 책상 높이에 맞춰 띄울 높이를 맞춘다 (책상 그림이 늦게 읽혀도 맞게)
       if (av.busy) {
         const deskSeat = id === me().id ? myDesk?.seat : seats.get(id)?.seat
-        if (deskSeat) av.sitLift = officeSitLift?.(deskSeat) ?? av.sitLift
+        if (deskSeat) av.sitOffset = officeSitOffset?.(deskSeat) ?? av.sitOffset
       }
       av.update(dt, lean)
       anchors.set(id, av.anchor)
@@ -535,8 +605,9 @@ export const createSpace = (stage: HTMLElement, tagsEl: HTMLElement, onExit: () 
       // 앉아 있는 동안: 머리 위에 "○○ 하는 중 · E 일어나기"
       const role = roleMeta(myDesk.role)
       const task = myTask()
-      // 앉아 띄운 만큼 안내도 올려, 캐릭터 머리를 가리지 않고 그 위에 뜨게 한다
-      tagPos.set(myDesk.seat.x, (2.6 + (myAvatar?.sitLift ?? 0) * 0.45) * lean, myDesk.seat.z)
+      // 앉은 그림을 옮긴 만큼 안내도 옮겨, 캐릭터 머리를 가리지 않고 그 위에 뜨게 한다
+      const at = myAvatar?.sitOffset ?? { x: 0, y: 0 }
+      tagPos.set(myDesk.seat.x + at.x * (myAvatar?.group.scale.x ?? 1), (2.6 + at.y * 0.45) * lean, myDesk.seat.z)
       tagLayer.offer(tagPos, task ? `${task.title} 하는 중` : `${role.emoji} ${role.label} 작업 중`, '일어나기')
     } else if (exit) {
       tagPos.set(exit.x, (state.place === 'office' ? 4.6 : 3.6) * lean, exit.z)

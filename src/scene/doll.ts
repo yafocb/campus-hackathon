@@ -355,6 +355,8 @@ const CAPE: Record<string, string> = {
   'fantasy-alchemist-top-star-mantle': '191,288 205,288 220,292 228,290 246,278 256,281',
 }
 
+/** 기계 팔이 팔꿈치에서 굽는 가장 큰 각도 */
+const MECH_BEND = 40
 const REACH: Record<string, Pieces['reach']> = {
   'fantasy-ranger-top-leaf-cape': [[-6, 4], [-4, 1]],
   'fantasy-alchemist-top-star-mantle': [[0, 0], [5, -4]],
@@ -411,6 +413,7 @@ const dissect = (laid: Laid): Pieces => {
   const slide = top ? SLIDE[name] ?? 3.5 : 0
   let cape: Pair<Ctx> | undefined
   let hood: Pair<Ctx> | undefined
+  let stiff: number | undefined
   const skirt = body.some((p) => p.slot === 'bottom' && isSkirt(p))
 
   /** 맨몸 그림에서 팔이 있는 자리와, 팔이 몸에 닿는 선 */
@@ -491,8 +494,10 @@ const dissect = (laid: Laid): Pieces => {
         hood.forEach((g, i) => g.fill(paths[i]))
       }
     } else if (p.id.endsWith('-scroll')) draw(held, p)
-    else if (p.id.endsWith('-mech-arm')) draw(sleeves[1], p)
-    else draw(torso, p)
+    else if (p.id.endsWith('-mech-arm')) {
+      draw(sleeves[1], p)
+      stiff = MECH_BEND
+    } else draw(torso, p)
   }
   if (bare) {
     // 소매보다 굵은 맨팔이 비치지 않게 소맷부리 바로 위부터만 쓴다
@@ -536,7 +541,7 @@ const dissect = (laid: Laid): Pieces => {
   const head: Pair<Ctx> = [headOf(laid, false), headOf(laid, true)]
   still.push({ legs: false, g: head[0] })
 
-  return { still, pack, torso, hips, head, palms, hands, sleeves, held, legs, shoes, slide, from: FROM[name] ?? -99, cape, hood, reach: REACH[name] ?? [[0, 0], [0, 0]] }
+  return { still, pack, torso, hips, head, palms, hands, sleeves, held, legs, shoes, slide, from: FROM[name] ?? -99, cape, hood, stiff, reach: REACH[name] ?? [[0, 0], [0, 0]] }
 }
 
 /* ---------------- 밖에서 쓰는 것 ---------------- */
