@@ -328,10 +328,14 @@ export const trophyPanel = (): HTMLElement => {
     ${trophies.length ? '' : '<p>아직 받은 트로피가 없어요.</p>'}
     ${trophies.map((t) => `<form class="sub trophy-row" data-trophy="${t.id}">
       <img class="trophy-pic" alt="${esc(trophyAlt(t.parts))}" />
-      <label class="field"><span>🏆 ${esc(t.project)} · ${new Date(t.at).toLocaleDateString('ko-KR')}</span>
-        <input value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" />
-        <button class="btn sm">제목 바꾸기</button></label>
-      <button type="button" class="btn sm place" data-place="${t.id}">${isPlaced(t.id) ? '방에서 옮기기' : '방에 놓기'}</button>
+      <div class="trophy-body">
+        <span class="trophy-meta">🏆 ${esc(t.project)} · ${new Date(t.at).toLocaleDateString('ko-KR')}</span>
+        <input class="trophy-title" value="${esc(t.title)}" maxlength="${TITLE_MAX}" aria-label="트로피 제목" />
+        <div class="trophy-acts">
+          <button class="btn sm">제목 바꾸기</button>
+          <button type="button" class="btn sm place" data-place="${t.id}">${isPlaced(t.id) ? '방에서 옮기기' : '방에 놓기'}</button>
+        </div>
+      </div>
     </form>`).join('')}`
   wrap.querySelectorAll<HTMLFormElement>('[data-trophy]').forEach((f) => {
     const t = trophies.find((x) => x.id === f.dataset.trophy)

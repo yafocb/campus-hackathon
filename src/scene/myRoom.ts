@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import type { Profile, Trophy } from '../core/growth'
+import type { Profile } from '../core/growth'
 import type { Size } from '../core/room'
 import type { World } from '../core/worlds'
 import { loadTrophySheet } from '../ui/trophyArt'
 import { dispose } from './kit'
 import { CELL, roomShape } from './layouts'
 import { buildItem, buildRoom, type Block } from './tiles'
-import { buildTrophyBlock, pruneTrophyCache, trophySignature, TROPHY_YAW } from './trophyBlock'
+import { buildTrophyBlock, pruneTrophyCache, trophyCached, trophySignature, TROPHY_YAW } from './trophyBlock'
 
 /** 칸 좌표를 방 한가운데를 원점으로 하는 월드 좌표로 */
 const cellToWorld = (p: { x: number; z: number }, size: Size) => ({
@@ -86,10 +86,36 @@ export class MyRoom {
   private loading = false
   /** 시트가 늦게 읽혔을 때 같은 입력으로 다시 그리기 위해 마지막 sync 인자를 들고 있는다 */
   private last?: { profile: Profile; size: Size; world: World }
+  /** 아직 안 만든 트로피 모형. 방을 먼저 보여 주려고 한 프레임에 하나씩 만든다 */
+  private queue: { parts: readonly string[]; x: number; z: number; turn: number }[] = []
+  /** 지금 방에 쓰인 조합. 다 만든 뒤 이 조합만 캐시에 남긴다 */
+  private used = new Set<string>()
 
   /** 가구에 막히는 이동 */
   move(x: number, z: number, dx: number, dz: number) {
     return slide(x, z, dx, dz, this.blocks)
+  }
+
+  /**
+   * 대기열의 트로피 모형을 만든다. 캐시에 이미 있는 것은 즉시 만들고, 처음 만드는(무거운) 것은
+   * allowExpensive일 때 한 프레임에 하나만 만들어 멈춤을 나눈다. 다 만들면 안 쓰는 캐시를 지운다.
+   */
+  private drainQueue(allowExpensive: boolean) {
+    const sheet = this.sheet
+    if (!sheet) return
+    while (this.queue.length) {
+      const t = this.queue[0]
+      const cached = trophyCached(t.parts)
+      if (!cached && !allowExpensive) return // 방을 먼저 보여 주려고 무거운 건 다음 프레임으로 미룬다
+      this.queue.shift()
+      const model = buildTrophyBlock(sheet, t.parts)
+      model.position.set(t.x, 0, t.z)
+      model.rotation.y = TROPHY_YAW[t.turn % 4]
+      this.group.add(model)
+      this.used.add(trophySignature(t.parts))
+      if (!cached) allowExpensive = false // 처음 만드는(무거운) 모형은 한 프레임에 하나까지만
+    }
+    pruneTrophyCache(this.used)
   }
 
   /** 트로피 시트를 한 번 읽어 두고, 읽히면 (sync가 다시 불리지 않아도) 방을 다시 만든다 */
@@ -118,6 +144,8 @@ export class MyRoom {
     this.sig = sig
     dispose(this.group)
     this.group.clear()
+    this.queue = []
+    this.used = new Set<string>()
 
     const built = buildRoom(world.id, roomShape(size), false)
     this.exit = built.exit
@@ -125,6 +153,7 @@ export class MyRoom {
     const labels: { x: number; z: number; label: THREE.Sprite }[] = []
     this.tick = (player, time) => {
       built.tick(player, time)
+      this.drainQueue(true) // 남은 트로피 모형을 한 프레임에 하나씩 마저 만든다
       // 가까이 간 트로피 하나만 제목을 보여 준다 (평소엔 모두 숨김, 나란히 놓아도 안 겹침)
       let best = -1, bestD = Infinity
       for (let i = 0; i < labels.length; i++) {
@@ -136,7 +165,6 @@ export class MyRoom {
     }
     this.group.add(built.group)
 
-    const used = new Set<string>()
     for (const item of room) {
       if (item.x >= size.w || item.z >= size.d) continue
       const tro = byItem.get(item.id)
@@ -144,16 +172,21 @@ export class MyRoom {
       // 타일 그림으로 그릴 수 있는 가구면 그걸로 (양옆에 붙은 가구가 있으면 좁게)
       if (!tro && built.furniture(item.id, x, z, item.turn, room.some((o) => o.z === item.z && Math.abs(o.x - item.x) === 1))) continue
       if (tro) {
-        const thing = this.buildTrophy(tro)
-        thing.position.set(x, 0, z)
-        built.contact(x, z, 0.94)
-        thing.rotation.y = this.sheet ? TROPHY_YAW[item.turn % 4] : (-item.turn * Math.PI) / 2
-        this.group.add(thing)
-        if (this.sheet) used.add(trophySignature(tro.parts))
+        built.contact(x, z, 0.94) // 모형이 늦게 올라와도 바닥 자리는 먼저 비워 둔다
+        if (this.sheet) {
+          // 무거운 복셀 모형은 대기열에 넣어 방이 먼저 보이게 하고, 한 프레임에 하나씩 만든다
+          this.queue.push({ parts: tro.parts ?? [], x, z, turn: item.turn })
+        } else {
+          const box = buildItem('trophy')
+          box.scale.setScalar(0.78)
+          box.position.set(x, 0, z)
+          box.rotation.y = (-item.turn * Math.PI) / 2
+          this.group.add(box)
+        }
         // 제목표는 방 그룹에 바로 달아(모형 그룹은 작게 줄어 있어서) 모형 위에 띄운다.
-        // 캐릭터 이름표(머리 위)보다 조금 높게 두어 바로 앞에 서도 덜 겹치게 한다
+        // 모형이 커졌으니 캐릭터 이름표(머리 위)보다 높게 두어 바로 앞·양옆에 서도 안 겹치게 한다
         const label = titleSprite(tro.title)
-        label.position.set(x, 1.85, z)
+        label.position.set(x, 3.4, z)
         label.visible = false
         this.group.add(label)
         labels.push({ x, z, label })
@@ -164,13 +197,7 @@ export class MyRoom {
         this.group.add(thing)
       }
     }
-    // 지금 방에 쓰인 조합만 캐시에 남긴다 (방을 드나들어도 늘지 않게)
-    if (this.sheet) pruneTrophyCache(used)
-  }
-
-  /** 트로피 하나를 모형으로. 시트가 아직이면 임시로 상자 모형을 쓴다 (시트가 읽히면 다시 만든다) */
-  private buildTrophy(tro: Trophy): THREE.Group {
-    if (!this.sheet) { const box = buildItem('trophy'); box.scale.setScalar(0.78); return box }
-    return buildTrophyBlock(this.sheet, tro.parts ?? [])
+    // 이미 캐시에 있는 모형은 이번 프레임에 바로 올려 방과 함께 보이게 한다 (무거운 건 tick이 마저)
+    this.drainQueue(false)
   }
 }

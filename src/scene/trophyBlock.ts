@@ -111,11 +111,21 @@ const readPart = (sheet: CanvasImageSource, slot: Slot, v: number, tones = 0): P
   return { on, half, mean: color, color: tones ? (X, Y, s) => tone(X, Y, s, tones) : color, cover, dist, y0, y9 }
 }
 
+// 파츠 그림을 읽은 결과(모양·색·거리)는 부위·번호·색묶음 수마다 한 번만 만들어 다시 쓴다.
+// 시트는 하나뿐이라 키에 넣지 않는다. 방에 들어갈 때 같은 파츠를 거듭 읽는 멈춤을 없앤다.
+const partCache = new Map<string, Part>()
+const readPartCached = (sheet: CanvasImageSource, slot: Slot, v: number, tones: number): Part => {
+  const key = `${slot}:${v}:${tones}`
+  let p = partCache.get(key)
+  if (!p) { p = readPart(sheet, slot, v, tones); partCache.set(key, p) }
+  return p
+}
+
 interface VoxOut { vox: Map<string, RGB>; nx: number; ny: number; floor: number }
 
 /** 파츠 그림들을 복셀(블록) 맵으로 쌓는다 */
 const buildVoxels = (sheet: CanvasImageSource, parts: Record<Slot, number>, s: number, opt: Opt = {}): VoxOut => {
-  const P = Object.fromEntries(SLOTS.map((k) => [k, readPart(sheet, k, parts[k], opt.tones?.[k] ?? 0)])) as Record<Slot, Part>
+  const P = Object.fromEntries(SLOTS.map((k) => [k, readPartCached(sheet, k, parts[k], opt.tones?.[k] ?? 0)])) as Record<Slot, Part>
   const vox = new Map<string, RGB>()
   const key = (x: number, y: number, z: number) => x + ',' + y + ',' + z
   const base0 = P.base
@@ -249,67 +259,110 @@ const toIndices = (parts: readonly string[]): Record<Slot, number> => {
 
 export const trophySignature = (parts: readonly string[] | undefined): string => (parts ?? []).join(',')
 
-const geoCache = new Map<string, THREE.BufferGeometry>()
+interface TrophyGeo { fill: THREE.BufferGeometry; hull: THREE.BufferGeometry }
+const geoCache = new Map<string, TrophyGeo>()
 
-/** 조합의 합쳐진 지오메트리(캐시). 좌표는 픽셀 단위: 받침 바닥 y=0, 좌우·앞뒤 가운데가 원점 */
-const trophyGeometry = (sheet: CanvasImageSource, parts: readonly string[]): THREE.BufferGeometry => {
+/** 바깥선을 원본 1px만큼 민 양 (지오메트리 픽셀 단위) */
+const OUTLINE_PUSH = 1
+
+/**
+ * 실루엣 바깥선용 껍질. 같은 자리에 있는 꼭짓점들의 면 법선을 더해, 그 방향으로 원본 OUTLINE_PUSH만큼
+ * 민다. 상자 가운데 기준으로 통째로 키우지 않으므로 받침대·기둥 옆에도 선이 고르게 생긴다.
+ * (시제품 jobs.js의 line 부분을 옮김)
+ */
+const buildHull = (geo: THREE.BufferGeometry, push: number): THREE.BufferGeometry => {
+  const src = geo.getAttribute('position')
+  const idx = geo.getIndex()!
+  const count = src.count
+  const nor = new Float32Array(count * 3)
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3()
+  // 면(사각형=꼭짓점 4개)마다 첫 삼각형으로 법선을 구해 그 네 꼭짓점에 넣는다
+  for (let i = 0; i < idx.count; i += 6) {
+    const a = idx.getX(i)
+    A.fromBufferAttribute(src, a); B.fromBufferAttribute(src, idx.getX(i + 1)); D.fromBufferAttribute(src, idx.getX(i + 2))
+    B.sub(A).cross(D.sub(A)).normalize()
+    const base = Math.floor(a / 4) * 4
+    for (let j = 0; j < 4; j++) { nor[(base + j) * 3] = B.x; nor[(base + j) * 3 + 1] = B.y; nor[(base + j) * 3 + 2] = B.z }
+  }
+  // 같은 자리 꼭짓점들의 법선을 모아, 축마다 그 부호 방향으로 push만큼 민다
+  const acc = new Map<string, [number, number, number]>()
+  const key = (i: number) => `${src.getX(i).toFixed(2)},${src.getY(i).toFixed(2)},${src.getZ(i).toFixed(2)}`
+  for (let i = 0; i < count; i++) { const k = key(i); const a = acc.get(k) ?? [0, 0, 0]; a[0] += nor[i * 3]; a[1] += nor[i * 3 + 1]; a[2] += nor[i * 3 + 2]; acc.set(k, a) }
+  const pos = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const a = acc.get(key(i))!
+    pos[i * 3] = src.getX(i) + Math.sign(a[0]) * push
+    pos[i * 3 + 1] = src.getY(i) + Math.sign(a[1]) * push
+    pos[i * 3 + 2] = src.getZ(i) + Math.sign(a[2]) * push
+  }
+  const h = new THREE.BufferGeometry()
+  h.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  h.setIndex(Array.from({ length: idx.count }, (_, i) => idx.getX(i)))
+  return h
+}
+
+/** 조합의 지오메트리(채움+바깥선 껍질). 좌표는 픽셀 단위: 받침 바닥 y=0, 좌우·앞뒤 가운데가 원점. 조합별로 캐시 */
+const trophyGeometry = (sheet: CanvasImageSource, parts: readonly string[]): TrophyGeo => {
   const sig = trophySignature(parts)
   const hit = geoCache.get(sig)
   if (hit) return hit
   const idx = toIndices(parts)
   const coarse = buildGeometry(buildVoxels(sheet, idx, 3, COARSE).vox, 3, STRETCH, STRONG)
   const fine = buildGeometry(buildVoxels(sheet, idx, 2, FINE).vox, 2, STRETCH, STRONG)
-  const geo = mergeGeos([coarse, fine])
+  const fill = mergeGeos([coarse, fine])
+  const hull = buildHull(fill, OUTLINE_PUSH)
+  const geo = { fill, hull }
   geoCache.set(sig, geo)
   return geo
 }
 
+/** 이 조합의 지오메트리가 이미 캐시에 있는지 (방 입장 시 한 프레임에 하나씩 만들지 정할 때 쓴다) */
+export const trophyCached = (parts: readonly string[] | undefined): boolean => geoCache.has(trophySignature(parts))
+
 /** 쓰지 않는 조합의 지오메트리를 지운다 (방을 다시 그릴 때 현재 필요한 것만 남긴다) */
 export const pruneTrophyCache = (keep: Set<string>): void => {
-  for (const [sig, geo] of geoCache) if (!keep.has(sig)) { geo.dispose(); geoCache.delete(sig) }
+  for (const [sig, geo] of geoCache) if (!keep.has(sig)) { geo.fill.dispose(); geo.hull.dispose(); geoCache.delete(sig) }
 }
 
 const OUTLINE = new THREE.Color('#2a1420').convertSRGBToLinear()
-/** 모형 폭이 픽셀 단위 약 96 → 방 월드 단위로 줄이는 배율 (Lv.5 방에서 약 80×105px, 책상보다 조금 큰 크기) */
-export const TROPHY_UNIT = 0.013
+/** 모형 폭이 픽셀 단위 약 96 → 방 월드 단위로 줄이는 배율 (Lv.5 방에서 약 90×107px, 책상보다 조금 큰 크기) */
+export const TROPHY_UNIT = 0.0195
 /** turn 0~3을 정면·오른쪽45°·뒷면·왼쪽45°로 (90°는 손잡이가 얇은 판으로 보여서 쓰지 않는다) */
 export const TROPHY_YAW = [0, -Math.PI / 4, Math.PI, Math.PI / 4]
 
 /**
  * 조합을 3D 블록 모형 Group으로 만든다. 받침 바닥이 y=0, 좌우·앞뒤 가운데가 원점.
- * 채움 메시 + 실루엣 바깥선(뒤집은 헐) + 바닥 그림자. 지오메트리는 조합별로 공유한다.
+ * 채움 메시 + 실루엣 바깥선(뒤집은 껍질) + 바닥 그림자. 지오메트리는 조합별로 공유한다.
  */
 export const buildTrophyBlock = (sheet: CanvasImageSource, parts: readonly string[]): THREE.Group => {
   const group = new THREE.Group()
-  const geo = trophyGeometry(sheet, parts)
+  const { fill, hull } = trophyGeometry(sheet, parts)
 
-  // 실루엣 바깥선: 지오메트리를 조금 키워 뒷면만 어둡게 그린다
-  const box = geo.boundingBox!
-  const cxw = (box.min.x + box.max.x) / 2, cyw = (box.min.y + box.max.y) / 2, czw = (box.min.z + box.max.z) / 2
-  const span = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z)
-  const outline = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: OUTLINE, side: THREE.BackSide, fog: false }))
-  outline.scale.setScalar(1 + 2.4 / span)
-  outline.position.set(cxw - cxw * outline.scale.x, cyw - cyw * outline.scale.y, czw - czw * outline.scale.z)
+  // 실루엣 바깥선: 민 껍질의 뒷면만 어둡게. 깊이에 안 써서 블록 사이로 비치지 않고,
+  // 채움보다 먼저 그려서 안쪽에 검은 점이 생기지 않는다
+  const outline = new THREE.Mesh(hull, new THREE.MeshBasicMaterial({ color: OUTLINE, side: THREE.BackSide, fog: false, depthWrite: false }))
+  outline.renderOrder = 1
   group.add(outline)
 
   // 채움 메시 (unlit, 꼭짓점 색에 명암을 구워 넣음)
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
+  const mesh = new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
+  mesh.renderOrder = 2
   group.add(mesh)
 
-  // 바닥 그림자
+  // 바닥 그림자: 받침대보다 조금 넓은 정도(원본 픽셀 반지름 약 27)
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry((box.max.x - box.min.x) * 0.5, 24),
+    new THREE.CircleGeometry(27, 24),
     new THREE.MeshBasicMaterial({ color: 0x140810, transparent: true, opacity: 0.32, depthWrite: false, fog: false }),
   )
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.4
   shadow.scale.set(1, 0.62, 1)
+  shadow.renderOrder = 0
   group.add(shadow)
 
   group.scale.setScalar(TROPHY_UNIT)
-  group.renderOrder = 6
   return group
 }
 
 /** 캐시를 모두 비운다 (테스트·완전 정리용) */
-export const clearTrophyCache = (): void => { for (const g of geoCache.values()) g.dispose(); geoCache.clear() }
+export const clearTrophyCache = (): void => { for (const g of geoCache.values()) { g.fill.dispose(); g.hull.dispose() } geoCache.clear() }
