@@ -3,6 +3,8 @@ export interface Input {
   /** -1~1 */
   x: number
   z: number
+  /** Shift를 누르거나 조이스틱을 끝까지 밀면 달리기 */
+  run: boolean
   /** 상호작용 키(E / 조이스틱 탭)가 눌린 프레임인지 */
   consumeInteract: () => boolean
   attachJoystick: (el: HTMLElement) => void
@@ -14,25 +16,31 @@ export const createInput = (): Input => {
   const stick = { x: 0, z: 0 }
 
   addEventListener('keydown', (e) => {
+    // 글을 쓰거나 값을 고르는 중에는 캐릭터를 움직이지 않는다
+    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault()
-    if (e.key === 'e' || e.key === 'E' || e.key === 'ㄷ') interact = true
-    keys.add(e.key.toLowerCase())
+    // 글자가 아니라 자판 위치로 읽는다. 한글 입력 상태에서도 WASD가 움직이게
+    if (e.code === 'KeyE') interact = true
+    keys.add(e.code)
   })
-  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
+  addEventListener('keyup', (e) => keys.delete(e.code))
   addEventListener('blur', () => keys.clear())
 
   const input: Input = {
     get x() {
       let v = stick.x
-      if (keys.has('a') || keys.has('arrowleft')) v -= 1
-      if (keys.has('d') || keys.has('arrowright')) v += 1
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) v -= 1
+      if (keys.has('KeyD') || keys.has('ArrowRight')) v += 1
       return Math.max(-1, Math.min(1, v))
     },
     get z() {
       let v = stick.z
-      if (keys.has('w') || keys.has('arrowup')) v -= 1
-      if (keys.has('s') || keys.has('arrowdown')) v += 1
+      if (keys.has('KeyW') || keys.has('ArrowUp')) v -= 1
+      if (keys.has('KeyS') || keys.has('ArrowDown')) v += 1
       return Math.max(-1, Math.min(1, v))
+    },
+    get run() {
+      return keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.z) > 0.95
     },
     consumeInteract() {
       const was = interact

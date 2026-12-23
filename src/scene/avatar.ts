@@ -1,63 +1,107 @@
 import * as THREE from 'three'
-import { ROOM_HALF } from './room'
+import { FRAMES, newPaper, POSES, sheetOf, show, stand, TALL, type Pose } from './people'
+import { ROOM_HALF } from './worlds'
 
-/** 간단한 캡슐+구 캐릭터. 머리 위 이름표/말풍선은 DOM으로 따로 붙인다. */
+const flat = (radius: [number, number], color: string, opacity: number, y: number) => {
+  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
+  const m = new THREE.Mesh(new THREE.RingGeometry(...radius, 40), material)
+  m.rotation.x = -Math.PI / 2
+  m.position.y = y
+  return m
+}
+
+/** 동작 그림을 세워 놓은 캐릭터. 3D 물건에 가려지고 앞뒤도 맞는다. 이름표/말풍선은 DOM으로 따로 붙인다. */
 export class Avatar {
   group = new THREE.Group()
   /** 이름표를 붙일 머리 위 지점 */
   anchor = new THREE.Vector3()
   target = new THREE.Vector3()
-  private head: THREE.Mesh
-  private bob = Math.random() * Math.PI * 2
+  speed = 4.5
+  /** 돌아다닐 수 있는 범위. 작업실과 내 방의 크기가 다르다 */
+  bounds = { x: ROOM_HALF - 1, z: ROOM_HALF - 1 }
+  /** 가운데 조형물의 반지름. 뚫고 지나가지 않고 돌아서 간다 */
+  block = 0
+  /** 자리에서 일하는 중. 걷다가 멈추면 노트북을 편다 */
+  busy = false
+  /** 감정 표현이나 축하처럼 잠깐 하는 동작 */
+  mood?: Pose
+  private paper = newPaper()
+  private ring = flat([0.86, 1], '#ffffff', 0.85, 0.07)
+  private suit = ''
+  private pose: Pose = 'idle'
+  private time = Math.random() * 2
+  private left = false
+  private drawn = ''
 
   constructor(color: string, pos: THREE.Vector3) {
-    const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.38, 0.7, 6, 16),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 }),
-    )
-    body.position.y = 0.75
-    body.castShadow = true
-    this.group.add(body)
+    // 발밑 고리 — 누가 어디 있는지 바로 보이게
+    this.ring.material.color.set(color)
+    this.group.add(flat([0, 0.84], '#05060d', 0.35, 0.06), this.ring, this.paper)
+    this.warp(pos)
+  }
 
-    this.head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.3, 20, 16),
-      new THREE.MeshStandardMaterial({ color: '#f2e6d8', roughness: 0.7 }),
-    )
-    this.head.position.y = 1.45
-    this.head.castShadow = true
-    this.group.add(this.head)
+  /** 옷과 발밑 고리 색을 바꾼다 */
+  wear(color: string, suit: string) {
+    this.ring.material.color.set(color)
+    if (suit === this.suit) return
+    this.suit = suit
+    sheetOf(suit)
+      .then((map) => {
+        if (this.suit === suit) show(this.paper, map)
+      })
+      .catch((e) => console.warn('캐릭터 그림을 읽지 못했습니다', e))
+  }
 
-    // 발밑 글로우 — 누가 어디 있는지 바로 보이게
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.62, 32),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, side: THREE.DoubleSide }),
-    )
-    ring.rotation.x = -Math.PI / 2
-    ring.position.y = 0.03
-    this.group.add(ring)
+  /** 책상에 앉아 노트북을 쓰는 중 */
+  get working() {
+    return this.pose === 'work'
+  }
 
+  /** 걷지 않고 바로 옮긴다 */
+  warp(pos: THREE.Vector3) {
     this.group.position.copy(pos)
     this.target.copy(pos)
   }
 
-  /** 목표 지점으로 부드럽게 이동 + 걸을 때 살짝 들썩 */
-  update(dt: number) {
+  /** 목표 지점으로 이동하고 동작을 넘긴다. lean은 내려다보는 카메라에서도 키가 그대로 보이게 늘이는 비율 */
+  update(dt: number, lean: number) {
     const p = this.group.position
     const d = this.target.clone().sub(p)
     const dist = d.length()
-    if (dist > 0.02) {
-      const step = Math.min(dist, dt * 4.5)
-      p.add(d.normalize().multiplyScalar(step))
-      this.group.rotation.y = Math.atan2(d.x, d.z)
-      this.bob += dt * 12
-      this.head.position.y = 1.45 + Math.sin(this.bob) * 0.04
-    } else {
-      this.bob += dt * 2
-      this.head.position.y = 1.45 + Math.sin(this.bob) * 0.015
+    const walking = dist > 0.02
+    if (walking) {
+      if (Math.abs(d.x) > 0.01) this.left = d.x < 0
+      p.add(d.normalize().multiplyScalar(Math.min(dist, dt * this.speed)))
     }
-    p.x = THREE.MathUtils.clamp(p.x, -ROOM_HALF + 1, ROOM_HALF - 1)
-    p.z = THREE.MathUtils.clamp(p.z, -ROOM_HALF + 1, ROOM_HALF - 1)
-    this.anchor.set(p.x, 2.15, p.z)
+
+    const far = Math.hypot(p.x, p.z)
+    if (far < this.block) {
+      const a = Math.atan2(p.z, p.x) + dt * 0.8
+      p.x = Math.cos(a) * this.block
+      p.z = Math.sin(a) * this.block
+    }
+    p.x = THREE.MathUtils.clamp(p.x, -this.bounds.x, this.bounds.x)
+    p.z = THREE.MathUtils.clamp(p.z, -this.bounds.z, this.bounds.z)
+
+    this.play(walking ? (this.speed > 6 ? 'run' : 'walk') : (this.mood ?? (this.busy ? 'work' : 'idle')), dt)
+    stand(this.paper, lean)
+    this.anchor.set(p.x, (TALL + 0.35) * lean * this.group.scale.y, p.z)
+  }
+
+  private play(pose: Pose, dt: number) {
+    this.time = pose === this.pose ? this.time + dt : 0
+    this.pose = pose
+    const { row, fps } = POSES[pose]
+    const col = Math.floor(this.time * fps) % FRAMES
+    const flip = this.left && (pose === 'walk' || pose === 'run')
+    const next = `${row},${col},${flip}`
+    if (next === this.drawn) return
+    this.drawn = next
+    const rows = Object.keys(POSES).length
+    const [l, r] = flip ? [col + 1, col] : [col, col + 1]
+    const uv = this.paper.geometry.attributes.uv
+    ;[[l, row], [r, row], [l, row + 1], [r, row + 1]].forEach(([x, y], i) => uv.setXY(i, x / FRAMES, 1 - y / rows))
+    uv.needsUpdate = true
   }
 
   moveBy(dx: number, dz: number) {

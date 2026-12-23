@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { esc, pct } from './dom'
 import { roleMeta } from '../state/roles'
-import { memberProgress } from '../state/store'
+import { badgeOf, emotes, growthOf, memberProgress } from '../state/store'
 import type { Member } from '../state/types'
 import type { World } from '../scene/world'
 
@@ -12,9 +12,15 @@ import type { World } from '../scene/world'
 export class TagLayer {
   private layer: HTMLElement
   private nodes = new Map<string, HTMLElement>()
+  private desk = document.createElement('button')
+  /** 책상 위 [작업 시작]을 눌렀을 때 */
+  onSit = () => {}
 
   constructor(layer: HTMLElement, private world: World) {
     this.layer = layer
+    this.desk.className = 'tag desk'
+    this.desk.onclick = () => this.onSit()
+    layer.appendChild(this.desk)
   }
 
   sync(members: Member[]) {
@@ -27,36 +33,47 @@ export class TagLayer {
       }
   }
 
+  /** 앉을 수 있는 책상 위에 버튼을 띄운다. at이 없으면 숨긴다 */
+  offer(at: THREE.Vector3 | null, role = '') {
+    this.desk.hidden = !at
+    if (at) this.place(this.desk, at, `<span>${role}</span><b><kbd>E</kbd> 작업 시작</b>`)
+  }
+
+  /** 화면 위치에 놓는다. 멀리 있는 것은 작게, 가까운 것은 앞에 */
+  private place(el: HTMLElement, at: THREE.Vector3, html: string) {
+    const p = this.world.project(at)
+    el.style.display = p.visible ? '' : 'none'
+    if (!p.visible) return
+    const dist = this.world.camera.position.distanceTo(at)
+    el.style.left = `${p.x}px`
+    el.style.top = `${p.y}px`
+    el.style.scale = String(Math.min(1, Math.max(0.7, 15.5 / dist)))
+    el.style.zIndex = String(Math.round(1000 - dist * 10))
+    if (el.dataset.sig === html) return
+    el.innerHTML = html
+    el.dataset.sig = html
+  }
+
+  /** members에 없는 사람의 이름표는 숨긴다 */
   update(members: Member[], anchors: Map<string, THREE.Vector3>) {
+    for (const [id, el] of this.nodes) if (!members.some((m) => m.id === id)) el.style.display = 'none'
     for (const m of members) {
       const el = this.nodes.get(m.id)
       const anchor = anchors.get(m.id)
       if (!el || !anchor) continue
 
-      const p = this.world.project(anchor)
-      if (!p.visible) {
-        el.style.display = 'none'
-        continue
-      }
-      el.style.display = 'block'
-      el.style.left = `${p.x}px`
-      el.style.top = `${p.y}px`
-
       const meta = m.role ? roleMeta(m.role) : undefined
       const mp = memberProgress(m.id)
       const ratio = mp.total ? mp.done / mp.total : 0
-      const next = `
-        <div class="bubble">${esc(m.status)}</div><br />
+      const mood = emotes.get(m.id)
+      this.place(el, anchor, `
+        <div class="bubble ${m.isMe ? 'mine' : ''}">${mood && mood.until > Date.now() ? mood.text : esc(m.status)}</div><br />
         <span class="who" style="border-color:${m.avatarColor}">
           <i style="width:7px;height:7px;border-radius:50%;background:${m.avatarColor};display:inline-block"></i>
-          ${esc(m.name)}${meta ? ` · ${meta.emoji}` : ''}
+          Lv.${growthOf(m.id).level} ${badgeOf(m.id)} ${esc(m.name)}${meta ? ` · ${meta.emoji}` : ''}
         </span>
         <div class="bar statusbar"><i style="width:${pct(ratio)}"></i></div>
-      `
-      if (el.dataset.sig !== next) {
-        el.innerHTML = next
-        el.dataset.sig = next
-      }
+      `)
     }
   }
 }
