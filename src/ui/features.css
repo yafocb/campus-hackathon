@@ -210,6 +210,16 @@ a.link { overflow-wrap: anywhere; }
 
 /* ---------- 3D 공간: 감정 표현, 방 꾸미기 ---------- */
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 꾸미기 옷장: 카탈로그 파츠로 부위별로 꾸민다 */
+.doll-head { position: sticky; top: 0; z-index: 2; background: var(--panel-solid); padding-bottom: 6px; }
+.doll-top { display: flex; gap: 12px; align-items: center; padding: 6px 0 8px; }
+.doll-top .fig { flex: 0 0 auto; width: 56px; height: 84px; }
+.doll-head-r { display: grid; gap: 6px; min-width: 0; }
+.doll-head-r p { margin: 0; }
+.doll-tabs button { font-size: 13px; padding: 7px 1px; }
+.pfig { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; }
+.doll-body .mini:first-child { margin-top: 10px; }
 .panel-body .mini { margin: 16px 0 8px; font-size: 13px; }
 .hud { position: absolute; z-index: 1; top: 14px; left: 14px; right: 14px; display: grid; gap: 8px; justify-items: start; pointer-events: none; }
 .hud > * { pointer-events: auto; }

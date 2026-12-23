@@ -1,6 +1,7 @@
 import {
   BASE_SUITS, isOpen, itemById, ITEMS, levelOf, openedBetween, TITLE_MAX, XP_PER_POINT, type Item, type Slot,
 } from '../core/growth'
+import { lookOf } from '../core/doll'
 import { putItem, roomSize, takeItem, turnItem, type Size } from '../core/room'
 import type { WorldId } from '../core/worlds'
 import { contribution, emit, me, profileOf, state } from './store'
@@ -39,12 +40,23 @@ export const wear = (itemId: string) => {
   const slot: Slot = item.kind
   const p = profileOf(me().id)
   p.wear[slot] = slot !== 'suit' && p.wear[slot] === itemId ? undefined : itemId
+  // 옷을 고르면 파츠로 꾸민 차림은 벗는다. 발밑 고리 색과 이름표 장식은 그대로 둔다
+  if (slot === 'suit') p.doll = undefined
+  emit()
+}
+
+/** 내 캐릭터를 카탈로그 파츠로 꾸민 차림으로 바꾼다. 빈 목록이면 원래 옷으로 돌아간다 */
+export const dress = (ids: string[]) => {
+  profileOf(me().id).doll = ids.length ? ids : undefined
   emit()
 }
 
 /** 입고 있는 옷. 고르지 않았으면 순서대로 기본 옷을 입는다 */
 export const suitOf = (id: string): string =>
   profileOf(id).wear.suit ?? BASE_SUITS[Math.max(0, state.people.findIndex((m) => m.id === id)) % BASE_SUITS.length]
+
+/** 이 사람이 지금 보여 줄 그림 이름. 꾸민 차림이면 doll:…, 아니면 옷 id (scene/people.ts가 읽는다) */
+export const lookFor = (id: string): string => lookOf(suitOf(id), profileOf(id).doll)
 
 /** 이름표 앞에 붙는 그림 글자 */
 export const badgeOf = (id: string): string => itemById(profileOf(id).wear.badge ?? '')?.name.split(' ')[0] ?? ''

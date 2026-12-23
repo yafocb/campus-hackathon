@@ -1,7 +1,9 @@
 // 실행: npx tsx --test tests/core.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { autoPlay, CAP, drawLots, drawPool, findDreaded, openAuction, raise, takeByHand } from '../src/core/auction'
+import { choose, dollIn, known, lookOf, presetOf, type Catalog } from '../src/core/doll'
 import { applyToMembers, fillTopics } from '../src/core/adapter'
 import { analyzeBrief, buildPrompt, readAiAnswer, type Analysis } from '../src/core/brief'
 import { daysUntil } from '../src/core/dates'
@@ -510,4 +512,39 @@ test('목표일: 앞 작업이 늦은 만큼만 뒤로 밀고, 마감은 넘기�
   // b까지 똑같이 늦어도 두 번 밀리지 않는다
   assert.equal(pushDays('b', '2026-12-28', tasks, one, '2026-12-31').c, '2026-12-30')
   assert.deepEqual(pushDays('a', '2026-12-24', tasks, days, '2026-12-31'), days, '일찍 끝나면 그대로')
+})
+
+/* ---------------- 꾸미기 차림 (core/doll) ---------------- */
+
+const dollCatalog = (): Catalog => JSON.parse(readFileSync(new URL('../public/wardrobe/catalog.json', import.meta.url), 'utf8'))
+
+test('꾸미기: 그림 이름이 옷 id와 섞이지 않는다 (lookOf·dollIn)', () => {
+  // 꾸민 차림이 없으면 옷 id 그대로, dollIn은 null
+  assert.equal(lookOf('varsity'), 'varsity')
+  assert.equal(lookOf('varsity', []), 'varsity')
+  assert.equal(dollIn('varsity'), null)
+  // 파츠를 입으면 doll:… 이고 다시 목록으로 풀린다
+  const ids = ['base-01-peach-human', 'campus-varsity-top-01']
+  const look = lookOf('varsity', ids)
+  assert.ok(look.startsWith('doll:'))
+  assert.deepEqual(dollIn(look), ids)
+})
+
+test('꾸미기: choose는 같은 자리를 바꾸고 벗을 수 있는 것은 다시 누르면 벗는다', () => {
+  const c = dollCatalog()
+  const slotOf = (id: string) => c.parts.find((p) => p.id === id)!.slot
+  const start = presetOf(c, 'varsity')
+  assert.ok(start.length)
+  // 소품 하나를 고르면 들어오고, 다시 고르면 빠진다
+  const acc = c.parts.find((p) => p.slot === 'accessory')!
+  const on = choose(c, start, acc.id)
+  assert.ok(on.includes(acc.id))
+  assert.ok(!choose(c, on, acc.id).includes(acc.id))
+  // 같은 자리(모자)는 하나만 남고 마지막에 고른 것으로 바뀐다
+  const hats = c.parts.filter((p) => p.slot === 'headwear')
+  const two = choose(c, choose(c, start, hats[0].id), hats[1].id)
+  assert.equal(two.filter((id) => slotOf(id) === 'headwear').length, 1)
+  assert.ok(two.includes(hats[1].id))
+  // 저장된 차림에 없는 파츠는 known이 걸러낸다
+  assert.ok(!known(c, [...start, 'no-such-part']).includes('no-such-part'))
 })

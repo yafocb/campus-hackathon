@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { dollIn } from '../core/doll'
+import { dollSheet } from './doll'
 import astro from '../assets/people/astro.webp'
 import cat from '../assets/people/cat.webp'
 import cyborg from '../assets/people/cyborg.webp'
@@ -39,8 +41,8 @@ export const POSES: Record<Pose, { row: number; fps: number }> = {
 const loader = new THREE.TextureLoader()
 const made = new Map<string, Promise<THREE.Texture>>()
 
-/** 같은 그림은 한 번만 읽어 함께 쓴다. desk는 작업 동작과 같은 자리에 있는 빈 책상 */
-export const sheetOf = (id: string): Promise<THREE.Texture> => {
+/** 옷 한 벌(또는 빈 책상)의 동작 그림. 같은 그림은 한 번만 읽어 함께 쓴다. desk는 작업 자리의 빈 책상 */
+const suitSheet = (id: string): Promise<THREE.Texture> => {
   let t = made.get(id)
   if (!t) {
     t = loader.loadAsync(id === 'desk' ? desk : SHEETS[id]).then((map) => {
@@ -51,6 +53,44 @@ export const sheetOf = (id: string): Promise<THREE.Texture> => {
     made.set(id, t)
   }
   return t
+}
+
+/** 파츠로 꾸민 차림은 부를 때마다 새로 그리므로(한 장에 0.1초쯤, 처음 한 번은 0.3초쯤) 최근 여섯 벌만 기억하고 오래된 텍스처는 버린다 */
+const DOLL_KEEP = 6
+const dolls = new Map<string, Promise<THREE.Texture>>()
+const dollTex = (look: string, ids: string[]): Promise<THREE.Texture> => {
+  const hit = dolls.get(look)
+  if (hit) {
+    dolls.delete(look)
+    dolls.set(look, hit) // 방금 쓴 것을 가장 최근으로 올린다
+    return hit
+  }
+  const t = dollSheet(ids).then((canvas) => {
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.magFilter = THREE.NearestFilter
+    return map
+  })
+  // 실패한 약속은 남기지 않아 다음에 다시 그려 볼 수 있게 한다
+  t.catch(() => dolls.delete(look))
+  dolls.set(look, t)
+  while (dolls.size > DOLL_KEEP) {
+    const old = dolls.keys().next().value!
+    const p = dolls.get(old)!
+    dolls.delete(old)
+    void p.then((map) => map.dispose()).catch(() => {})
+  }
+  return t
+}
+
+/**
+ * 동작 그림. 꾸민 차림(doll:…)이면 파츠를 겹쳐 새로 그리고, 아니면 옷 그림을 읽는다.
+ * 꾸민 차림을 만들지 못하면 원래 옷(suit) 그림으로 대신 그린다.
+ */
+export const sheetOf = (look: string, suit = 'varsity'): Promise<THREE.Texture> => {
+  const ids = dollIn(look)
+  if (!ids) return suitSheet(look)
+  return dollTex(look, ids).catch(() => suitSheet(suit))
 }
 
 export type Paper = THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>

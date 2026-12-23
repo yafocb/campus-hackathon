@@ -291,10 +291,27 @@ const ANIM: Record<string, Build> = {
     const pivot = { x: 205, y: 48 } // 위쪽 큰 관절 중심 = 실제 회전축
     // 움직이는 팔만 고른다: 위팔(x95~175,y13~78)·손목(x25~103,y13~83)·집게(x0~73,y78~145).
     // 아래 관절(왼쪽 위 x110~165,y118~165)과 아래팔 왼쪽 가장자리(x137~165,y73↓)는 넣지 않는다.
-    const moving = (_r: number, _g: number, _b: number, x: number, y: number) =>
+    const movingAt = (x: number, y: number) =>
       ((y < 72 && x < 176) || (x < 104 && y < 150)) && Math.hypot(x - pivot.x, y - pivot.y) > 40
-    const arm = maskOf(img, w, h, moving)
-    const baseLayer = maskOf(img, w, h, (_r, _g, _b, x, y) => !moving(_r, _g, _b, x, y)) // 팔을 뺀 나머지(받침·관절·아래팔)
+    const arm = maskOf(img, w, h, (_r, _g, _b, x, y) => movingAt(x, y))
+    // 이음새 메움: 움직이는 픽셀이 "고정 구조(불투명하면서 안 움직임)"에서 3px 안쪽이면
+    //   고정 레이어에도 남긴다. 움직이는 레이어가 위에 덮으니 멈춘 그림은 원본과 같고,
+    //   돌 때만 아래팔·관절과의 틈이 메워진다. 바깥(배경 쪽) 가장자리는 고정 구조가
+    //   이웃에 없어 남지 않으므로 잔상이 생기지 않는다.
+    const alpha = readPixels(img, w, h)
+    const opaque = (x: number, y: number) => alpha[(y * w + x) * 4 + 3] > 8
+    const R = 3
+    const nearStatic = (x: number, y: number) => {
+      for (let dy = -R; dy <= R; dy++)
+        for (let dx = -R; dx <= R; dx++) {
+          if (dx * dx + dy * dy > R * R) continue
+          const nx = x + dx, ny = y + dy
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+          if (opaque(nx, ny) && !movingAt(nx, ny)) return true
+        }
+      return false
+    }
+    const baseLayer = maskOf(img, w, h, (_r, _g, _b, x, y) => !movingAt(x, y) || nearStatic(x, y))
     const ampDeg = 2.6
     return {
       rest: () => {
@@ -346,8 +363,6 @@ export const createTileMotion = (): TileMotion => {
         const tex = new THREE.CanvasTexture(canvas)
         tex.colorSpace = THREE.SRGBColorSpace
         tex.magFilter = THREE.NearestFilter
-        tex.minFilter = THREE.LinearFilter
-        tex.generateMipmaps = false
         const entry: Entry = { tex, painter: null, last: -1e9, disposed: false }
         byKey.set(key, entry)
         list.push(entry)

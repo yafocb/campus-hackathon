@@ -1,6 +1,6 @@
 import { backToCampus } from './campus'
 import { dday, esc, h, pct } from './dom'
-import { levelCard, lookPanel, roomPanel, trophyPanel } from './growth'
+import { levelCard, lookPanel, resetLookPanel, roomPanel, trophyPanel } from './growth'
 import { chatInput, chatLog, filesPanel, minePanel, nudgeBox, taskPanel, teamPanel } from './panels'
 import { paint, worldPicker } from './worlds'
 import { canUse, emote, EMOTES, growthOf, setRoomWorld } from '../state/growth'
@@ -10,6 +10,9 @@ import {
   switchOffice, VIEW_NAMES, worldHere,
 } from '../state/store'
 import type { AppState } from '../state/types'
+
+/** 옷장이 새로 열릴 때(닫혀 있다 열릴 때)만 탭을 처음 상태로 돌린다 */
+let lookWasOpen = false
 
 type Panel = NonNullable<AppState['panel']>
 
@@ -32,6 +35,8 @@ const DOCK: Record<AppState['place'], Panel[]> = {
 
 /** 3D 공간 위에 얹는 화면. 상태가 바뀔 때마다 통째로 다시 그린다. 배치는 디자인의 "UI 레퍼런스"를 따른다 */
 export const renderWorkspace = (notice = ''): HTMLElement => {
+  if (state.panel === 'look' && !lookWasOpen) resetLookPanel()
+  lookWasOpen = state.panel === 'look'
   const root = h('div')
   const land = worldHere()
   paint(root, land)

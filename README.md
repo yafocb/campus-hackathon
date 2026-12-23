@@ -97,6 +97,7 @@ npm run build    # 타입체크 + 프로덕션 빌드
 | 경험치, 레벨, 해금, 트로피 | `src/core/growth.ts`, `src/ui/growth.ts` |
 | 세계관 6종 (작업실은 프로젝트마다, 내 방은 따로). 타일 그림 80장으로 방을 짓고, 가구 일부가 움직인다 | `src/core/worlds.ts`, `src/scene/tiles.ts`, `src/scene/tileMotion.ts` |
 | 캐릭터 10종과 동작 6가지 (대기 · 걷기 · 달리기 · 노트북 작업 · 손 흔들기 · 작업 완료) | `src/scene/people.ts`, `src/scene/avatar.ts` |
+| 옷장: 완성된 옷 10벌, 또는 얼굴 · 머리 · 모자 · 옷 · 소품을 파츠 194개로 하나씩 꾸미기 | `src/core/doll.ts`, `src/scene/doll.ts`, `src/scene/dollRig.ts`, `src/ui/growth.ts` |
 | 책상에 앉아 작업 시작, 머리 위 이름표(상태는 감정 표현을 하거나 마우스를 올리면 보인다), 시점 3가지 | `src/scene/space.ts`, `src/ui/tags.ts` |
 | 내 방 꾸미기, 트로피 놓기, 팀원 방 구경 | `src/core/room.ts`, `src/scene/myRoom.ts` |
 
@@ -178,6 +179,8 @@ src/
 │  ├─ myRoom.ts       내 방
 │  ├─ people.ts       캐릭터 동작 그림
 │  ├─ avatar.ts       캐릭터 움직임
+│  ├─ doll.ts         파츠로 꾸민 차림의 동작 그림 (2D 동작 시트)
+│  ├─ dollRig.ts      꾸민 차림을 관절별로 움직여 동작 그림을 만드는 리그
 │  └─ controls.ts     키보드 + 모바일 조이스틱
 └─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
