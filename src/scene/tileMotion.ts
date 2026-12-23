@@ -17,7 +17,7 @@ import * as THREE from 'three'
 const MOTION_ON: Record<string, boolean> = {
   'modern-6': true, // 배너 가로등 — 초록 깃발이 흔들리고 등불 밝기가 변한다
   'steam-14': true, // 랜턴 — 유리 안 불꽃/불빛이 일렁인다
-  'steam-13': true, // 기어 3개 — 맞물리는 방향으로 천천히 돈다
+  'steam-13': false, // 기어 3개 — 겹친 그림이라 깔끔히 나눌 수 없어 원본 정지(움직이지 않음)
   'fantasy-12': true, // 수정 — 빛이 지나가고 작은 반짝임이 생긴다
   'cyber-8': true, // 홀로그램 도시 — 밝기가 흔들리고 주사선이 지나간다
   'sf-11': true, // 로봇 팔 — 위쪽 관절을 축으로 팔과 집게가 몇 도 움직인다
@@ -78,19 +78,6 @@ const bboxOf = (img: CanvasImageSource, w: number, h: number, keep: (r: number, 
       }
     }
   return [x0, y0, x1, y1]
-}
-
-/** 원 안으로 잘라서 중심을 축으로 ang만큼 돌린 원본을 그린다(기어 속면 회전용) */
-const spin = (g: CanvasRenderingContext2D, img: CanvasImageSource, cx: number, cy: number, r: number, ang: number): void => {
-  g.save()
-  g.beginPath()
-  g.arc(cx, cy, r, 0, Math.PI * 2)
-  g.clip()
-  g.translate(cx, cy)
-  g.rotate(ang)
-  g.translate(-cx, -cy)
-  g.drawImage(img, 0, 0)
-  g.restore()
 }
 
 /** 0~1을 오가는 부드러운 깜빡임 신호(여러 주기를 섞어 자연스럽게) */
@@ -191,43 +178,8 @@ const ANIM: Record<string, Build> = {
     }
   },
 
-  // ── steam-13 기어 3개: 서로 맞물리는 방향으로 천천히 돈다(속면·바퀴살 회전).
-  //    톱니·그림자는 원본 그대로 두고, 각 기어의 속면만 제자리에서 돌린다.
-  //    큰 기어는 바퀴살 사이가 뚫려 있어, 속면 자리를 비운 뒤 돌려 뒤가 비치게 한다.
-  'steam-13': (img, g, w, h) => {
-    // 측정값(원본 픽셀 좌표): 중심과 회전 반지름
-    const BIG = { cx: 107, cy: 100, r: 68, w: -0.16 } // 밝은 큰 기어(왼쪽 위), 시계반대
-    const SMALL = { cx: 132, cy: 188, r: 45, tip: 61, w: 0.26 } // 금색 작은 기어(아래), 시계
-    const RIGHT = { cx: 213, cy: 150, r: 34, w: 0.23 } // 어두운 기어(오른쪽), 시계
-    const base = () => {
-      g.clearRect(0, 0, w, h)
-      g.drawImage(img, 0, 0)
-    }
-    return {
-      rest: base,
-      frame: (t) => {
-        base()
-        // 오른쪽 기어 속면(solid)만 회전
-        spin(g, img, RIGHT.cx, RIGHT.cy, RIGHT.r, RIGHT.w * t)
-        // 큰 기어: 속면 자리를 비우고(뒤 투명) 바퀴살을 돌린다
-        g.save()
-        g.beginPath()
-        g.arc(BIG.cx, BIG.cy, BIG.r, 0, Math.PI * 2)
-        g.clip()
-        g.clearRect(0, 0, w, h)
-        g.restore()
-        spin(g, img, BIG.cx, BIG.cy, BIG.r, BIG.w * t)
-        // 작은 기어: 큰 기어가 지나간 자리를 원본으로 되살린 뒤 속면 회전
-        g.save()
-        g.beginPath()
-        g.arc(SMALL.cx, SMALL.cy, SMALL.tip, 0, Math.PI * 2)
-        g.clip()
-        g.drawImage(img, 0, 0)
-        g.restore()
-        spin(g, img, SMALL.cx, SMALL.cy, SMALL.r, SMALL.w * t)
-      },
-    }
-  },
+  // ── steam-13 기어 3개: 겹친 그림이라 각 기어를 깔끔히 나눌 수 없어 애니메이션을 두지 않는다.
+  //    MOTION_ON['steam-13']=false 로 원본 그림 그대로 멈춰 있다(painter 없음).
 
   // ── fantasy-12 수정: 보라색 수정에만 빛이 지나가고 작은 반짝임이 돋는다. 모양은 그대로.
   'fantasy-12': (img, g, w, h) => {
@@ -274,7 +226,7 @@ const ANIM: Record<string, Build> = {
         sg.globalCompositeOperation = 'source-over'
         g.save()
         g.globalCompositeOperation = 'lighter'
-        g.globalAlpha = 0.5
+        g.globalAlpha = 0.28
         g.drawImage(sweep, 0, 0)
         g.restore()
         // 반짝임: 몇 군데가 톡톡 켜졌다 꺼진다
@@ -324,9 +276,9 @@ const ANIM: Record<string, Build> = {
         g.clip()
         g.drawImage(mask, 0, 0)
         g.restore()
-        // 가끔 1px 어긋남(홀로그램 지터)
-        if (Math.sin(t * 0.9) > 0.95) {
-          g.globalAlpha = 0.33
+        // 가끔 1px 어긋남(홀로그램 지터) — 0.15초 안팎으로 짧고 약하게
+        if (Math.sin(t * 0.9) > 0.998) {
+          g.globalAlpha = 0.12
           g.drawImage(mask, 1, 0)
         }
         g.restore()
@@ -334,11 +286,13 @@ const ANIM: Record<string, Build> = {
     }
   },
 
-  // ── sf-11 로봇 팔: 위쪽 관절을 축으로 팔·집게가 몇 도 안에서 움직인다. 받침·아래팔은 그대로.
+  // ── sf-11 로봇 팔: 위쪽 큰 관절(≈205,48)을 축으로 팔·집게가 몇 도 안에서 움직인다. 받침·아래팔·아래 관절은 그대로.
   'sf-11': (img, g, w, h) => {
-    const pivot = { x: 201, y: 110 }
-    // 움직이는 팔(윗관절 바깥의 팔·손목·집게)만 고른다
-    const moving = (_r: number, _g: number, _b: number, x: number, y: number) => y < 165 && (x < 165 || y < 78) && Math.hypot(x - pivot.x, y - pivot.y) > 46
+    const pivot = { x: 205, y: 48 } // 위쪽 큰 관절 중심 = 실제 회전축
+    // 움직이는 팔만 고른다: 위팔(x95~175,y13~78)·손목(x25~103,y13~83)·집게(x0~73,y78~145).
+    // 아래 관절(왼쪽 위 x110~165,y118~165)과 아래팔 왼쪽 가장자리(x137~165,y73↓)는 넣지 않는다.
+    const moving = (_r: number, _g: number, _b: number, x: number, y: number) =>
+      ((y < 72 && x < 176) || (x < 104 && y < 150)) && Math.hypot(x - pivot.x, y - pivot.y) > 40
     const arm = maskOf(img, w, h, moving)
     const baseLayer = maskOf(img, w, h, (_r, _g, _b, x, y) => !moving(_r, _g, _b, x, y)) // 팔을 뺀 나머지(받침·관절·아래팔)
     const ampDeg = 2.6
