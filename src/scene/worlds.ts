@@ -1,9 +1,6 @@
 import * as THREE from 'three'
 import type { World, WorldId } from '../core/worlds'
 
-/** 작업실 바닥의 절반 길이 */
-export const ROOM_HALF = 13
-
 type V3 = [number, number, number]
 
 /** 세계관마다 다른 빛과 하늘 */

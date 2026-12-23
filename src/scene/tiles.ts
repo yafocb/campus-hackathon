@@ -1,13 +1,13 @@
 import * as THREE from 'three'
+import { FACES_RIGHT, HALL, HALL_EXIT, OFFICE, OFFICE_SCALE, ROOM, ruler, SEATS, SIZE, SLOPE, type Item, type Rug, type Shape } from './layouts'
 import { createTileMotion } from './tileMotion'
 
 /*
  * 2D 픽셀 그림으로 방(내 방, 팀 작업실)을 그린다. 원본 HTML과 같은 방식이다.
- * three.js를 쓰지만 입체 모델은 없다. 바닥·벽·가구는 모두 평면(빌보드)에 그린 그림이고,
- * 세계관별 타일 80장(src/assets/tiles/)과 캔버스에 직접 그린 그림을 올려 꾸민다.
+ * three.js를 쓰지만 입체 모델은 없다. 바닥·벽·가구는 모두 평면(빌보드)에 그린 그림이다.
  * 카메라는 직교(아이소메트릭)라 평면들이 비스듬한 픽셀 방처럼 보인다.
  *
- * 숫자와 배치는 원본과 그대로 맞춘다. 함수 이름만 읽을 수 있게 바꿨다.
+ * 무엇을 어디에 놓는지는 layouts.ts의 배치표에 있고, 여기는 그리는 방법만 있다.
  */
 
 /** 아이소메트릭 기울기(40도). 평면을 눕힐 때와 높이 보정에 쓴다 */
@@ -27,9 +27,6 @@ const PALETTE: Record<string, string[]> = {
 /** 세계관별 밝은 포인트 색(조명·무늬)과 어두운 바탕 색(바닥·테두리) */
 const LIGHT: Record<string, string> = { modern: '#fff1ce', steam: '#e79843', fantasy: '#ffcc70', sf: '#ff7819', cyber: '#41e5fb', cafe: '#ffbf59' }
 const DARK: Record<string, string> = { modern: '#7f4554', steam: '#362133', fantasy: '#40203c', sf: '#343454', cyber: '#100f2c', cafe: '#251931' }
-
-/** cafe는 전용 타일이 없어 steam 타일을 빌려 쓴다 */
-const tileWorld = (w: string) => (w === 'cafe' ? 'steam' : w)
 
 /** 크기를 정해 2D 캔버스 컨텍스트를 만든다 */
 const ctx2d = (w: number, h: number): CanvasRenderingContext2D => {
@@ -145,18 +142,17 @@ function drawBackdrop(world: string): CanvasRenderingContext2D {
   return g
 }
 
-/** 내 방 벽 한 면(벽돌/유리창)을 가로 len칸 길이의 캔버스에 그린다 */
-function drawWall(world: string, len: number, railing: boolean): CanvasRenderingContext2D {
+/** 벽 한 면을 가로 len칸, 높이 high칸으로 그린다. window면 유리창을 내서 바깥 풍경이 비친다 */
+function drawWall(world: string, len: number, high: number, window: boolean): CanvasRenderingContext2D {
   const [c0, c1, c2, c3] = PALETTE[world]
-  const g = ctx2d(len * 44, 132)
+  const g = ctx2d(len * 44, high * 44)
   const W = g.canvas.width
   const H = g.canvas.height
   const rand = rng(77)
   const metal = world === 'sf' || world === 'cyber'
-  const window = !railing && ['cafe', 'cyber', 'sf'].includes(world)
   const px = (x: number, y: number, w: number, h: number, col: string) => {
     g.fillStyle = col
-    g.fillRect(Math.round(x), y, Math.ceil(w), h)
+    g.fillRect(Math.round(x), Math.round(y), Math.ceil(w), h)
   }
   px(0, 0, W, H, c0)
   const bh = metal ? 28 : 11
@@ -169,41 +165,49 @@ function drawWall(world: string, len: number, railing: boolean): CanvasRendering
       if (metal) px(x + 3, y + 3, 2, 2, c3)
     }
   if (window) {
-    const ww = W - 19
-    px(15, 10, ww - 19 + 8, 91, c0)
-    g.clearRect(19, 15, ww - 19, 80)
-    for (let i = 1; i < 7; i++) {
-      const x = 19 + ((ww - 19) * i) / 7
-      px(x - 3, 15, 6, 80, c0)
-      px(x - 2, 15, 1, 80, c2)
+    const ww = W - 38
+    const hh = H - 52
+    px(15, 10, ww + 8, hh + 11, c0)
+    g.clearRect(19, 15, ww, hh)
+    const panes = Math.max(3, Math.round(len / 1.7))
+    for (let i = 1; i < panes; i++) {
+      const x = 19 + (ww * i) / panes
+      px(x - 3, 15, 6, hh, c0)
+      px(x - 2, 15, 1, hh, c2)
     }
-    px(19, 29, ww - 19, 3, c0)
-    px(19, 97, ww - 19, 3, c3)
-    if (world === 'cafe')
-      for (const f of [0.24, 0.5, 0.76]) {
-        const x = f * W
-        px(x - 1, 9, 2, 31, c0)
-        px(x - 3, 35, 6, 6, c3)
-        for (let i = 0; i < 10; i++) px(x - 4 - i, 40 + i, 8 + i * 2, 1, i === 9 ? c3 : c0)
-        px(x - 5, 50, 10, 4, '#fff6d9')
-        const glow = g.createRadialGradient(x, 52, 0, x, 52, 34)
+    px(19, 15 + hh * 0.18, ww, 3, c0)
+    if (high > 4) px(19, 15 + hh * 0.62, ww, 3, c0)
+    px(19, 17 + hh, ww, 3, c3)
+    // 카페 창가에는 매단 등을 단다
+    if (world === 'cafe') {
+      const lamps = Math.max(3, Math.round(len / 3.6))
+      for (let n = 0; n < lamps; n++) {
+        const x = ((n + 0.5) / lamps) * W
+        const y = high > 4 ? 26 : 0
+        px(x - 1, 9, 2, 31 + y, c0)
+        px(x - 3, 35 + y, 6, 6, c3)
+        for (let i = 0; i < 10; i++) px(x - 4 - i, 40 + y + i, 8 + i * 2, 1, i === 9 ? c3 : c0)
+        px(x - 5, 50 + y, 10, 4, '#fff6d9')
+        const glow = g.createRadialGradient(x, 52 + y, 0, x, 52 + y, 34)
         glow.addColorStop(0, '#ffdf82ae')
         glow.addColorStop(1, '#ff993300')
         g.fillStyle = glow
-        g.fillRect(x - 34, 18, 68, 68)
+        g.fillRect(x - 34, 18 + y, 68, 68)
       }
+    }
   }
   for (let x = 0; x < W; x += 24) {
-    px(x, 103, 23, 28, c1)
-    px(x + 2, 106, 20, 19, c0)
-    px(x + 4, 108, 16, 16, c1)
-    px(x + 5, 109, 14, 1, c2)
+    px(x, H - 29, 23, 28, c1)
+    px(x + 2, H - 26, 20, 19, c0)
+    px(x + 4, H - 24, 16, 16, c1)
+    px(x + 5, H - 23, 14, 1, c2)
   }
+  // 양 끝 기둥. 옆 벽과 만나는 자리를 가린다
   for (const x of [1, W - 14]) {
     px(x, 2, 13, H - 2, c0)
     px(x + 2, 3, 8, H - 4, c1)
     px(x + 2, 3, 2, H - 4, c2)
-    for (const y of [13, 97, 119]) {
+    for (const y of [13, H - 35, H - 13]) {
       px(x, y, 12, 5, c0)
       px(x, y, 12, 2, c3)
     }
@@ -216,7 +220,7 @@ function drawWall(world: string, len: number, railing: boolean): CanvasRendering
   return g
 }
 
-/** 팀 작업실 난간/울타리를 가로 len칸 길이의 캔버스에 그린다 */
+/** 바닥 앞쪽 테두리를 가로 len칸 길이로 그린다 */
 function drawRail(world: string, len: number): CanvasRenderingContext2D {
   const [c0, c1, c2, c3] = PALETTE[world]
   const g = ctx2d(len * 40, 26)
@@ -237,28 +241,28 @@ function drawRail(world: string, len: number): CanvasRenderingContext2D {
   return g
 }
 
-/* ───────────────────────── 타일 그림 80장 불러오기 ───────────────────────── */
+/* ───────────────────────── 그림 불러오기 ───────────────────────── */
 
-/** src/assets/tiles/*.webp 를 Vite가 URL로 묶는다. 키는 '../assets/tiles/cyber-0.webp' 꼴 */
-const tileUrls = import.meta.glob('../assets/tiles/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+/** 그림 파일을 Vite가 URL로 묶는다. 이름은 확장자를 뺀 파일 이름이다 ('cyber-8', 'fa-05', 'floor-steam') */
+const files = import.meta.glob('../assets/{tiles,furniture,floor}/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const URLS = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -5), url]))
 
 const loader = new THREE.TextureLoader()
-const tileCache = new Map<string, THREE.Texture>()
-/** 각 타일 텍스처가 실제로 로드됐을 때 풀리는 약속 (그림을 그 위에 깔 때 기다린다) */
-const tileReady = new WeakMap<THREE.Texture, Promise<void>>()
+const arts = new Map<string, THREE.Texture>()
+/** 그림이 실제로 로드됐을 때 풀리는 약속 (그 위에 그리거나 크기를 잴 때 기다린다) */
+const artReady = new WeakMap<THREE.Texture, Promise<void>>()
 
-/** 세계관·번호로 타일 한 장을 불러온다. 한 번 부르면 캐시한다 */
-const loadTile = (world: string, idx: number): THREE.Texture => {
-  const key = world + '-' + idx
-  let tex = tileCache.get(key)
+/** 그림 한 장을 불러온다. 한 번 부르면 캐시한다 */
+const loadArt = (name: string): THREE.Texture => {
+  let tex = arts.get(name)
   if (!tex) {
     let done!: () => void
     const ready = new Promise<void>((r) => (done = r))
-    tex = loader.load(tileUrls['../assets/tiles/' + key + '.webp'], () => done())
-    tileReady.set(tex, ready)
+    tex = loader.load(URLS[name], () => done())
+    artReady.set(tex, ready)
     tex.colorSpace = THREE.SRGBColorSpace
     tex.magFilter = THREE.NearestFilter
-    tileCache.set(key, tex)
+    arts.set(name, tex)
   }
   return tex
 }
@@ -309,286 +313,485 @@ const glowPlane = (group: THREE.Object3D, x: number, z: number, sx: number, sy: 
   return mesh
 }
 
-/* ───────────────────────── 바닥(육각 타일)과 뒷벽 ───────────────────────── */
+/* ───────────────────────── 바닥 ───────────────────────── */
 
-/** 바닥에 타일 두 장(0=기본, 1=강조)을 육각으로 깐다. isRoom이면 방 모양으로 잘라낸다 */
-function drawFloor(group: THREE.Object3D, world: string, w: number, d: number, isRoom: boolean, shadow = false): void {
-  const px = shadow ? 18 : 48
-  const ctx = ctx2d(Math.round(w * px), Math.round(d * px))
-  const base = loadTile(tileWorld(world), 0)
-  const mark = loadTile(tileWorld(world), 1)
-  const mesh = canvasBillboard(group, ctx, 0, 0, 0, w, d, true)
-  if (shadow) {
-    mesh.position.y = -2.05
-    mesh.material.color.set(world === 'modern' ? '#9c9ca7' : '#897e98')
+/** 타일 결의 기울기. 바닥 마름모가 가구 그림의 기울기와 맞는다 */
+const GRAIN = 0.83
+
+/** 바닥 그림 한 장이 덮는 마름모의 반 너비 */
+const FLOOR_SPAN: Record<string, number> = { fantasy: 10.4, modern: 12, steam: 12.8, cyber: 11.6, sf: 11.6, cafe: 11, grass: 10 }
+
+/** 바닥 위에 함께 까는 그림 */
+const CARPET: Record<string, string> = { fantasy: 'carpet-fantasy', steam: 'carpet-steam', modern: 'floor-grass' }
+
+/** 쉼터에 까는 둥근 깔개의 [바탕, 무늬] 색 */
+const RUG: Record<string, [string, string]> = {
+  fantasy: ['#2f5448', '#f0b94f'], modern: ['#c9705a', '#fff1ce'], steam: ['#6d2b34', '#eba04a'],
+  cyber: ['#2a1650', '#ff4fc8'], sf: ['#4b4c68', '#ff8a2b'], cafe: ['#2d5653', '#ffce79'],
+}
+
+/** 팔각형 바닥 윤곽을 그린다. inset만큼 안쪽으로 줄일 수 있다 */
+const outline = (g: CanvasRenderingContext2D, { w, d, back, front }: Shape, inset = 0): void => {
+  const x = w / 2 - inset
+  const z = d / 2 - inset
+  const cut = ([cx, cz]: [number, number]) => {
+    const k = cz / cx
+    const q = Math.sqrt(1 + k * k) - 1
+    return [cx + inset * (q / k - 1), cz + inset * (q - k)]
   }
+  const [bx, bz] = cut(back)
+  const [fx, fz] = cut(front)
+  g.beginPath()
+  g.moveTo(-x, bz - z)
+  g.lineTo(bx - x, -z)
+  g.lineTo(x - bx, -z)
+  g.lineTo(x, bz - z)
+  g.lineTo(x, z - fz)
+  g.lineTo(x - fx, z)
+  g.lineTo(fx - x, z)
+  g.lineTo(-x, z - fz)
+  g.closePath()
+}
+
+/** 바닥 한 장: 이음매 없는 타일 + 길과 깔개 + 가장자리 그늘 + 테두리 */
+function drawFloor(group: THREE.Object3D, world: string, shape: Shape, office: boolean, exit: THREE.Vector3, rugs: Rug[] = []): void {
+  const PX = 48
+  const { w, d } = shape
+  const g = ctx2d(w * PX, d * PX)
+  const mesh = canvasBillboard(group, g, 0, 0, 0, w, d, true)
+  const names = [`floor-${world}`, ...(CARPET[world] ? [CARPET[world]] : [])]
+  const texs = names.map(loadArt)
   let gone = false
   mesh.material.addEventListener('dispose', () => {
     gone = true
   })
+
+  /** 그림을 마름모 결에 맞춰 이음매 없이 깐다 */
+  const lay = (name: string) => {
+    const img = loadArt(name).image as HTMLImageElement
+    const k = FLOOR_SPAN[name.slice(6)] / img.width
+    g.save()
+    g.transform(k, -k * GRAIN, k, k * GRAIN, 0, 0)
+    g.fillStyle = g.createPattern(img, 'repeat')!
+    const r = (w + d) / k
+    g.fillRect(-r, -r, r * 2, r * 2)
+    g.restore()
+  }
+  /** 양탄자를 (x1,z1)에서 (x2,z2)까지 곧게 잇는다 */
+  const strip = (name: string, x1: number, z1: number, x2: number, z2: number, wide: number) => {
+    const img = loadArt(name).image as HTMLImageElement
+    const len = Math.hypot(x2 - x1, z2 - z1)
+    const n = Math.max(1, Math.round(len / ((wide * img.width) / img.height)))
+    g.save()
+    g.translate(x1, z1)
+    g.rotate(Math.atan2(z2 - z1, x2 - x1))
+    for (let i = 0; i < n; i++) g.drawImage(img, (i * len) / n, -wide / 2, len / n + 0.03, wide)
+    g.restore()
+  }
+  /** 양탄자를 둥글게 잇는다 */
+  const ring = (name: string, r: number, wide: number) => {
+    const img = loadArt(name).image as HTMLImageElement
+    const n = Math.round((2 * Math.PI * r) / ((wide * img.width) / img.height))
+    const steps = n * 32
+    const arc = (2 * Math.PI * (r + wide / 2)) / steps + 0.03
+    for (let i = 0; i < steps; i++) {
+      g.save()
+      g.rotate((i / steps) * Math.PI * 2)
+      g.drawImage(img, ((i % 32) / 32) * img.width, 0, img.width / 32, img.height, -arc / 2, -r - wide / 2, arc, wide)
+      g.restore()
+    }
+  }
+  /** 지금 윤곽을 따라 선을 긋는다. glow면 네온처럼 번진다 */
+  const line = (col: string, wide: number, glow = 0) => {
+    g.save()
+    g.lineJoin = 'round'
+    g.strokeStyle = col
+    g.lineWidth = wide
+    g.shadowColor = col
+    g.shadowBlur = glow * PX
+    g.stroke()
+    g.restore()
+  }
+  const circle = (r: number) => {
+    g.beginPath()
+    g.arc(0, 0, r, 0, Math.PI * 2)
+  }
+  /** 타일 결을 따르는 마름모. 이미 그린 윤곽에 이어 붙일 수 있다 */
+  const diamond = (x: number, z: number, r: number) => {
+    g.moveTo(x - r, z)
+    g.lineTo(x, z - r * GRAIN)
+    g.lineTo(x + r, z)
+    g.lineTo(x, z + r * GRAIN)
+    g.closePath()
+  }
+
   const paint = () => {
-    if (gone || !base.image || !mark.image) return
-    const k = isRoom ? 0.57 : 1
-    ctx.setTransform(px, 0, 0, px, ctx.canvas.width / 2, ctx.canvas.height / 2)
-    ctx.imageSmoothingEnabled = true
-    if (isRoom) {
-      ctx.clearRect(-w / 2, -d / 2, w, d)
-      const P = w / 2
-      const R = d / 2
-      ctx.save()
-      ctx.beginPath()
-      ctx.moveTo(-P, -R + 1.6)
-      ctx.lineTo(-P + 3.2, -R)
-      ctx.lineTo(P - 3.2, -R)
-      ctx.lineTo(P, -R + 1.6)
-      ctx.lineTo(P, R - 1.25)
-      ctx.lineTo(P - 2, R)
-      ctx.lineTo(-P + 2, R)
-      ctx.lineTo(-P, R - 1.25)
-      ctx.closePath()
-      ctx.clip()
-    }
-    ctx.fillStyle = DARK[world]
-    ctx.fillRect(-w / 2, -d / 2, w, d)
-    const warm = world === 'steam' || world === 'cafe'
-    const modern = world === 'modern'
-    const cw = (modern ? (isRoom ? 2.48 : 3.2) : warm ? 3.6 : world === 'cyber' ? 3.45 : 2.5) * k
-    const ch = cw * 0.83
-    for (let row = -Math.ceil(d / 2 / ch) - 1; row <= d / 2 / ch + 1; row++)
-      for (let col = -Math.ceil(w / 4 / cw) - 1; col <= w / 4 / cw + 1; col++) {
-        const tx = (2 * col + (row & 1)) * cw
-        const ty = row * ch
-        const edge = modern && (Math.abs(tx) > w / 2 - (isRoom ? 2.1 : 4.7) * k || Math.abs(ty) > d / 2 - 2 * k || (!isRoom && Math.hypot(tx, ty) < 3.6))
-        const vent = (world === 'sf' || world === 'cyber') && tx === 0 && row === (isRoom ? 2 : 4)
-        ctx.save()
-        ctx.translate(tx, ty)
-        ctx.transform(cw, -ch, cw, ch, 0, 0)
-        if (vent) ctx.rotate(-Math.PI / 2)
-        if (!vent && col * 3 + row * 7 & 2) ctx.rotate(Math.PI)
-        ctx.drawImage((edge || vent ? mark : base).image, -0.506, -0.506, 1.012, 1.012)
-        ctx.restore()
-      }
-    if (world === 'cafe' || world === 'cyber') {
-      ctx.fillStyle = world === 'cafe' ? '#28142b55' : '#120f38a0'
-      ctx.fillRect(-w / 2, -d / 2, w, d)
-    }
-    // 길(러너) 무늬
-    if (!shadow && (world === 'fantasy' || warm)) {
-      const rw = isRoom ? 3.55 : 3.7
-      const step = world === 'fantasy' ? 2.4 : 5.8
-      ctx.save()
-      ctx.translate(0, isRoom ? -0.5 : 0)
-      if (world === 'cafe' || (isRoom && world === 'steam')) ctx.rotate(Math.PI / 2)
-      ctx.beginPath()
-      ctx.rect(-rw / 2, isRoom ? -d * 0.3 : -d / 2, rw, isRoom ? d * 0.6 : d)
-      ctx.clip()
-      for (let p = 0; p < d / 2 + step; p += step)
+    if (gone) return
+    const [dark, light] = [DARK[world], LIGHT[world]]
+    const front = d / 2
+    g.setTransform(PX, 0, 0, PX, g.canvas.width / 2, g.canvas.height / 2)
+    g.imageSmoothingQuality = 'high'
+    g.save()
+    outline(g, shape)
+    g.clip()
+
+    if (world === 'modern') {
+      // 광장: 둘레는 잔디, 안쪽은 돌길
+      lay('floor-grass')
+      // 내 방은 돌길이 앞 끝까지 이어지고, 작업실은 포탈 쪽으로만 길이 난다
+      const plaza: Shape = office ? { w: w - 6.4, d: d - 6.4, back: [7, 2.4], front: [7, 2.4] } : { w: w - 4.4, d: d + 1, back: [2.6, 3], front: [5, 4.2] }
+      g.save()
+      outline(g, plaza)
+      g.clip()
+      lay('floor-modern')
+      g.restore()
+      outline(g, plaza)
+      line('#7f455466', 0.3)
+      line(light, 0.16)
+      if (office) {
+        g.save()
+        g.beginPath()
+        g.rect(-3.6, front - 3.6, 7.2, 6)
+        g.clip()
+        lay('floor-modern')
+        g.restore()
         for (const s of [-1, 1]) {
-          ctx.save()
-          ctx.translate(0, s * p)
-          ctx.rotate(Math.PI / 2)
-          ctx.drawImage(mark.image, -step / 2, -rw / 2, step + 0.02, rw)
-          ctx.restore()
+          g.beginPath()
+          g.moveTo(s * 3.6, front - 3.2)
+          g.lineTo(s * 3.6, front)
+          line('#7f455466', 0.3)
+          line(light, 0.16)
         }
-      ctx.restore()
-    }
-    // 팀 작업실 바닥 가운데의 원형 문장
-    if (!isRoom && !shadow) {
-      for (const [radius, lw, col] of [[4.35, 0.98, DARK[world]], [4.78, 0.09, LIGHT[world]], [3.91, 0.09, LIGHT[world]], [5, 0.046, DARK[world]]] as [number, number, string][]) {
-        ctx.beginPath()
-        ctx.arc(0, 0, radius, 0, Math.PI * 2)
-        ctx.globalAlpha = modern ? 0.34 : 0.83
-        ctx.strokeStyle = col
-        ctx.lineWidth = lw
-        ctx.stroke()
       }
-      ctx.globalAlpha = 0.94
-      ctx.fillStyle = LIGHT[world]
-      for (let i = 0; i < 32; i++) {
-        ctx.rotate(Math.PI / 16)
-        ctx.save()
-        ctx.translate(4.35, 0)
-        ctx.rotate(Math.PI / 4)
-        const s = i % 4 === 0 ? 0.31 : 0.095
-        ctx.fillRect(-s / 2, -s / 2, s, s)
-        ctx.restore()
+      if (office) {
+        // 조형물을 두르는 라벤더빛 돌길
+        g.save()
+        for (const [mode, col] of [['color', '#8f74c8'], ['multiply', '#e2d3f5']] as [GlobalCompositeOperation, string][]) {
+          g.globalCompositeOperation = mode
+          g.fillStyle = col
+          g.beginPath()
+          diamond(0, 0.4, 7.9)
+          diamond(0, 0.4, 5.9)
+          g.fill('evenodd')
+        }
+        g.restore()
+        for (const r of [7.9, 5.9]) {
+          g.beginPath()
+          diamond(0, 0.4, r)
+          line('#7f455455', 0.2)
+          line('#fff1ce', 0.09)
+        }
       }
-      ctx.globalAlpha = 1
+    } else lay(`floor-${world}`)
+
+    if (world === 'fantasy') {
+      if (office) {
+        strip('carpet-fantasy', 0, front, 0, 5.6, 2.8)
+        strip('carpet-fantasy', 0, -5.6, 0, -front, 2.8)
+        ring('carpet-fantasy', 6.1, 2.1)
+      } else {
+        circle(3.5)
+        g.fillStyle = '#2f5448'
+        g.fill()
+        ring('carpet-fantasy', 2.85, 1.3)
+      }
     }
-    const vign = ctx.createRadialGradient(0, 0, 1, 0, 0, w * 0.52)
+    if (world === 'steam') {
+      if (office) {
+        const [x, z] = [7.3, 7.3 * GRAIN]
+        strip('carpet-steam', 0, front, 0, z, 2.6)
+        const at: [number, number][] = [[-x, 0], [0, -z], [x, 0], [0, z]]
+        at.forEach(([x1, z1], i) => strip('carpet-steam', x1, z1, ...at[(i + 1) % 4], 2))
+        for (const [px, pz] of at) {
+          g.beginPath()
+          diamond(px, pz, 1.55)
+          g.fillStyle = '#25565c'
+          g.fill()
+          line('#7a4a22', 0.3)
+          line('#f0b04e', 0.2)
+        }
+      } else {
+        g.beginPath()
+        diamond(0, 0, 4.9)
+        g.fillStyle = '#25565c'
+        g.fill()
+        line('#7a4a22', 0.26)
+        line('#f0b04e', 0.16)
+        const at: [number, number][] = [[-3.7, 0], [0, -3.7 * GRAIN], [3.7, 0], [0, 3.7 * GRAIN]]
+        at.forEach(([x1, z1], i) => strip('carpet-steam', x1, z1, ...at[(i + 1) % 4], 1.1))
+      }
+    }
+    if (world === 'cafe') {
+      g.fillStyle = '#28142b3d'
+      g.fillRect(-w / 2, -front, w, d)
+      if (office) {
+        circle(5.6)
+        g.fillStyle = '#5d2b36'
+        g.fill()
+        line('#2a1420', 0.24)
+        for (const [r, t] of [[5.25, 0.14], [4.9, 0.05], [3.9, 0.05]]) {
+          circle(r)
+          line('#f0b565', t)
+        }
+      } else {
+        circle(3.5)
+        g.fillStyle = '#5d2b36'
+        g.fill()
+        line('#2a1420', 0.16)
+        for (const [r, t] of [[3.25, 0.1], [2.95, 0.04], [2.2, 0.04]]) {
+          circle(r)
+          line('#f0b565', t)
+        }
+      }
+    }
+    if (world === 'cyber' || world === 'sf') {
+      const cy = world === 'cyber'
+      if (cy) {
+        // 젖은 바닥에 비친 네온
+        g.save()
+        g.globalCompositeOperation = 'lighter'
+        const rand = rng(31)
+        for (let i = 0; i < w * 0.8; i++) {
+          const x = (rand() - 0.5) * w
+          const z = (rand() - 0.5) * d
+          const h = 2 + rand() * 4
+          const wash = g.createLinearGradient(0, z - h, 0, z + h)
+          const col = rand() > 0.5 ? '#c02a9a' : '#1f7fb8'
+          wash.addColorStop(0, col + '00')
+          wash.addColorStop(0.5, col + '4a')
+          wash.addColorStop(1, col + '00')
+          g.fillStyle = wash
+          g.fillRect(x, z - h, 0.3 + rand() * 0.7, h * 2)
+        }
+        g.restore()
+      }
+      const main = cy ? '#ff46c4' : '#f58a2c'
+      const loop: Shape = office ? { w: 15.6, d: 13, back: [4.4, 3.4], front: [4.4, 3.4] } : { w: w * 0.62, d: d * 0.52, back: [1.6, 1.1], front: [1.6, 1.1] }
+      const lane = 2.7
+      g.save()
+      if (office) {
+        g.beginPath()
+        g.rect(-w, -d, w * 2, d + loop.d / 2 - 0.35)
+        g.rect(-w, loop.d / 2 - 0.4, w - lane, 1)
+        g.rect(lane, loop.d / 2 - 0.4, w, 1)
+        g.clip()
+      }
+      if (!cy) g.setLineDash([0.9, 0.32])
+      outline(g, loop)
+      line(main, cy ? 0.12 : 0.24, cy ? 0.35 : 0)
+      g.setLineDash([])
+      if (!cy) {
+        outline(g, loop, 0.55)
+        line('#8a8396', 0.07)
+      }
+      g.restore()
+      if (office) {
+        // 포탈로 난 길
+        for (const s of [-1, 1]) {
+          g.beginPath()
+          g.moveTo(s * lane, loop.d / 2)
+          g.lineTo(s * lane, front)
+          if (!cy) g.setLineDash([0.9, 0.32])
+          line(main, cy ? 0.12 : 0.24, cy ? 0.35 : 0)
+          g.setLineDash([])
+        }
+      }
+      if (cy && office) {
+        circle(4.5)
+        line('#37e6ff', 0.1, 0.35)
+      }
+    }
+
+    const [base, trim] = RUG[world]
+    // 책상마다 까는 작은 깔개. 가운데 무늬와 같은 모양이다
+    if (office && world !== 'modern')
+      for (const [x, z] of SEATS) {
+        if (!x) continue
+        g.save()
+        g.translate(x, z + 0.4)
+        const mark = (r: number) => {
+          if (world === 'steam') {
+            g.beginPath()
+            diamond(0, 0, r * 1.25)
+          } else if (world === 'cyber' || world === 'sf') outline(g, { w: r * 2.1, d: r * 1.9, back: [r * 0.6, r * 0.5], front: [r * 0.6, r * 0.5] })
+          else circle(r)
+        }
+        mark(2.25)
+        g.fillStyle = world === 'steam' ? '#25565c' : world === 'cafe' ? '#5d2b36' : world === 'sf' ? '#6d6a8455' : world === 'cyber' ? '#2a165099' : base
+        g.fill()
+        line(dark + (world === 'sf' ? '66' : ''), 0.13)
+        mark(2.05)
+        line(trim, world === 'cyber' ? 0.07 : 0.11, world === 'cyber' ? 0.25 : 0)
+        g.restore()
+      }
+
+    // 포탈 밑의 받침. 밝은 바닥에서도 빛나는 고리가 보인다
+    {
+      const r = office ? 2.05 : 1.45
+      const col = office ? '#ffc65a' : '#5ff5c0'
+      for (const [k, w2, fill] of [[1, 0.1, '#1c1030c4'], [0.8, 0.05, '']] as [number, number, string][]) {
+        g.beginPath()
+        g.ellipse(exit.x, exit.z, r * k, r * 0.78 * k, 0, 0, Math.PI * 2)
+        if (fill) {
+          g.fillStyle = fill
+          g.fill()
+        }
+        line(col, w2, 0.3)
+      }
+    }
+
+    // 쉼터 깔개
+    if (!office && world !== 'modern') rugs = [[2.7 - w / 2, 2.6, 5, 4]]
+    for (const [x, z, rw, rd] of rugs) {
+      for (const [k, col, t] of [[1, base, 0], [0.93, trim, 0.13], [0.86, trim, 0.045]] as [number, string, number][]) {
+        g.beginPath()
+        g.ellipse(x, z, (rw / 2) * k, (rd / 2) * k, 0, 0, Math.PI * 2)
+        if (t) line(col, t, world === 'cyber' ? 0.25 : 0)
+        else {
+          g.fillStyle = col
+          g.fill()
+          line(dark, 0.14)
+        }
+      }
+    }
+
+    // 그늘: 뒷벽 밑과 가장자리만 살짝
+    const vign = g.createRadialGradient(0, 0, w * 0.22, 0, 0, w * 0.6)
     vign.addColorStop(0, '#15072700')
-    vign.addColorStop(0.6, '#17093112')
-    vign.addColorStop(1, '#18092d94')
-    ctx.fillStyle = vign
-    ctx.fillRect(-w / 2, -d / 2, w, d)
-    const top = ctx.createLinearGradient(0, -d / 2, 0, -d / 2 + 4 * k)
-    top.addColorStop(0, '#130c27c7')
-    top.addColorStop(1, '#19093600')
-    ctx.fillStyle = top
-    ctx.fillRect(-w / 2, -d / 2, w, 4 * k)
-    if (isRoom) {
-      ctx.restore()
-      ctx.lineJoin = 'round'
-      ctx.lineWidth = 0.21
-      ctx.strokeStyle = DARK[world]
-      ctx.stroke()
-      ctx.lineWidth = 0.065
-      ctx.strokeStyle = LIGHT[world]
-      ctx.stroke()
-    }
+    vign.addColorStop(1, '#15072775')
+    g.fillStyle = vign
+    g.fillRect(-w / 2, -front, w, d)
+    const top = g.createLinearGradient(0, -front, 0, -front + 4)
+    top.addColorStop(0, '#130c27a8')
+    top.addColorStop(1, '#13093600')
+    g.fillStyle = top
+    g.fillRect(-w / 2, -front, w, 4)
+    g.restore()
+
+    outline(g, shape)
+    line(dark, office ? 0.42 : 0.21)
+    line(light, office ? 0.12 : 0.065)
     mesh.material.map!.needsUpdate = true
   }
-  Promise.all([tileReady.get(base), tileReady.get(mark)]).then(paint)
-}
-
-/** 팀 작업실 뒷벽(타일 패널)과 아래 굽도리를 그린다 */
-function drawBackWall(group: THREE.Object3D, world: string, w: number, d: number): void {
-  const ctx = ctx2d(w * 30, 330)
-  const lit = world === 'cafe' || world === 'cyber'
-  const space = world === 'sf'
-  const panel: Record<string, string[]> = {
-    fantasy: ['#5b3239', '#64393d', '#683b40'],
-    modern: ['#ad6054', '#b46552', '#c97556'],
-    steam: ['#553036', '#452633', '#603b39'],
-    sf: ['#746f90', '#524f73', '#666080'],
-    cyber: ['#24204b', '#182045', '#352361'],
-    cafe: ['#251e37', '#1a1935', '#262540'],
-  }
-  ctx.fillStyle = DARK[world]
-  ctx.fillRect(0, 0, w * 30, 330)
-  const bw = space ? 70 : lit ? 48 : 32
-  const bh = space ? 64 : lit ? 92 : 14
-  for (let r = 0; r < 330 / bh; r++)
-    for (let c = -1; c < (w * 30) / bw; c++) {
-      const x = c * bw + (r % 2) * (bw / 2)
-      const y = r * bh
-      ctx.fillStyle = panel[world][Math.abs(c + r * 13) % 3]
-      ctx.fillRect(x, y, bw - 2, bh - 2)
-      ctx.fillStyle = '#ffffff17'
-      ctx.fillRect(x, y, bw - 2, 1)
-      if (lit)
-        for (let g = 0; g < 24; g++) {
-          ctx.fillStyle = (c * 3 + r * 5 + g * 17) % 7 > 4 ? LIGHT[world] + 'bb' : '#5463aa47'
-          ctx.fillRect(x + 3 + (g % 4) * 11, y + 4 + Math.floor(g / 4) * 15, 5, 8)
-        }
-    }
-  for (let x = 0; x < w * 30; x += 148) {
-    ctx.fillStyle = DARK[world]
-    ctx.fillRect(x, 0, 10, 330)
-    ctx.fillStyle = LIGHT[world] + '72'
-    ctx.fillRect(x + 3, 0, 2, 330)
-  }
-  for (const y of [0, 305, 323]) {
-    ctx.fillStyle = DARK[world]
-    ctx.fillRect(0, y, w * 30, 8)
-    ctx.fillStyle = LIGHT[world]
-    ctx.fillRect(0, y, w * 30, 2)
-  }
-  canvasBillboard(group, ctx, 0, 11 / 2 / COS_ISO, -d / 2, w, 11)
-  const base = ctx2d(w * 30, 48)
-  base.fillStyle = DARK[world]
-  base.fillRect(0, 0, w * 30, 48)
-  for (let x = 0; x < w * 30; x += 38) {
-    base.fillStyle = panel[world][(x / 38) % 3]
-    base.fillRect(x, 5, 36, 22)
-    base.fillStyle = LIGHT[world]
-    base.fillRect(x, 0, 37, 2)
-    base.fillRect(x + 16, 13, 3, 3)
-  }
-  canvasBillboard(group, base, 0, -0.8 / COS_ISO, d / 2, w, 1.6)
-}
-
-/* ───────────────────────── 세계관별 가구 타일 번호표 ───────────────────────── */
-
-type TileRef = number | [string, number]
-interface Furnish {
-  wall: TileRef[]
-  centre: TileRef
-  desk: TileRef
-  side: TileRef[]
-  edge: TileRef[]
-  light: TileRef
-  hue: string
-}
-
-/** 각 세계관에서 벽/중앙/책상/옆/가장자리/조명에 쓰는 타일 번호와 빛 색 */
-const FURNISH: Record<string, Furnish> = {
-  modern: { wall: [4, 2, 2, 5], centre: 8, desk: 11, side: [5, 14, 10, 5], edge: [7, 12, 7], light: 6, hue: '#ffbe88' },
-  fantasy: { wall: [2, 6, 2, 3], centre: 8, desk: 9, side: [3, 11, 5, 6], edge: [12, 15, 12], light: 13, hue: '#ffc34d' },
-  steam: { wall: [2, 3, 4, 5], centre: 8, desk: 9, side: [5, 11, 6, 12], edge: [7, 15, 13], light: 14, hue: '#ff9133' },
-  cyber: { wall: [4, 5, 2, 6], centre: 8, desk: 9, side: [5, 13, 12, 7], edge: [3, 15, 11], light: 14, hue: '#17ddff' },
-  sf: { wall: [4, 2, 7, 6], centre: 8, desk: 9, side: [7, 11, 5, 6], edge: [3, 13, 14], light: 12, hue: '#68dcff' },
-  cafe: {
-    wall: [['modern', 4], ['fantasy', 6], ['modern', 2], ['fantasy', 6]], centre: ['modern', 9], desk: ['modern', 11],
-    side: [['fantasy', 6], ['modern', 10], ['modern', 7], ['modern', 5]], edge: [['modern', 7], 10, ['fantasy', 15]], light: 14, hue: '#ff953d',
-  },
+  Promise.all(texs.map((t) => artReady.get(t))).then(paint)
 }
 
 /* ───────────────────────── 방 한 채를 세운다 ───────────────────────── */
 
+/** 막는 타원 하나 (가구가 차지하는 자리) */
+export interface Block {
+  x: number
+  z: number
+  rx: number
+  rz: number
+}
+
 export interface Room {
   group: THREE.Group
-  /** 팀 작업실에서 한 사람 책상을 놓는다 */
-  desk: (x: number, z: number) => void
-  /** 매 프레임: 먼지 입자와 카메라 앞 가구 투명도를 갱신한다 */
+  /** 팀 작업실에서 한 사람 책상을 놓는다. lead는 뒤 가운데의 큰 책상 */
+  desk: (x: number, z: number, lead: boolean) => void
+  /** 매 프레임: 먼지 입자, 포탈, 카메라 앞 가구 투명도를 갱신한다 */
   tick: (player: THREE.Vector3, time: number) => void
-  /** 내 방 가구 하나를 타일 그림으로 놓는다. 그릴 수 있으면 true */
+  /** 내 방 가구 하나를 그림으로 놓는다. 그릴 수 있으면 true */
   furniture: (id: string, x: number, z: number, turn: number, neighbor: boolean) => boolean
   /** 물건 밑에 깔리는 접지 그림자 */
   contact: (x: number, z: number, w: number) => Flat
+  /** 가구가 막는 자리 */
+  blocks: Block[]
+  /** 섬으로 나가는 포탈 자리 */
+  exit: THREE.Vector3
 }
 
-/** 내 방(42×24 기본값은 팀 작업실) 한 채를 평면 그림으로 세운다 */
-export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false): Room => {
+/** 등과 빛무리 색 */
+const HUE: Record<string, string> = { modern: '#ffbe88', fantasy: '#ffc34d', steam: '#ff9133', cyber: '#17ddff', sf: '#68dcff', cafe: '#ff953d' }
+
+/** 포탈 그림 한 장에 든 칸 수 */
+const PORTAL = { cols: 6, rows: 4, fps: 5 }
+
+/** 방 한 채를 평면 그림으로 세운다. office면 팀 작업실, 아니면 내 방 */
+export const buildRoom = (world: string, shape: Shape = HALL, office = true): Room => {
   const group = new THREE.Group()
-  const fx = FURNISH[world]
-  // 움직이는 가구 그림(6종)을 원본 그대로 제자리에서 움직이게 하는 관리자(방마다 하나)
+  const plan = office ? OFFICE[world] : ROOM[world]
+  const hue = HUE[world]
+  const modern = world === 'modern'
+  // 움직이는 가구 그림을 제자리에서 움직이게 하는 관리자(방마다 하나)
   const motion = createTileMotion()
   const fadeList: Flat[] = []
-  const glowList: Flat[] = []
-  const back = -depth / 2
-  const half = width / 2
-  const front = depth / 2
+  const glowList: [Flat, number][] = []
+  const blocks: Block[] = []
+  const half = shape.w / 2
+  const back = -shape.d / 2
+  const front = shape.d / 2
 
-  if (!isRoom) drawFloor(group, world, 56, 41, false, true)
-  drawFloor(group, world, width, depth, isRoom)
+  // 바깥 풍경
+  const far = canvasBillboard(group, drawBackdrop(world), 0, -16 * Math.tan(ISO) + (office ? 9.5 / COS_ISO : 0), -16, office ? 108 : 72, office ? 78 : 52)
+  far.material.depthWrite = false
+  far.renderOrder = -10
 
-  /** 그림 한 장을 세워 놓는다. idx=타일번호, flip=좌우반전, yOff=띄움, color=색틴트 */
-  function place(idx: TileRef, x: number, z: number, scale: number, flip = false, yOff = 0, color = 0xffffff): Flat {
-    const tex = typeof idx === 'number' ? loadTile(tileWorld(world), idx) : loadTile(idx[0], idx[1])
-    const mesh = billboard(group, tex, x, 0, z, scale, 1)
-    // 움직이는 그림이면 재질의 그림을 방 전용 애니메이션 텍스처로 바꾼다(위치·크기·반전은 그대로)
-    const key = (typeof idx === 'number' ? tileWorld(world) : idx[0]) + '-' + (typeof idx === 'number' ? idx : idx[1])
-    motion.attach(key, mesh.material, tex, tileReady.get(tex))
+  // 섬으로 나가는 포탈 자리. 작업실은 앞 가운데, 내 방은 앞 오른쪽이다
+  const exit = new THREE.Vector3(office ? HALL_EXIT[0] : half - 2.3, 0, office ? HALL_EXIT[1] : front - 2.2)
+  drawFloor(group, world, shape, office, exit, plan.rugs)
+
+  /** 벽 한 칸을 그려 세운다 */
+  const wall = (x1: number, z1: number, x2: number, z2: number, window = false) => {
+    const len = Math.hypot(x2 - x1, z2 - z1)
+    const mesh = canvasBillboard(group, drawWall(world, len, plan.wall, window), (x1 + x2) / 2, plan.wall / (2 * COS_ISO), (z1 + z2) / 2, len + 0.018, plan.wall)
+    mesh.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
+  }
+  /** 바닥 앞쪽 두께 */
+  const rim = (x1: number, z1: number, x2: number, z2: number) => {
+    const len = Math.hypot(x2 - x1, z2 - z1)
+    const high = office ? 1 : 0.64
+    const mesh = canvasBillboard(group, drawRail(world, len), (x1 + x2) / 2, -high / (2 * COS_ISO), (z1 + z2) / 2, len + 0.018, high)
+    mesh.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
+  }
+  const [bx, bz] = shape.back
+  const [fx, fz] = shape.front
+  wall(bx - half, back, half - bx, back, plan.window)
+  wall(-half, back + bz, bx - half, back)
+  wall(half - bx, back, half, back + bz)
+  rim(-half, front - fz, fx - half, front)
+  rim(fx - half, front, half - fx, front)
+  rim(half - fx, front, half, front - fz)
+
+  /** 바닥을 비추는 불빛. 바닥 밖으로 새지 않게 가장자리까지만 퍼진다 */
+  const glow = (x: number, z: number, w: number, d: number, color: string, opacity: number) => {
+    const mesh = glowPlane(group, x, z, Math.min(w, (half - Math.abs(x)) * 2), Math.min(d, (front - Math.abs(z)) * 2), color, opacity, true)
+    glowList.push([mesh, opacity])
+  }
+
+  /** 그림 한 장을 세워 놓는다 */
+  const place = ({ art, x, z, w, y = 0, lean, turn = false, lamp = false, soft = false }: Item): Flat => {
+    const wide = w ?? SIZE[art] * (office ? OFFICE_SCALE : 1)
+    const tex = loadArt(art)
+    const mesh = billboard(group, tex, x, 0, z, wide, 1)
+    motion.attach(art, mesh.material, tex, artReady.get(tex))
     mesh.visible = false
-    mesh.material.color.setHex(color)
-    if (flip) mesh.scale.x = -scale
-    tileReady.get(tex)!.then(() => {
-      const h = (scale * tex.image.height) / tex.image.width
-      mesh.position.y = (h * 0.5 + yOff - 0.06) / COS_ISO
+    // 왼쪽 가구는 오른쪽을, 오른쪽 가구는 왼쪽을 본다. 비스듬한 벽에 붙는 것은 벽과 같은 쪽으로 기울게 뒤집는다
+    const slope = SLOPE[art] ?? 0
+    const flip = lean ? slope * lean < 0 : (Math.abs(x) > 0.5 && FACES_RIGHT.has(art) === x > 0) !== turn
+    if (flip) mesh.scale.x = -wide
+    artReady.get(tex)!.then(() => {
+      const h = (wide * tex.image.height) / tex.image.width
+      mesh.position.y = (h * 0.5 + y - 0.06) / COS_ISO
       mesh.scale.y = h / COS_ISO
-      // 내 방 뒷벽에 붙는 큰 그림은 살짝 기울여 비스듬한 벽처럼 보이게
-      if (isRoom && z < back + 1.1 && Math.abs(x) < half - 3.2) {
-        const skew = world === 'modern' ? -0.213 : world === 'fantasy' || (world === 'steam' && idx === 2) ? 0.132 : 0
-        if (skew) {
-          mesh.position.y -= (Math.abs(skew) * scale * 0.28) / COS_ISO
-          mesh.updateMatrix()
-          mesh.matrix.elements[1] = (scale * skew) / COS_ISO
-          mesh.matrixAutoUpdate = false
-        }
+      // 벽이나 난간에 붙는 그림은 바닥선이 벽과 나란하도록 펴고, 바닥선 한가운데를 자리에 맞춘다
+      if (lean !== undefined && slope) {
+        mesh.position.y -= (Math.abs(slope) * wide * 0.5) / COS_ISO
+        mesh.updateMatrix()
+        mesh.matrix.elements[1] = (wide * ((flip ? -lean : lean) - slope)) / COS_ISO
+        mesh.matrixAutoUpdate = false
       }
       mesh.visible = true
     })
-    if (yOff === 0) {
-      if (isRoom) {
-        glowPlane(group, x, z - 0.17 * scale, scale * 1.21, scale * 0.68, '#1b0929', 0.75)
-        glowPlane(group, x - 0.13 * scale, z - 0.05 * scale, scale * 1.22, scale * 0.39, '#190922', 0.47)
-      } else {
-        glowPlane(group, x - 0.08 * scale, z - 0.28 * scale, scale * 1.28, scale * 0.88, '#1b0929', 0.68)
-      }
+    if (y === 0) {
+      glowPlane(group, x, z - 0.16 * wide, wide * 1.12, wide * 0.62, '#1b0929', 0.62)
+      // 앞 가장자리의 난간과 화분은 사람이 그 뒤로 지나간다
+      if (!soft && z < front - 1) blocks.push({ x, z: z - wide * 0.17, rx: wide * 0.42, rz: wide * 0.18 })
     }
+    if (lamp) glow(x, z - 0.3, wide * 3.4, wide * 2.6, hue, modern || world === 'sf' ? 0.2 : 0.32)
     // 카메라 앞을 가리는 가구는 가까우면 반투명해진다 (tick에서 조절)
-    if (z > back + 2 && Math.abs(x) < (isRoom ? half : 13) && yOff >= 0) {
+    if (z > back + 2.4) {
       mesh.material.transparent = true
       mesh.material.alphaTest = 0.08
       mesh.renderOrder = 10 + z
@@ -596,156 +799,38 @@ export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false)
     }
     return mesh
   }
+  const items = office ? OFFICE[world].items : ROOM[world].items(half, back, front, ruler(shape, 1))
+  items.forEach(place)
+  if (office) glowPlane(group, 0, 0.4, 11, 9, hue, modern || world === 'sf' ? 0.12 : 0.26, true)
 
-  /** 세워둔 조명 그림 + 그 주변의 빛무리 */
-  function lamp(x: number, z: number, scale: number): void {
-    place(fx.light, x, z, scale, x < 0)
-    glowList.push(glowPlane(group, x, z - 0.4, scale * 4, scale * 3, fx.hue, world === 'modern' ? 0.16 : 0.48, true))
-  }
-
-  /** 벽/난간 한 칸을 그려 비스듬히 세운다. railing이면 창 없는 벽, low면 낮은 앞난간 */
-  function wall(x1: number, z1: number, x2: number, z2: number, railing = false, low = false): void {
-    const len = Math.hypot(x2 - x1, z2 - z1)
-    const height = low ? -0.64 : 3
-    const ctx = low ? drawRail(world, len) : drawWall(world, len, railing)
-    const mesh = canvasBillboard(group, ctx, (x1 + x2) / 2, height / (2 * COS_ISO), (z1 + z2) / 2, len + 0.018, Math.abs(height))
-    mesh.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
-  }
-
-  if (isRoom) {
-    // 내 방: 창밖 배경 + 벽/난간, 그 위에 가구 배치 (세계관마다 표가 다르다)
-    const backdrop = canvasBillboard(group, drawBackdrop(world), 0, -16 * Math.tan(ISO), -16, 72, 52)
-    backdrop.material.depthWrite = false
-    backdrop.renderOrder = -10
-    wall(-half + 3.2, back, half - 3.2, back)
-    wall(-half, back + 1.6, -half + 3.2, back, true)
-    wall(half - 3.2, back, half, back + 1.6, true)
-    wall(-half, front - 1.25, -half + 2, front, false, true)
-    wall(-half + 2, front, half - 2, front, false, true)
-    wall(half - 2, front, half, front - 1.25, false, true)
-    const y = half - 1.52
-    const S = back
-    const w = front
-    if (world === 'cafe') {
-      // 카페 전용: 바 카운터 두 장
-      const counter = ctx2d(308, 42)
-      const cw = 7.4
-      counter.fillStyle = '#3b1d2a'
-      counter.fillRect(0, 0, 308, 42)
-      for (let i = 0; i < 11; i++) {
-        counter.fillStyle = i % 2 ? '#864333' : '#793833'
-        counter.fillRect(i * 28 + 1, 0, 26, 38)
-        counter.fillStyle = '#aa5037'
-        counter.fillRect(i * 28 + 1, 1, 2, 36)
-      }
-      counter.fillStyle = '#d38147'
-      counter.fillRect(0, 1, 308, 4)
-      counter.fillStyle = '#f9be66'
-      counter.fillRect(0, 34, 308, 2)
-      canvasBillboard(group, counter, 0, 0.45, S + 0.7, cw, 0.9 * COS_ISO)
-      const top = ctx2d(308, 32)
-      top.fillStyle = '#c9763f'
-      top.fillRect(0, 0, 308, 32)
-      for (let i = 0; i < 4; i++) {
-        top.fillStyle = '#944933'
-        top.fillRect(0, i * 8, 308, 1)
-        top.fillStyle = '#e6944f'
-        top.fillRect(0, i * 8 + 1, 308, 1)
-      }
-      top.fillStyle = '#ffd48c'
-      top.fillRect(0, 30, 308, 2)
-      canvasBillboard(group, top, 0, 0.9, S + 0.39, cw + 0.12, 0.78, true)
-      place(['modern', 15], -1.87, S + 0.83, 1.12, false, 0.78)
-      place(['fantasy', 15], 2.62, S + 0.81, 0.76, false, 0.78)
-    }
-    const layoutByWorld: Record<string, [TileRef, number, number, number, boolean?, number?, number?][]> = {
-      cafe: [
-        [['fantasy', 6], -y, S + 1.88, 2.56, true], [['modern', 2], y, S + 1.88, 2.52, true],
-        [10, -1.8, S + 1.57, 0.77], [10, 0, S + 1.57, 0.77], [10, 1.8, S + 1.57, 0.77],
-        [['modern', 10], y + 0.05, 0.62, 2.38, true], [['modern', 7], y + 0.23, w - 1.23, 1.81, true],
-        [['modern', 9], -y + 0.07, 1.1, 2.12], [['fantasy', 15], -y - 0.05, w - 1.4, 1.24],
-      ],
-      modern: [
-        [4, 0, S + 0.71, 3.23], [2, -3.2, S + 0.58, 2.55], [2, 3.2, S + 0.58, 2.55, true],
-        [5, -y, S + 2.04, 3.55], [14, y, S + 1.85, 1.96, true], [10, -y, 0.91, 2.46], [12, y, 0.98, 2.06, true],
-        [7, -y + 0.7, w - 0.96, 2.11], [7, y - 0.7, w - 0.96, 2.11, true],
-      ],
-      fantasy: [
-        [2, 0, S + 0.72, 2.94], [6, -3.05, S + 0.86, 2.32, true], [6, 3.05, S + 0.86, 2.32],
-        [3, -y, S + 2, 2.68], [11, y, S + 1.95, 2.5, true], [8, -y, 0.9, 2.3], [12, y, 0.94, 1.53, true],
-        [15, -y + 0.31, w - 1.22, 1.18], [10, y - 0.2, w - 1.3, 1.14, true],
-      ],
-      steam: [
-        [2, 0, S + 0.97, 3.73], [3, -3.42, S + 0.83, 1.14], [3, 3.42, S + 0.83, 1.14],
-        [5, -y, S + 1.86, 2.36], [11, y, S + 1.93, 2.56, true], [8, -y, 0.66, 2.03], [12, y, 0.8, 1.4, true],
-        [15, -y + 0.33, w - 1.3, 1.56], [13, y - 0.35, w - 1.25, 1.4, true],
-      ],
-      cyber: [
-        [2, -y, S + 2, 2.49], [5, y, S + 1.94, 1.93, true], [8, 0, S + 1.32, 1.85],
-        [11, -y, 0.87, 2.56], [13, y, 0.98, 1.58, true], [15, -y + 0.33, w - 1.3, 1.8], [12, y - 0.18, w - 1.19, 1.54, true],
-      ],
-      sf: [
-        [2, -y, S + 1.92, 2.75], [6, y, S + 1.83, 2.62, true], [7, -3.95, S + 0.65, 1.15], [7, 3.95, S + 0.65, 1.15, true],
-        [8, -y, 0.85, 2.47], [11, y, 0.75, 2.02, true], [13, -y + 0.33, w - 1.18, 1.58], [14, y - 0.34, w - 1.26, 1.29, true],
-      ],
-    }
-    for (const args of layoutByWorld[world]) place(...args)
-    for (const s of [-1, 1]) {
-      const k = { cafe: 0.7, modern: 0.9, fantasy: 0.82, steam: 0.88, cyber: 0.88, sf: 0.92 }[world]!
-      lamp(s * (half - 3.8), w - 0.38, k)
-      glowPlane(group, s * 3, S + 1.14, 5, 3.45, fx.hue, world === 'modern' ? 0.13 : 0.32, true)
-    }
-  } else {
-    // 팀 작업실: 뒷벽/옆벽/가장자리 장식과 중앙 문장
-    drawBackWall(group, world, width, depth)
-    const modern = world === 'modern'
-    const cafe = world === 'cafe'
-    const w = back + 1.6
-    place(fx.wall[0], 0, w, modern ? 6.8 : world === 'steam' ? 7.6 : 5.85)
-    for (const b of [-1, 1]) {
-      const flip = b > 0
-      place(fx.wall[1], b * 4.85, w + 0.32, world === 'steam' ? 2.6 : 4.6, flip)
-      place(fx.wall[2], b * 8.9, w + 0.88, 5.05, !flip)
-      place(fx.wall[3], b * 13.3, w + 1.42, 6.25, flip)
-      place(fx.wall[1], b * 17.9, w + 0.9, 5, flip)
-      place(fx.side[0], b * 12.3, -6.6, modern ? 7.3 : 4.7, flip)
-      place(b < 0 ? fx.side[1] : modern ? 12 : world === 'fantasy' ? 6 : world === 'cyber' ? 11 : world === 'sf' || world === 'steam' ? 13 : ['modern', 14], b * 14, -2.6, 4.1, flip)
-      place(fx.side[2], b * 14.65, 3.45, 5, flip)
-      place(fx.side[3], b * 15, 9.1, modern ? 7.6 : 4.85, flip)
-      place(b < 0 ? fx.edge[1] : fx.edge[2], b * 11.55, 10.6, 3.8, flip)
-      place(world === 'fantasy' && flip ? 15 : fx.edge[0], b * 7.6, 11.33, 4.3, flip)
-      place(modern ? 13 : fx.edge[1], b * 17.4, 1.2, 3.75, flip)
-      lamp(b * 3.55, 10.75, modern ? 1.9 : 1.6)
-      lamp(b * 10.95, 0.05, modern ? 1.9 : 1.45)
-      lamp(b * 3.35, -8.65, modern ? 1.7 : 1.35)
-      if (modern) {
-        place(5, b * 7.05, -7.95, 5.6, flip)
-        place(7, b * 5.1, -6.75, 3.25, flip)
-        place(7, b * 2.45, 1.28, 2.1, flip)
-        place(9, b * 17.4, -4.8, 5, flip)
-      } else if (world === 'fantasy') {
-        place(7, b * 3.06, w + 0.64, 1.55, flip, 2.52)
-        place(12, b * 6.88, -7.95, 2.45, flip)
-        place(10, b * 2.65, 1.18, 1.36)
-      } else if (cafe) {
-        place(10, b * 2.77, 1.12, 1.35)
-        place(['modern', 7], b * 6.55, -7.66, 3.75, flip)
-      } else {
-        place(fx.edge[1], b * 7.12, -7.25, 2.87, flip)
-        place(fx.edge[0], b * 10.5, -7.63, 3.12, flip)
-      }
-    }
-    glowPlane(group, 0, 0, 10, 9, fx.hue, 0.28, true)
-    place(fx.centre, 0, 0.85, modern ? 4.3 : 5.5)
-  }
+  // 포탈. 작업실은 금빛, 내 방은 초록빛으로 섬 지도의 포탈과 맞춘다
+  const portalArt = loadArt(office ? 'portal-office' : 'portal-room')
+  const pw = office ? 3.3 : 2.4
+  const ph = (pw * 204) / 150
+  const portal = billboard(group, portalArt, exit.x, 0, exit.z + (ph * 48) / 204 / Math.sin(ISO), pw, ph)
+  portal.visible = false
+  Object.assign(portal.material, { transparent: true, alphaTest: 0.02, depthWrite: false })
+  portal.position.y = ph / 2 / COS_ISO
+  portal.renderOrder = 10 + portal.position.z
+  fadeList.push(portal)
+  const portalMap = portalArt.clone()
+  portal.material.addEventListener('dispose', () => portalMap.dispose())
+  artReady.get(portalArt)!.then(() => {
+    portalMap.image = portalArt.image
+    portalMap.repeat.set(1 / PORTAL.cols, 1 / PORTAL.rows)
+    portalMap.needsUpdate = true
+    portal.material.map = portalMap
+    portal.material.needsUpdate = true
+    portal.visible = true
+  })
+  glow(exit.x, exit.z, pw * 2.2, pw * 1.6, office ? '#ffb347' : '#3ff0b0', modern || world === 'sf' ? 0.2 : 0.34)
 
   // 공중에 떠다니는 먼지/불씨 입자
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const count = isRoom ? 18 : 56
+  const count = office ? 56 : 18
   const geo = new THREE.BufferGeometry()
   const pos = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
   geo.setAttribute('position', pos)
-  const modern = world === 'modern'
   const dust = new THREE.Points(
     geo,
     new THREE.PointsMaterial({ transparent: true, opacity: modern ? 0.86 : 0.68, depthWrite: false, size: modern ? 4 : 2, color: modern ? '#ffb4d2' : world === 'cyber' ? '#9dfdff' : '#ffeda4', sizeAttenuation: false }),
@@ -756,38 +841,37 @@ export const buildRoom = (world: string, width = 42, depth = 24, isRoom = false)
 
   return {
     group,
-    desk: (x, z) => {
-      const w = world === 'modern' || world === 'cafe' ? 3.62 : 3.15
-      glowPlane(group, x, z, w * 1.6, 3.1, fx.hue, 0.19, true)
-      place(fx.desk, x, z + 1.24, w, x > 0)
+    blocks,
+    exit,
+    desk: (x, z, lead) => {
+      const art = lead ? OFFICE[world].lead : OFFICE[world].desk
+      glowPlane(group, x, z, 5, 3.1, hue, 0.16, true)
+      place({ art, x, z: z + 1.24, w: SIZE[art] * OFFICE_SCALE * (lead ? 1 : 1.06) })
     },
     tick: (player, time) => {
       if (still) time = 0
       motion.tick(time)
+      const n = Math.floor(time * PORTAL.fps) % (PORTAL.cols * PORTAL.rows)
+      portalMap.offset.set((n % PORTAL.cols) / PORTAL.cols, 1 - (Math.floor(n / PORTAL.cols) + 1) / PORTAL.rows)
       for (let i = 0; i < count; i++) {
         const t = (i * 0.791 + time * (0.065 + 0.018 * (i % 4))) % 1
-        pos.setXYZ(i, ((i * 0.382) % 1 - 0.5) * width + Math.sin(i + time * 0.7) * 0.92, (modern ? 1 - t : t) * 6, ((i * 0.6197) % 1 - 0.5) * depth)
+        pos.setXYZ(i, ((i * 0.382) % 1 - 0.5) * shape.w + Math.sin(i + time * 0.7) * 0.92, (modern ? 1 - t : t) * 6, ((i * 0.6197) % 1 - 0.5) * shape.d)
       }
       pos.needsUpdate = true
-      glowList.forEach((g, i) => {
-        g.material.opacity = (world === 'modern' ? 0.13 : 0.36) + 0.06 * Math.sin(time * 2 + i)
+      glowList.forEach(([g, base], i) => {
+        g.material.opacity = base * (1 + 0.18 * Math.sin(time * 2 + i))
       })
       // 내 캐릭터 앞을 가리는 가구는 투명하게
       for (const m of fadeList) {
         const dz = m.position.z - player.z
         const blocking = dz > 0 && dz * Math.sin(ISO) < m.scale.y * COS_ISO && Math.abs(m.position.x - player.x) < Math.abs(m.scale.x) * 0.45 + 0.43
-        m.material.opacity += ((blocking ? 0.32 : 1) - m.material.opacity) * 0.22
+        m.material.opacity += ((blocking ? (m === portal ? 0.7 : 0.32) : 1) - m.material.opacity) * 0.22
       }
     },
     furniture: (id, x, z, turn, neighbor) => {
-      const spec: Record<string, [TileRef, number]> = {
-        desk: [fx.desk, 1.78], plant: [['modern', 7], 1.13], shelf: [['fantasy', 6], 1.55],
-        lamp: [world === 'sf' ? ['steam', 14] : fx.light, 0.93], chair: [world === 'modern' || world === 'cafe' ? ['steam', 10] : 10, 1.15],
-        sofa: [world === 'cyber' ? 11 : ['modern', 10], 1.74],
-      }
-      const s = spec[id]
-      if (!s) return false
-      place(s[0], x, z + 0.42, neighbor ? Math.min(1.49, s[1]) : s[1], turn % 2 === 1)
+      const art = ROOM[world].own[id]
+      if (!art) return false
+      place({ art, x, z: z + 0.42, w: neighbor ? Math.min(1.7, SIZE[art]) : undefined, turn: turn % 2 === 1, soft: true })
       return true
     },
     contact: (x, z, w) => glowPlane(group, x, z, w, w * 0.75, '#1b0929', 0.78),

@@ -1,0 +1,40 @@
+﻿<!doctype html><html lang="ko"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>모각팀플 · 트로피 보관함</title>
+<style>
+*{box-sizing:border-box}body{background:#19162c;color:#fff4d9;font:16px "Malgun Gothic",sans-serif;max-width:900px;margin:5vh auto;padding:16px}small{color:#ffce71;letter-spacing:3px}main{display:grid;grid-template-columns:1fr 1fr;gap:22px}section{background:#302946;border:2px solid #55496d;border-radius:18px;padding:20px;text-align:center}button,a{font:inherit;font-weight:bold;cursor:pointer;background:#ffce71;color:#35213a;padding:11px;border:0;border-radius:8px;display:inline-block;text-decoration:none;margin:4px}button:hover,a:hover{background:white}canvas{image-rendering:pixelated;width:100%}#hero{max-width:288px;background:radial-gradient(#645080,transparent 70%)}#box{display:grid;grid-template-columns:repeat(3,1fr);overflow:auto;max-height:440px}#box button{background:#201b34;padding:6px;color:#ddd;font-size:12px}#box button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffce71}p{line-height:1.8;font-size:14px}a{background:#e6ddff}@media(max-width:700px){main{display:block}section{margin-bottom:12px}}
+</style>
+<small>MOGAK / REWARDS</small><h1>트로피 보관함</h1>
+<main><section><canvas id="hero" width="96" height="96"></canvas><p id="desc">첫 트로피를 획득해 보세요.</p><button id="add">＋ 새 트로피 획득</button><a id="save" download="trophy.png" style="display:none">PNG 저장</a></section>
+<section><h3 id="count"></h3><div id="box"></div></section></main><p>이 브라우저와 파일 위치에 자동 저장됩니다. 중요한 트로피는 PNG로 보관하세요.</p>
+<script src="assets.js"></script><script src="trophy.js"></script><script>
+const api=createTrophies(TrophyAssets), el=id=>document.getElementById(id)
+let current
+async function select(record){
+ current=record
+ const c=await api.render(record,undefined,4)
+ if(current!==record)return
+ el('hero').getContext('2d').drawImage(c,0,0,96,96)
+ el('save').href=c.toDataURL()
+ el('save').style.display='inline-block'
+ el('desc').textContent=record.parts.map(id=>TrophyAssets[0].parts.find(p=>p.id===id).name).join(' · ')
+ for(const b of el('box').children)b.setAttribute('aria-pressed',b.id===record.id)
+}
+function insert(record,n){
+ const b=document.createElement('button'), c=document.createElement('canvas')
+ b.id=record.id;b.append(c,'#'+String(n).padStart(3,'0'))
+ b.onclick=()=>select(record);el('box').prepend(b)
+ api.render(record,c)
+ el('count').textContent='내 컬렉션 · '+n
+}
+try{
+ const all=api.list().reverse()
+ el('count').textContent='내 컬렉션 · 0'
+ all.forEach((r,i)=>insert(r,i+1))
+ if(all.length)select(all.at(-1))
+ el('add').onclick=()=>{
+ try{
+ const r=api.award(crypto.randomUUID())
+ insert(r,el('box').childElementCount+1);select(r);el('box').scrollTop=0
+ }catch(e){alert(e.message)}
+ }
+}catch(e){el('desc').textContent='로컬 저장소를 확인하세요. '+e.message}
+</script></html>
