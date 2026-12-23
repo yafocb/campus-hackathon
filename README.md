@@ -70,7 +70,7 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 ## 화면 흐름
 
 ```
-닉네임 입장 (앱을 열거나 새로고침하면 언제나 여기서 시작한다. 계정이나 비밀번호는 없다)
+닉네임 입장 (앱을 새로 열면 언제나 여기서 시작한다. 같은 탭에서 새로고침하면 보던 화면으로 돌아간다. 계정이나 비밀번호는 없다)
 대시보드 (시연용 프로젝트 3개가 들어 있다)
   ├─ 지금 답할 것(확인 · 찬반 · 도움 · 맡을 사람 찾기) · 내 할 일 · 프로젝트 · 최근 활동
   ├─ 프로젝트: 내 할 일 · 전체 작업 · 팀 · 자료실 · 토론
@@ -92,6 +92,9 @@ AI가 안 되면 `/api/ai` 응답의 `reason`과 Vercel의 Logs를 본다.
 | --- | --- |
 | 닉네임으로 들어오기 (빈 이름, 다른 팀원과 같은 이름은 막는다) | `src/ui/gate.ts` |
 | 캠퍼스 지도 걷기: 방향키, 지도 누르기, 문 앞에서 들어가기. 포털과 등불이 움직인다 | `src/ui/campus.ts`, `src/ui/campusMotion.ts` |
+| 화면마다 주소가 있어서 뒤로 가기와 새로고침이 된다. 창 이름도 따라 바뀐다 | `src/core/route.ts`, `src/ui/route.ts` |
+| 누른 결과를 한 줄로 알려 준다. 진척도가 움직였으면 얼마나 움직였는지도 | `src/ui/toast.ts`, `src/ui/news.ts` |
+| 자판만으로 쓰기: 다시 그려도 초점이 제자리에 있고, 탭은 방향키로 옮긴다 | `src/ui/focus.ts`, `src/ui/tabs.ts` |
 
 ### 역할 분담
 
@@ -205,6 +208,7 @@ src/
 │  ├─ project.ts      프로젝트를 바꾸는 일: 배정, 결과물, 도움, 팀 제안, 마치기
 │  ├─ hide.ts         함께 보는 글에서 연락처 가리기
 │  ├─ growth.ts       경험치, 옷, 내 방
+│  ├─ told.ts         방금 내가 한 일 (화면이 꺼내서 알린다)
 │  ├─ demo.ts         시연용 데이터와 가상 팀원 (실제 서비스에서는 뺀다)
 │  ├─ save.ts         브라우저 저장
 │  └─ mock.ts         데모용 팀원
@@ -228,6 +232,7 @@ src/
 └─ ui/                gate(닉네임) · campus(지도) · campusMotion(지도 움직임) · dashboard · project · progress(진척도) · panels(탭 내용) · taskRow(작업 한 줄) · votes(팀 제안) · share(복사할 글)
                       aiRead(AI가 안내문 읽기) · aiCheck(AI가 먼저 살펴보기) · ai.css
                       landing · brief · survey · game · assignView · workspace(3D 화면) · growth · worlds · portrait · tags · dom
+                      route(주소와 뒤로 가기) · focus(초점) · tabs(탭) · toast · news(누른 결과 알림)
                       features.css(배치) · theme.css(디자인) · progress.css(진척도 화면) · campus.css(닉네임 화면과 지도)
 avatar.html           관절형 3D 캐릭터와 의상 작업실. src/builder.ts · src/scene/rig.ts · src/scene/wardrobe.ts를 쓴다 (앱과는 아직 따로다)
 tests/                npx tsx --test tests/*.test.ts

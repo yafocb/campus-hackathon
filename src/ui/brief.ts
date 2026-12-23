@@ -1,4 +1,5 @@
 import { readerBox, waitView } from './aiRead'
+import { atStep, EXIT, syncRoute } from './route'
 import { dday, esc, h, stepBar } from './dom'
 import { usePasted } from '../ai/reading'
 import { tellHidden } from './hidden'
@@ -43,6 +44,7 @@ export const renderBrief = (): HTMLElement => {
     steps.set(state.plan, step)
     draw(true)
     root.scrollTop = 0
+    syncRoute()
   }
 
   const leave = () => {
@@ -65,21 +67,27 @@ export const renderBrief = (): HTMLElement => {
         <option value="" ${d.kind ? '' : 'selected'}>골라 주세요</option>
         ${Object.entries(DATE_NAMES).map(([k, label]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
-      <input type="date" data-day="${i}" value="${d.day}" aria-label="날짜" />
+      <input type="date" data-day="${i}" value="${d.day}" max="9999-12-31" aria-label="날짜" />
       <input type="time" data-time="${i}" value="${d.time || LAST_TIME}" aria-label="시각" />
       <button class="x" data-drop="${i}" aria-label="이 날짜 빼기">✕</button></div>
       ${d.evidence ? `<small class="why-line">“${esc(d.evidence)}”${d.time ? '' : ' · 시각이 없어서 23:59로 뒀어요'}</small>` : ''}</li>`
 
+  /** 날짜가 바뀌면 달라지는 것: 남은 날과 제출일 알림 */
+  const dueNote = () => {
+    const due = dateOf('final')
+    return due?.day ? `<b class="dday">${dday(daysLeft())}</b>` : '<b class="amber">최종 제출일을 꼭 넣어 주세요</b>'
+  }
+  const notices = () => state.plan.notes.map((n) => `<li>${esc(n)}</li>`).join('')
+
   /** 첫 쪽: 날짜와 묶음 목록 */
   const firstPage = (pages: string[]) => {
     const { plan, project } = state
-    const due = dateOf('final')
     return `
       <h2 tabindex="-1">할 일 ${plan.tasks.length}개를 찾았어요</h2>
       <p class="lede">모두 ${hoursOf(plan.tasks)}시간이에요. 날짜를 확인하고 하나씩 살펴보세요.</p>
       ${message ? `<p class="form-error" role="alert">${esc(message)}</p>` : ''}
-      ${plan.notes.length ? `<ul class="notice">${plan.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-      <h3 class="mini">날짜 ${due?.day ? `<b class="dday">${dday(daysLeft())}</b>` : '<b class="amber">최종 제출일을 꼭 넣어 주세요</b>'}</h3>
+      ${plan.notes.length ? `<ul class="notice">${notices()}</ul>` : ''}
+      <h3 class="mini">날짜 <span id="dueNote">${dueNote()}</span></h3>
       <ul class="dates">${project.dates.map(dateRow).join('')}</ul>
       <button class="link" id="addDate">+ 날짜 추가</button>
       <h3 class="mini" style="margin-top:20px">살펴볼 것</h3>
@@ -152,12 +160,13 @@ export const renderBrief = (): HTMLElement => {
     const pages = [TERMS, ...new Set(plan.tasks.map((t) => t.topic).filter((t) => t !== EXTRA)), EXTRA]
     const step = Math.min(steps.get(plan) ?? 0, pages.length)
     const page = pages[step - 1]
+    atStep(step, pages.length, move)
     const after = state.mode === 'game' ? '거부권 카드 꺼내기' : '역량 테스트 시작'
     const next = step === pages.length ? after : step ? `다음: ${nameOf(pages[step])}` : '하나씩 확인하기'
 
     root.innerHTML = `
       <section class="card sheet step">
-        ${stepBar(step + 1, pages.length + 1)}
+        ${EXIT}${stepBar(step + 1, pages.length + 1)}
         <div class="${moved ? 'moved' : ''}">
           ${step ? `<nav class="chips" aria-label="묶음 고르기">${['날짜', ...pages].map((t, i) =>
             `<button class="chip pick" data-go="${i}" aria-pressed="${i === step}">${esc(nameOf(t))}</button>`).join('')}</nav>` : ''}
@@ -195,11 +204,16 @@ export const renderBrief = (): HTMLElement => {
       project.dates[Number(el.dataset.kind)].kind = el.value as DateKind
       touched()
     })
-    act<HTMLInputElement>('[data-day]', 'onchange', (el) => {
+    // 자판으로는 한 자리씩 적어서, 적는 동안 칸을 다시 그리면 끝까지 적을 수 없다. 달라지는 글만 고친다
+    on<HTMLInputElement>('[data-day]', (el) => (el.onchange = () => {
       project.dates[Number(el.dataset.day)].day = el.value
       touched()
-    })
-    act<HTMLInputElement>('[data-time]', 'onchange', (el) => (project.dates[Number(el.dataset.time)].time = el.value || LAST_TIME))
+      root.querySelector('#dueNote')!.innerHTML = dueNote()
+      const box = root.querySelector('.notice')
+      if (box) box.innerHTML = notices()
+      if (!plan.notes.length) box?.remove()
+    }))
+    on<HTMLInputElement>('[data-time]', (el) => (el.onchange = () => (project.dates[Number(el.dataset.time)].time = el.value || LAST_TIME)))
     act('[data-drop]', 'onclick', (el) => project.dates.splice(Number(el.dataset.drop), 1))
     act('#addDate', 'onclick', () => project.dates.push({ kind: dateOf('final') ? 'talk' : 'final', day: '', time: LAST_TIME, evidence: '' }))
 

@@ -86,6 +86,7 @@ export const batch = <T>(fn: () => T): T => {
     emit()
   }
 }
+export const inBatch = (): boolean => muted
 
 /** 다른 프로젝트를 잠깐 열고 돌아온다 */
 export const within = <T>(id: string, fn: () => T): T => {

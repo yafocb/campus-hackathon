@@ -16,6 +16,10 @@ import { createSpace, type Space } from './scene/space'
 import { renderAssign } from './ui/assignView'
 import { renderBrief } from './ui/brief'
 import { backToCampus, cleanupCampus, renderCampus } from './ui/campus'
+import { land, watchFocus } from './ui/focus'
+import { watchNews } from './ui/news'
+import { followLink, markHeight, startRoute, syncRoute, takeHeight } from './ui/route'
+import { dressTabs } from './ui/tabs'
 import { renderGame } from './ui/game'
 import { renderGate } from './ui/gate'
 import { renderDashboard } from './ui/dashboard'
@@ -66,14 +70,17 @@ const SCREENS = {
 let last = ''
 
 const render = () => {
+  // 받은 링크로 열었으면 닉네임을 적은 뒤 그 화면으로 바로 간다
+  if (followLink()) return
   // 홈 섬 화면의 애니메이션/입력 리스너는 다시 그리기 전에 먼저 정리한다
   cleanupCampus()
   const { screen } = state
   // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   const scroller = () => app.querySelector('.panel-body, .home')
   const view = [screen, screen === 'home' ? '' : state.current, screen === 'project' ? '' : state.panel].join()
-  const scroll = view === last ? (scroller()?.scrollTop ?? 0) : 0
+  const scroll = view === last ? (scroller()?.scrollTop ?? 0) : takeHeight()
   last = view
+  markHeight()
   app.innerHTML = ''
 
   if (screen === 'workspace') {
@@ -94,6 +101,9 @@ const render = () => {
   if (scroll) scroller()?.scrollTo(0, scroll)
   // 꾸민 차림의 얼굴은 그림이 준비되면 배경만 바꿔 끼운다
   hydratePortraits(app)
+  dressTabs(app)
+  syncRoute()
+  land({ screen, quest: state.current, page: state.page, panel: state.panel })
 }
 
 /**
@@ -120,7 +130,9 @@ addEventListener('keydown', (e) => {
 
 if (firstVisit) seedDemo()
 else settle()
-// 앱은 언제나 닉네임 로그인(관문)에서 시작한다
-state.screen = 'login'
+// 앱은 닉네임 로그인(관문)에서 시작한다. 같은 탭에서 새로고침한 것이면 보던 화면으로 돌아간다
+if (!startRoute()) state.screen = 'login'
 subscribe(render)
+watchNews()
+watchFocus(app)
 render()

@@ -1,3 +1,4 @@
+import { beforeLeave, EXIT } from './route'
 import { esc, h } from './dom'
 import { portrait } from './portrait'
 import { miniForm, openIn } from './votes'
@@ -79,7 +80,7 @@ export const renderAssign = (): HTMLElement => {
     const big = r.tooBig ? planTask(r.tooBig) : undefined
 
     root.innerHTML = `
-      <section class="card sheet">
+      <section class="card sheet">${EXIT}
         <h2>역할 배정 결과</h2>
         <p class="lede">
           ${eased ? '' : `1인 몫은 <b>${round1(r.share[last.id])}점</b>이에요. `}모두 자기 몫에서 <b>${round1(r.gap)}점</b> 안에 들었어요.
@@ -155,5 +156,6 @@ export const renderAssign = (): HTMLElement => {
   }
 
   draw()
+  beforeLeave(endTrial)
   return root
 }
